@@ -90,15 +90,15 @@ freeze, re-import the catalogue from the matching build and use its index as
 region-enabled releases in the live manifest.
 
 The staged RC1 entry is `releases/rc1-development.json`. It pins firmware
-`6d9792888ddc1e3a7fcdc4d16b8fc244bc33e99d` and its release WAV. Its app is
-`releases/drizzlet-dev-6d979288/app.bin`. The entry is absent from
+`8bfec8ec238838a7502f1eb9ead2120f6bf175ef` and its release WAV. Its app is
+`releases/drizzlet-dev-8bfec8ec/app.bin`. The entry is absent from
 `static/manifest.json`, and the app is outside the served tree.
 
 Re-import the RC1 catalogue using `region.bin` and `blob/` from
 `objects/region` in the GCC 9 build output for that commit.
 
 ```sh
-node tools/import-catalogue.js firmware 6d9792888ddc1e3a7fcdc4d16b8fc244bc33e99d BUILD_DIR/objects/region static/images rc1-catalogue
+node tools/import-catalogue.js firmware 8bfec8ec238838a7502f1eb9ead2120f6bf175ef BUILD_DIR/objects/region static/images rc1-catalogue
 ```
 
 Use `test/fixtures/rc1-custom.json` as the factory-wavetable custom profile

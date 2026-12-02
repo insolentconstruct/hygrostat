@@ -66,5 +66,12 @@
     },
     "content": null
   },
-  "image_size": 836152
+  "image_size": 840248,
+  "sha256": {
+    "app.bin": "0823bc1eb124fc016ca4e5755c06e9d688f77297d8c8f0572535a63249a02c9f",
+    "region.bin": "e7d93775fae95358edc6190bb16ab52891e0f61b937d242bdfdb6def840f79ce",
+    "image.bin": "83799749fb7962f83e9c06d1f390aa3b8943762fcc59482b42a464c34d531f4a",
+    "app.wav": "2ec381ab2159e816dfb72a711b2fea17d6f7155e9be04c865852279705d3bd36",
+    "profile.bin": "ca4788cda358e7aa2bffa8e18c92dc424ea7b34844b40e487281ad28e83bb759"
+  }
 }

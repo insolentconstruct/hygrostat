@@ -25,7 +25,7 @@ const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const entry = 'releases/rc1-development.json';
 const staged = JSON.parse(read(entry));
 const index = JSON.parse(read('static/images/rc1-catalogue/index.json'));
-assert.equal(staged.source_commit, '6d9792888ddc1e3a7fcdc4d16b8fc244bc33e99d');
+assert.equal(staged.source_commit, '8bfec8ec238838a7502f1eb9ead2120f6bf175ef');
 assert.equal(staged.profile.processor_spectral_toggle, true);
 assert.deepEqual(staged.profile, { ...index.profile, processor_spectral_toggle: true });
 for (const key of ['source_commit', 'catalogue', 'content']) assert.deepEqual(staged[key], index[key]);
