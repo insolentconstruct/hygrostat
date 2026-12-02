@@ -1,13 +1,13 @@
 {
   "copyright": "Copyright 2026 Insolent Construct. MIT licence: see js/encoder.js.",
-  "tag": "drizzlet-dev-6d979288",
+  "tag": "drizzlet-dev-8bfec8ec",
   "name": "Drizzlet RC1 — development (unreleased)",
   "slug": "rc1-development",
   "development": true,
-  "source_commit": "6d9792888ddc1e3a7fcdc4d16b8fc244bc33e99d",
-  "app_sha256": "24f650f0f525c8d2e143f2e43577503752983593c6e7299e37a6e7c310485522",
-  "app_size": 502504,
-  "wav_sha256": "d1ee8378ad788128ec24571c87454dbf576c965a6d83219a40e30c1543fdb714",
+  "source_commit": "8bfec8ec238838a7502f1eb9ead2120f6bf175ef",
+  "app_sha256": "43a797da83af8aecbd9232a02070b54e9407bd24c90e4552e7550ad4f37867d1",
+  "app_size": 504572,
+  "wav_sha256": "1281ec24d137e1bb57b74de320c0e979a526d5682e28a70bc220f1284d3cd901",
   "catalogue": {
     "url": "images/rc1-catalogue/profile-features.json",
     "sha256": "0d58a2637d54ceccd1bba413464b2d89e545039e94f3649c153e6cfbae7e517f"
