@@ -369,3 +369,82 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     console.log(`PASS ${name}: setup kept across reloads, links, Start fresh, Undo, Forget, refusals, blocked storage.`);
   } finally { await browser.close(); }
 }
+
+// Every listed release, as the page lists them: a custom setup reloaded from the draft or opened
+// from its link, here or in a browser with saved editor content, builds the same profile and WAV.
+const listed = (route) => new URL(route.request().url()).origin === new URL(base).origin ? route.continue() : route.abort('internetdisconnected');
+const editorContent = encodeContent({ terrains: [{ equation: null, grid: new Int8Array(4096) }] });
+for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['webkit', webkit]]) {
+  const browser = await engine.launch();
+  try {
+    for (const listedRelease of manifest.releases) {
+      const opened = async (content = null) => {
+        const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+        await context.route('**/*', listed);
+        if (content) await context.addInitScript((raw) => localStorage.setItem('hygrostat-content', raw), content);
+        const page = await context.newPage();
+        const errors = [];
+        page.on('pageerror', (error) => errors.push(String(error)));
+        return { context, page, errors };
+      };
+      const until = async (page, predicate) => {
+        const deadline = Date.now() + 60000;
+        while (!await predicate()) {
+          assert(Date.now() < deadline, `${listedRelease.tag}: timed out waiting for page state`);
+          await new Promise((done) => setTimeout(done, 50));
+        }
+      };
+      const ready = (page) => until(page, async () => await page.getAttribute('#summary', 'data-fingerprint'));
+      const wav = async (page) => {
+        await until(page, async () => !await page.isDisabled('#build'));
+        await page.click('#build');
+        await until(page, async () => await page.isVisible('#result') || await page.getAttribute('#status', 'class') === 'error');
+        assert.equal(await page.getAttribute('#status', 'class'), 'ok', await page.textContent('#status'));
+        return page.textContent('#wav-hash');
+      };
+      const { context, page, errors } = await opened();
+      await page.goto(base);
+      await ready(page);
+      if (await page.inputValue('#release') !== listedRelease.tag) {
+        await page.selectOption('#release', listedRelease.tag);
+        await until(page, async () => await page.inputValue('#release') === listedRelease.tag);
+        await ready(page);
+      }
+      await page.click('#more-templates');
+      await page.click('#template-pitched-grains');
+      await page.click('#use-template');
+      await page.click('#scale-panel > summary');
+      await page.getByRole('button', { name: 'Remove Pelog', exact: true }).click();
+      await until(page, async () => unshare(await page.getAttribute('#share', 'href'), manifest.releases).scales?.length === 7);
+      await ready(page);
+      const own = await page.getAttribute('#share', 'href');
+      assert.equal(JSON.parse(await page.evaluate(() => localStorage.getItem('hygrostat-draft'))).share, own.slice(1));
+      assert(!own.includes('setup='), `${listedRelease.tag}: no setup data without banks or editor content`);
+      const before = name === 'chromium' ? await wav(page) : null;
+      await page.reload();
+      await ready(page);
+      assert.equal(await page.getAttribute('#share', 'href'), own, `${listedRelease.tag}: draft restored byte for byte`);
+      if (before) assert.equal(await wav(page), before, `${listedRelease.tag}: same WAV after reload`);
+      assert.deepEqual(errors, []);
+      await context.close();
+      for (const content of [null, editorContent]) {
+        const link = await opened(content);
+        await link.page.goto(base + own);
+        await ready(link.page);
+        assert.equal(await link.page.getAttribute('#share', 'href'), own, `${listedRelease.tag}: link opens byte for byte${content ? ' beside editor content' : ''}`);
+        if (before) assert.equal(await wav(link.page), before, `${listedRelease.tag}: same WAV from the link${content ? ' beside editor content' : ''}`);
+        if (content && listedRelease.content) {
+          // Neither the content editor nor a starter bank takes the saved content into the opened setup.
+          await link.page.evaluate(() => document.getElementById('edit-content').onclick());
+          assert.equal(new URLSearchParams((await link.page.getAttribute('#edit-content', 'href')).split('#')[1]).get('content'), encodeContent({}));
+          await link.page.getByRole('group', { name: 'Starter banks', exact: true }).getByRole('button', { name: 'Drums', exact: true }).click();
+          await until(link.page, async () => (await link.page.getAttribute('#share', 'href') ?? '').includes('setup='));
+          assert.equal(unshare(await link.page.getAttribute('#share', 'href'), manifest.releases).setup.content, null, `${listedRelease.tag}: no saved content added`);
+        }
+        assert.deepEqual(link.errors, []);
+        await link.context.close();
+      }
+    }
+    console.log(`PASS ${name}: a custom setup on every listed release keeps its bytes through reloads and links.`);
+  } finally { await browser.close(); }
+}

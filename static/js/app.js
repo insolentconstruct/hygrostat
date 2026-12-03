@@ -9,26 +9,26 @@
 // in the browser, check the .wav, offer it for download.
 
 import { defaults, decodeSettings, encodeProfile, equal, sha256, fingerprint, filenames, share, unshare, templates, validate, modes, GAIN,
-  pageLeds, gestureFirmware, exactPageRule, offeredValues, MANUAL_DELAY } from './profile.js?v=b840d2eb61b8843a';
-import { effectiveScales, validateScales } from './scales.js?v=b840d2eb61b8843a';
-import { scaleEditor } from './scale_editor.js?v=b840d2eb61b8843a';
-import { mountCounts, recordDownload, recordBuild, recordVisit, afterInteraction } from './downloads.js?v=b840d2eb61b8843a';
-import { featureHelp, actionHelp } from './help.js?v=b840d2eb61b8843a';
+  pageLeds, gestureFirmware, exactPageRule, offeredValues, MANUAL_DELAY } from './profile.js?v=575f7083f1bef4c9';
+import { effectiveScales, validateScales } from './scales.js?v=575f7083f1bef4c9';
+import { scaleEditor } from './scale_editor.js?v=575f7083f1bef4c9';
+import { mountCounts, recordDownload, recordBuild, recordVisit, afterInteraction } from './downloads.js?v=575f7083f1bef4c9';
+import { featureHelp, actionHelp } from './help.js?v=575f7083f1bef4c9';
 import { KNOBS, KINDS, libraryGroups, EXTRA_GROUPS, extraGroup, extraControl, ACTION_DOES, placeName, pageOf, entryOf, occupant, places, valueLabel, stateLabel,
   summary, stateHint, edit, place, adjust, unplace, afterUnplace, canSwap, freeSlot, changes, fitsSlot, placeable, bankWarning, slotCount,
-  usedPages, compaction, compact } from './layout.js?v=b840d2eb61b8843a';
-import { drawPanel, highlight } from './panel.js?v=b840d2eb61b8843a';
-import { comboImages } from './combo.js?v=b840d2eb61b8843a';
-import { DRAFT, BEFORE_LINK, REFUSED, readDraft, setAside, put, forgetDraft, keepAside, keeper, describe } from './draft.js?v=b840d2eb61b8843a';
+  usedPages, compaction, compact } from './layout.js?v=575f7083f1bef4c9';
+import { drawPanel, highlight } from './panel.js?v=575f7083f1bef4c9';
+import { comboImages } from './combo.js?v=575f7083f1bef4c9';
+import { DRAFT, BEFORE_LINK, REFUSED, readDraft, setAside, put, forgetDraft, keepAside, keeper, describe } from './draft.js?v=575f7083f1bef4c9';
 
-import { regionSupport, SECTION_NAMES, SECTION_KINDS, MAX_SHARE } from './profile.js?v=b840d2eb61b8843a';
-import { regionImage } from './region.js?v=b840d2eb61b8843a';
-import { readContent, encodeContent, decodeContent, CONTENT } from './content.js?v=b840d2eb61b8843a';
-import { grids } from './terrain.js?v=b840d2eb61b8843a';
-import { factoryTable } from './wavetables.js?v=b840d2eb61b8843a';
-import { modelInfo } from './model_info.js?v=b840d2eb61b8843a';
-import { starterBanksHash } from './starter_banks.js?v=b840d2eb61b8843a';
-import { stockBanks, offeredModels, addStarterBank, defaultSelection, validateSelection, removeModel, lockSynth, synthLock, flashMeter, refit, selectedRegion, fetchAsset } from './palette.js?v=b840d2eb61b8843a';
+import { regionSupport, SECTION_NAMES, SECTION_KINDS, MAX_SHARE } from './profile.js?v=575f7083f1bef4c9';
+import { regionImage } from './region.js?v=575f7083f1bef4c9';
+import { readContent, encodeContent, decodeContent, CONTENT } from './content.js?v=575f7083f1bef4c9';
+import { grids } from './terrain.js?v=575f7083f1bef4c9';
+import { factoryTable } from './wavetables.js?v=575f7083f1bef4c9';
+import { modelInfo } from './model_info.js?v=575f7083f1bef4c9';
+import { starterBanksHash } from './starter_banks.js?v=575f7083f1bef4c9';
+import { stockBanks, offeredModels, addStarterBank, defaultSelection, validateSelection, removeModel, lockSynth, synthLock, flashMeter, refit, selectedRegion, fetchAsset } from './palette.js?v=575f7083f1bef4c9';
 
 const $ = (id) => document.getElementById(id);
 const cap = (text) => text.replace(/^./, (c) => c.toUpperCase());
@@ -51,7 +51,7 @@ function status(text, kind = '') {
 
 function encodeInWorker(app) {
   return new Promise((resolve, reject) => {
-    const worker = new Worker('js/worker.js?v=b840d2eb61b8843a', { type: 'module' });
+    const worker = new Worker('js/worker.js?v=575f7083f1bef4c9', { type: 'module' });
     worker.onmessage = ({ data }) => {
       if (data.ready) return;
       if (data.progress !== undefined) {
@@ -76,6 +76,8 @@ let scales = null;
 let palette = null;
 let starterBanks = [];
 let portableContent = null;
+// Whether the editor tab's saved content may join this setup: not one opened from a link, draft or file.
+let localContent = true;
 let prepared = null;
 let profileFile = null;
 const assets = new Map();
@@ -95,7 +97,7 @@ const payloads = () => {
 
 let revision = 0;
 // The guide drawings are the largest module and only feed the guide downloads: fetched once the page is usable.
-const guideModule = () => import('./guide.js?v=b840d2eb61b8843a')
+const guideModule = () => import('./guide.js?v=575f7083f1bef4c9')
   .catch((cause) => { throw new Error('Could not load the guide drawings. Reload the page.', { cause }); });
 const guideURLs = [];
 const comboURLs = [];
@@ -393,7 +395,7 @@ function useRelease(tag, confirmed) {
   $('template-gallery').hidden = true;
   entries = defaults(selected().profile);
   scales = null;
-  palette = null; portableContent = null;
+  palette = null; portableContent = null; localContent = true;
   preset = 'Drizzlet';
   notice.restored = null;
   notice.linked = false;
@@ -1117,18 +1119,18 @@ async function refresh() {
 // A portable setup is validated before the caller replaces the current screen.
 function readSetup(saved, imported = true) {
   let next = saved.setup?.selection ?? null;
-  const stockImport = imported && regionSupport(saved.release.profile);
-  const content = saved.setup?.content ?? (stockImport ? encodeContent({}) : null);
+  const content = saved.setup?.content ?? null;
   if (content !== null) decodeContent(content);
   if (next !== null) next = validateSelection(next);
-  else if (saved.setup && stockImport) next = defaultSelection(saved.release);
+  else if (saved.setup && regionSupport(saved.release.profile)) next = defaultSelection(saved.release);
   else if (saved.plaits) {
     if (saved.plaits.directory.length) throw new Error('This older profile does not identify all installed models or custom content. Reopen its original setup and save a portable profile before importing it. Your current selection is kept.');
     const stock = defaultSelection(saved.release);
     const banks = saved.plaits.banks.length ? saved.plaits.banks : stock.banks;
     next = validateSelection({ ...stock, banks, models: [...new Set([...stock.models, ...banks.flat()])] });
-  } else if (stockImport) next = defaultSelection(saved.release);
-  return { palette: next, portableContent: content };
+  }
+  // Without banks or content an untouched region stays the release's, as its share link and draft were made.
+  return { palette: next, portableContent: content, localContent: !imported };
 }
 
 async function prepare(release) {
@@ -1136,7 +1138,7 @@ async function prepare(release) {
   if ((palette || portableContent) && !regionSupport(release.profile)) throw new Error('This release cannot keep the selected banks or editor content. Open their original release or start fresh.');
   if (regionSupport(release.profile)) {
     if (!release.content) throw new Error('This release has no pinned content assets.');
-    if (!palette && !portableContent) {
+    if (!palette && !portableContent && localContent) {
       const local = storage && readContent(storage);
       if (local?.error) throw new Error('Saved editor content is damaged. Open the editor to repair it.');
       if (local && (local.wave || local.terrains.length)) {
@@ -1221,7 +1223,7 @@ function renderPalette() {
         const started = revision;
         try {
           const next = addStarterBank(current, bank, release);
-          const local = !portableContent && storage && readContent(storage);
+          const local = !portableContent && localContent && storage && readContent(storage);
           if (local?.error) throw new Error('Saved editor content is damaged. Open the editor to repair it.');
           const content = local && (local.wave || local.terrains.length) ? encodeContent(local) : portableContent;
           const decoded = content && decodeContent(content);
@@ -1304,7 +1306,7 @@ function loadSharedProfile() {
     $('release').value = shared.release.tag;
     entries = chosen;
     scales = shared.scales ?? null;
-    ({ palette, portableContent } = restored);
+    ({ palette, portableContent, localContent } = restored);
     if (palette) entries = lockSynth(entries, palette);
     status('');
     linkOpened();
@@ -1355,7 +1357,7 @@ function show(draft) {
   $('release').value = draft.release.tag;
   entries = draft.entries.map((e) => e.slice());
   scales = draft.scales;
-  ({ palette, portableContent } = restored);
+  ({ palette, portableContent, localContent } = restored);
   if (palette) entries = lockSynth(entries, palette);
   preset = draft.preset;
   notice.restored = draft;
@@ -1378,12 +1380,12 @@ function restoreDraft() {
 const focusStart = () => $('presets').querySelector('button')?.focus();
 
 function startFresh() {
-  notice.undo = { tag: selected().tag, entries, scales, palette, portableContent, preset, raw: saved(DRAFT), kept: drafts.kept, link: notice.restored?.link ?? false };
+  notice.undo = { tag: selected().tag, entries, scales, palette, portableContent, localContent, preset, raw: saved(DRAFT), kept: drafts.kept, link: notice.restored?.link ?? false };
   notice.restored = null;
   notice.linked = false;
   $('release').selectedIndex = manifest.releases.length - 1;
   entries = defaults(selected().profile);
-  palette = null; portableContent = null;
+  palette = null; portableContent = null; localContent = true;
   scales = null;
   preset = 'Drizzlet';
   put(storage, DRAFT, null);
@@ -1399,7 +1401,7 @@ function undoFresh() {
   const { tag, raw, kept, link, ...previous } = notice.undo;
   notice.undo = null;
   $('release').value = tag;
-  ({ entries, scales, palette, portableContent, preset } = previous);
+  ({ entries, scales, palette, portableContent, localContent, preset } = previous);
   if (raw !== null) put(storage, DRAFT, raw);
   drafts.settled(link, kept ? raw : null);
   status('Previous setup back.');
@@ -1496,7 +1498,7 @@ async function checkCapabilities() {
   }
   // A constructor alone does not establish support for module workers.
   await new Promise((resolve, reject) => {
-    const worker = new Worker('js/worker.js?v=b840d2eb61b8843a', { type: 'module' });
+    const worker = new Worker('js/worker.js?v=575f7083f1bef4c9', { type: 'module' });
     const done = (error) => {
       clearTimeout(timer); worker.terminate();
       error ? reject(error) : resolve();
@@ -1525,7 +1527,7 @@ async function init() {
   }
   $('compatibility').hidden = true;
   try {
-    const response = await fetch('manifest.json?v=b840d2eb61b8843a', { cache: 'no-cache' });
+    const response = await fetch('manifest.json?v=575f7083f1bef4c9', { cache: 'no-cache' });
     manifest = await response.json();
   } catch {
     status('Could not load the release list.', 'error');
@@ -1537,7 +1539,7 @@ async function init() {
     status('Unsupported release list.', 'error'); return;
   }
   try {
-    const response = await fetch('starter-banks.json?v=b840d2eb61b8843a');
+    const response = await fetch('starter-banks.json?v=575f7083f1bef4c9');
     if (!response.ok) throw new Error('Could not load starter banks.');
     const bytes = new Uint8Array(await response.arrayBuffer());
     if (await sha256(bytes) !== starterBanksHash) throw new Error('Starter banks differ from this editor version. Reload to update.');
@@ -1596,7 +1598,9 @@ async function init() {
     link.click();
   };
   $('edit-content').onclick = () => {
-    $('edit-content').href = portableContent ? 'editor.html#' + new URLSearchParams({ content: portableContent }) : 'editor.html';
+    // A setup opened from a link, draft or file opens its own content, empty or not, never the saved one.
+    const content = portableContent ?? (localContent ? null : encodeContent({}));
+    $('edit-content').href = content ? 'editor.html#' + new URLSearchParams({ content }) : 'editor.html';
   };
   $('open-profile').onchange = async () => {
     try {

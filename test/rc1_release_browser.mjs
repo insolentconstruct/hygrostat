@@ -46,6 +46,7 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
       await until(async () => await page.locator('#build').isEnabled() &&
         await page.getAttribute('#summary', 'data-fingerprint'), 'the editor');
       assert.equal(await page.inputValue('#release'), staged.tag);
+      if (expected.hash) assert.equal(await page.getAttribute('#share', 'href'), expected.hash, 'the link opens byte for byte');
       assert(!await page.isVisible('#development'), 'not marked as a development build');
       await page.click('#build');
       await until(async () => await page.isVisible('#result') || await page.getAttribute('#status', 'class') === 'error', 'the build');
