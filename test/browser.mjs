@@ -8,8 +8,10 @@ import { pathToFileURL } from 'node:url';
 import { chromium, firefox, webkit } from 'playwright';
 const base = process.env.BASE || 'http://127.0.0.1:8080/';
 const site = process.env.SITE || '/site';
-// The page opens the newest release.
-const release = JSON.parse(readFileSync(`${site}/manifest.json`)).releases.at(-1);
+// The page opens the newest release; these checks select Beta 3 by tag (RC1 has test/rc1_release_browser.mjs).
+const newest = JSON.parse(readFileSync(`${site}/manifest.json`)).releases.at(-1);
+const ofRelease = (manifest) => manifest.releases.find((r) => r.tag === 'drizzlet-2026.11.16');
+const release = ofRelease(JSON.parse(readFileSync(`${site}/manifest.json`)));
 // Adjustable-only features (Beta 3's Plaits bank) have no Off or Fixed choice.
 const offFixed = (f) => f.states.includes('Off') && f.states.includes('Fixed');
 const { encodeProfile, defaults, share, unshare, fingerprint, templates, profileKey, cpuUsage, pageSlots } = await import(
@@ -201,7 +203,15 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
       worker.on('close', () => record('worker-close', { url: worker.url() }));
     });
     phase = 'initial load';
+    // Without a link or a kept setup the page opens the newest release; these checks return to Beta 3.
+    const reopen = async () => {
+      await page.waitForSelector('#summary[data-fingerprint]');
+      if (await page.inputValue('#release') !== release.tag) await page.selectOption('#release', release.tag);
+    };
     await page.goto(base);
+    await page.waitForSelector('#summary[data-fingerprint]');
+    assert.equal(await page.inputValue('#release'), newest.tag, 'the page opens the newest release');
+    await reopen();
     const until = async (predicate) => {
       const deadline = Date.now() + 30000;
       while (!await predicate()) {
@@ -432,10 +442,10 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     phase = 'legacy CPU fixture';
     // Historical metadata is inert even without feature costs or a reference.
     const boundedManifest = JSON.parse(readFileSync(`${site}/manifest.json`));
-    delete boundedManifest.releases.at(-1).cpu.estimate_reference;
-    delete boundedManifest.releases.at(-1).cpu.default_measured;
-    delete boundedManifest.releases.at(-1).cpu.estimated_default_delta;
-    for (const f of boundedManifest.releases.at(-1).profile.features) f.cpu = null;
+    delete ofRelease(boundedManifest).cpu.estimate_reference;
+    delete ofRelease(boundedManifest).cpu.default_measured;
+    delete ofRelease(boundedManifest).cpu.estimated_default_delta;
+    for (const f of ofRelease(boundedManifest).profile.features) f.cpu = null;
     let boundedRequests = 0;
     const boundedRoute = (route) => {
       boundedRequests++;
@@ -454,10 +464,10 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     phase = 'unknown CPU fixture';
     // Preserve the enabled/unknown regression using an explicit Off-default fixture.
     const offManifest = JSON.parse(readFileSync(`${site}/manifest.json`));
-    delete offManifest.releases.at(-1).cpu.estimate_reference;
-    delete offManifest.releases.at(-1).cpu.default_measured;
-    delete offManifest.releases.at(-1).cpu.estimated_default_delta;
-    for (const f of offManifest.releases.at(-1).profile.features) {
+    delete ofRelease(offManifest).cpu.estimate_reference;
+    delete ofRelease(offManifest).cpu.default_measured;
+    delete ofRelease(offManifest).cpu.estimated_default_delta;
+    for (const f of ofRelease(offManifest).profile.features) {
       if (offFixed(f)) f.default = [f.id, 0, 0, 0, 0, 0];
       f.cpu = null;
     }
@@ -478,6 +488,7 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     await context.unroute(manifestURL, offRoute);
     await page.evaluate(() => history.replaceState(null, '', location.pathname + location.search));
     await page.reload();
+    await reopen();
     await waitFingerprint(releaseFP);
     for (const f of release.profile.features.filter((f) => f.default_in_block === false)) {
       await mode(f, 1);
@@ -533,10 +544,11 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     phase = 'share links';
     // Keep the unknown-cost share-link regression independent of shipped costs.
     const unknownManifest = JSON.parse(readFileSync(`${site}/manifest.json`));
-    unknownManifest.releases.at(-1).profile.features.find((f) => f.id === 1).cpu = null;
+    ofRelease(unknownManifest).profile.features.find((f) => f.id === 1).cpu = null;
     const unknownRoute = (route) => route.fulfill({ json: unknownManifest });
     await context.route(manifestURL, unknownRoute);
     await page.reload();
+    await reopen();
     await waitFingerprint(releaseFP);
     // Change only the fragment in an already open document: no reload.
     const chosen = defaults(release.profile);
@@ -620,7 +632,7 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     phase = 'measured CPU fixture';
     // Historical thresholds never disable a valid build.
     const measuredManifest = JSON.parse(readFileSync(`${site}/manifest.json`));
-    const measured = measuredManifest.releases.at(-1);
+    const measured = ofRelease(measuredManifest);
     measured.profile.features.find((f) => f.id === 1).cpu = null;
     measured.cpu.combinations = [{ profile: profileKey(chosen, release.profile), synth: 90.4, granular: 89 }];
     const measuredRoute = (route) => route.fulfill({ json: measuredManifest });
@@ -687,6 +699,8 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     const phonePage = await phone.newPage();
     await phonePage.goto(base);
     await phonePage.waitForSelector('#summary[data-fingerprint]');
+    await phonePage.selectOption('#release', release.tag);
+    await phonePage.waitForFunction((fp) => document.getElementById('summary').dataset.fingerprint === fp, releaseFP);
     assert(await phonePage.isVisible('#cell-1'));
     assert(!await phonePage.isVisible('#cell-4'));
     await phonePage.click('#tab-3');
@@ -740,7 +754,10 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     const lines = counterPage.locator('#download-counts p');
     const listed = JSON.parse(readFileSync(`${site}/manifest.json`)).releases.length;
     assert.equal(await lines.count(), listed + 1);
-    assert((await lines.nth(listed - 1).textContent()).includes(`${release.name}: downloaded 20 times`));
+    const releases = JSON.parse(readFileSync(`${site}/manifest.json`)).releases;
+    const counted = async () => (await lines.allTextContents()).filter((line) => line.includes(': downloaded 20 times')).length;
+    await until(async () => await counted() === releases.length);
+    for (const [n, r] of releases.entries()) assert((await lines.nth(n).textContent()).includes(`${r.name}: downloaded 20 times`));
     assert.equal(await lines.last().textContent(), 'Site visitors: 400');
     await counters.close();
     phase = 'capability refusal';

@@ -7,11 +7,19 @@ import { pathToFileURL } from 'node:url';
 import { chromium, firefox, webkit } from 'playwright';
 const base = process.env.BASE || 'http://127.0.0.1:8080/';
 const site = process.env.SITE || '/site';
-const release = JSON.parse(readFileSync(`${site}/manifest.json`)).releases.at(-1);
+// The page offers Beta 2 and Beta 3, selected by tag, so their drafts behave as when Beta 3 was newest.
+const manifest = JSON.parse(readFileSync(`${site}/manifest.json`));
+const release = manifest.releases.find((r) => r.tag === 'drizzlet-2026.11.16');
 const { encodeProfile, defaults, share, unshare, templates } = await import(pathToFileURL(resolve(site, 'js/profile.js')).href);
 const keys = ['hygrostat-draft', 'hygrostat-draft-before-link', 'hygrostat-draft-refused'];
 const stored = (page) => page.evaluate((keys) => keys.map((k) => localStorage.getItem(k)), keys);
-const earlier = JSON.parse(readFileSync(`${site}/manifest.json`)).releases.at(-2);
+const earlier = manifest.releases.find((r) => r.tag === 'drizzlet-2026.11.09');
+const offered = { ...manifest, releases: [earlier, release] };
+const local = (route) => {
+  const url = new URL(route.request().url());
+  if (url.origin !== new URL(base).origin) return route.abort('internetdisconnected');
+  return url.pathname.endsWith('/manifest.json') ? route.fulfill({ json: offered }) : route.continue();
+};
 const { encodeContent } = await import(pathToFileURL(resolve(site, 'js/content.js')).href);
 const spectralDraft = JSON.stringify({ v: 1, saved: 1, share: share(release, encodeProfile(templates(release.profile).Spectral, release.profile)),
   name: release.name, version: release.profile.version, format: release.profile.format });
@@ -23,8 +31,7 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
     const requests = [];
     context.on('request', (request) => requests.push(`${request.url()} ${request.postData() || ''}`));
-    await context.route('**/*', (route) => new URL(route.request().url()).origin === new URL(base).origin ?
-      route.continue() : route.abort('internetdisconnected'));
+    await context.route('**/*', local);
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', (error) => errors.push(String(error)));
@@ -337,8 +344,7 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     // Blocked storage: the page still works and edits without errors.
     for (const blocked of ['read', 'write']) {
       const isolated = await browser.newContext();
-      await isolated.route('**/*', (route) => new URL(route.request().url()).origin === new URL(base).origin ?
-        route.continue() : route.abort('internetdisconnected'));
+      await isolated.route('**/*', local);
       await isolated.addInitScript((blocked) => {
         if (blocked === 'read') Object.defineProperty(window, 'localStorage', { get() { throw new Error('storage blocked'); } });
         else Storage.prototype.setItem = () => { throw new Error('storage writes blocked'); };

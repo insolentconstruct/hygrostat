@@ -1,5 +1,5 @@
 // Copyright 2026 Insolent Construct. MIT licence: see ../static/js/encoder.js.
-// Beta 4 [A] hold rules (#291, #292) on a synthetic release; no release has them yet.
+// Beta 4 [A] hold rules (#291, #292) on a synthetic release; no release before RC1 has them.
 import assert from 'node:assert/strict';
 import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -13,7 +13,7 @@ import { KINDS, edit, place, adjust, unplace, afterUnplace, canSwap, freeSlot, f
 // The firmware merge of the hold rules (#296); bump it (or set HOLD_RULES_FIRMWARE_REF) when that branch moves.
 const ref = process.env.HOLD_RULES_FIRMWARE_REF || '2bc895366b143db0f79b97a0ed92071bdb5c4757';
 const manifest = JSON.parse(readFileSync(new URL('../static/manifest.json', import.meta.url), 'utf8'));
-assert(manifest.releases.every((r) => !r.profile.hold_rules), 'no release has the hold rules yet');
+assert(manifest.releases.filter((r) => r.tag < 'drizzlet-2026.12.03').every((r) => !r.profile.hold_rules), 'no release before RC1 has the hold rules');
 const beta3 = manifest.releases.find((r) => r.slug === 'beta-3-smirr');
 const release = structuredClone(beta3);
 Object.assign(release, { tag: 'drizzlet-dev-hold-rules', name: 'Synthetic fixture (never offered)',

@@ -18,7 +18,7 @@ const manifest = JSON.parse(read('../static/manifest.json'));
 const additions = [JSON.parse(read('fixtures/idle-timeout-feature.json')), ...JSON.parse(read('fixtures/beta3-features.json'))];
 const ids = additions.map((f) => f.id);
 assert.deepEqual(ids, [25, 26, 27, 28, 29, 30, 32, 33]);
-const shipped = manifest.releases.filter((r) => !r.development && r.slug !== 'beta-3-smirr');
+const shipped = manifest.releases.filter((r) => !r.development && r.tag < 'drizzlet-2026.11.16');
 assert(shipped.every((r) => !r.profile.features.some((f) => ids.includes(f.id))), 'no release before Beta 3 lists features 25-30, 32 or 33');
 // Beta 3 offers Beta 2's features with 10 and 23 replaced and 25-33 added; costs come from its import.
 const beta3 = manifest.releases.find((r) => r.slug === 'beta-3-smirr');

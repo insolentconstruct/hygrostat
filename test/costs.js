@@ -75,7 +75,12 @@ export function checkReleaseCosts(checked, read) {
   }
   assert.equal(checked.cpu.costs.source, costSource);
 }
-for (const r of manifest.releases) checkReleaseCosts(r);
+// Region releases (RC1 on) screen CPU per bank from content.model_cpu and carry no per-feature record.
+for (const r of manifest.releases) {
+  if (r.cpu) checkReleaseCosts(r);
+  else assert(r.tag >= 'drizzlet-2026.12.03' && r.profile.region && r.content.model_cpu &&
+    r.profile.features.every((f) => f.cpu === null), `${r.tag}: CPU source`);
+}
 for (const engine of engines) for (let id = 10; id < profile.features[0].values.length; ++id) {
   assert.equal(featureDelta([1, 1, id], profile.features[0], engine), null, 'unmeasured user-scale cost stays unknown');
   assert.equal(featureDelta([1, 2, id], profile.features[0], engine), null, 'unmeasured adjustable user-scale cost stays unknown');

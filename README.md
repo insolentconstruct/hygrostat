@@ -89,10 +89,9 @@ freeze, re-import the catalogue from the matching build and use its index as
 `static`. The Pages manifest test performs the full-image pin check for
 region-enabled releases in the live manifest.
 
-The staged RC1 entry is `releases/rc1-development.json`. It pins firmware
-`8bfec8ec238838a7502f1eb9ead2120f6bf175ef` and its release WAV. Its app is
-`releases/drizzlet-dev-8bfec8ec/app.bin`. The entry is absent from
-`static/manifest.json`, and the app is outside the served tree.
+Drizzlet RC1 (`drizzlet-2026.12.03`) was built from firmware
+`8bfec8ec238838a7502f1eb9ead2120f6bf175ef`; its catalogue and region stay in
+`static/images/rc1-catalogue/`.
 
 Re-import the RC1 catalogue using `region.bin` and `blob/` from
 `objects/region` in the GCC 9 build output for that commit.
@@ -102,15 +101,16 @@ node tools/import-catalogue.js firmware 8bfec8ec238838a7502f1eb9ead2120f6bf175ef
 ```
 
 Use `test/fixtures/rc1-custom.json` as the factory-wavetable custom profile
-for the bench pipeline. `test/rc1_release.js` checks the firmware pins and
-encodes both WAVs in Node. `test/rc1_release_browser.mjs` routes the staged
-entry into the page and checks both downloads in Chromium, Firefox and WebKit.
+for the bench pipeline. `test/rc1_release.js` checks the firmware pins at the
+tag, encodes both WAVs in Node and checks the module timing rows.
+`test/rc1_release_browser.mjs` checks both downloads from the listed release in
+Chromium, Firefox and WebKit.
 
 ## Adding a release
 
 1. After the firmware is tagged, copy the tag's `app.bin` to `static/images/<tag>/` and delete the development image. For a staged app under `releases/`, move it into the tagged directory.
-2. Add the release to `static/manifest.json`, using the staged entry when available, and set its tag, name, date, app path, hashes, profile format and catalogue. Update the staged-entry tests to use the tagged release in the same change. Preserve historical measurement data. Set `profile.hold_rules: true` for firmware that refuses other features on the [A] hold (Beta 4 on), and `profile.feedback_slot: true` for firmware with the [A] + FEEDBACK slot and feature 40 (Beta 4 on). Add `combo`: the padded bootloader's and the tag's `combo.bin` hashes from `beads/build/expected-hashes.sha256`, the `-combo.hex` hash from the release's `SHA256SUMS`, and `hex` from `node tools/combo-layout.js <tag>-combo.hex`. Add the tag's `options-guide.svg` and `options-guide-mobile.svg` to `RELEASE_GUIDES` in `static/js/release_guides.js`.
-3. Add the release's module-measured costs as `costs/<tag>-module.json` and run `node tools/import-costs.js` (see [module-measured costs](docs/DESIGN.md#module-measured-costs)). Then remove `development` and `source_commit`.
+2. Add the release to `static/manifest.json`, using the staged entry when available, and set its tag, name, date, app path, hashes, profile format and catalogue. Update the staged-entry tests to use the tagged release in the same change. Preserve historical measurement data. Set `profile.hold_rules: true` for firmware that refuses other features on the [A] hold (Beta 4 on), and `profile.feedback_slot: true` for firmware with the [A] + FEEDBACK slot and feature 40 (Beta 4 on). Add `combo`: the padded bootloader's and the tag's `combo.bin` hashes from `beads/build/expected-hashes.sha256`, the `-combo.hex` hash from the release's `SHA256SUMS`, and `hex` from `node tools/combo-layout.js <tag>-combo.hex`. From RC1 the combo holds the full image (app and region) and its HEX is one objcopy part; the editor offers the WAV for region images. Add the tag's `options-guide.svg` and `options-guide-mobile.svg` to `RELEASE_GUIDES` in `static/js/release_guides.js`.
+3. Before RC1, add the release's module-measured costs as `costs/<tag>-module.json` and run `node tools/import-costs.js` (see [module-measured costs](docs/DESIGN.md#module-measured-costs)). A region release (RC1 on) has no per-feature record: fill the planned rows of its `costs/<tag>-module.json` with `node tools/module-timing.js <tag> REPORT.md <report path> <image> <run>`. Then remove `development` and `source_commit`.
 4. Run `node tools/version-assets.js` and the tests.
 5. Merge to `main`. CI tests, builds and deploys the page.
 

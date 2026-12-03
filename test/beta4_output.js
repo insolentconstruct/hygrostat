@@ -94,6 +94,9 @@ for (const [ref, ids] of cases) {
   } finally { rmSync(scratch, { recursive: true, force: true }); }
 
 }
-const oldMix = manifest.releases.at(-1).profile.features.find((f) => f.id === 32);
-assert(!featureHelp(oldMix, manifest.releases.at(-1)).description.includes('Send'));
+const beta3 = manifest.releases.find((r) => r.tag === 'drizzlet-2026.11.16');
+const oldMix = beta3.profile.features.find((f) => f.id === 32);
+assert(!JSON.stringify(featureHelp(oldMix, beta3)).includes('Send'));
+const rc1 = manifest.releases.find((r) => r.tag === 'drizzlet-2026.12.03');
+assert.match(featureHelp(rc1.profile.features.find((f) => f.id === 32), rc1).details, /^Send keeps dry at full level/);
 console.log('PASS Beta 4 output: firmware manifest digest, definitions, saved bytes, values and page assignment');

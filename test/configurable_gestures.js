@@ -1,5 +1,5 @@
 // Copyright 2026 Insolent Construct. MIT licence: see ../static/js/encoder.js.
-// Beta 4 [A] toggles and the [A] + FEEDBACK slot (#301) on a synthetic release; no release has them yet.
+// Beta 4 [A] toggles and the [A] + FEEDBACK slot (#301) on a synthetic release; no release before RC1 has them.
 import assert from 'node:assert/strict';
 import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -19,8 +19,8 @@ const text = (svg) => [...svg.matchAll(/<text\b[^>]*>(.*?)<\/text>/g)].map((m) =
 const ref = process.env.GESTURES_FIRMWARE_REF || '13bf966c838edde1401ae45deaeb29292d21d1d9';
 const before = process.env.GESTURES_BASE_FIRMWARE_REF || 'f5f9212b55d0aec33f1e8c0ae1a1808d4cf88789';
 const manifest = JSON.parse(read('../static/manifest.json'));
-assert(manifest.releases.every((r) => !r.profile.feedback_slot && !r.profile.features.some((f) => f.id === GAIN)),
-  'no release has the FEEDBACK slot yet');
+assert(manifest.releases.filter((r) => r.tag < 'drizzlet-2026.12.03').every((r) => !r.profile.feedback_slot && !r.profile.features.some((f) => f.id === GAIN)),
+  'no release before RC1 has the FEEDBACK slot');
 const beta3 = manifest.releases.find((r) => r.slug === 'beta-3-smirr');
 const release = structuredClone(beta3);
 Object.assign(release, { tag: 'drizzlet-dev-gestures', name: 'Synthetic fixture (never offered)',
