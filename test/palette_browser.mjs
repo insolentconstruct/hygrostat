@@ -106,6 +106,9 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     await page.click('#extra-16');
     await until(async () => await page.getAttribute('#share', 'href') === unchanged);
     assert.match(await page.locator('#palette-controls').textContent(), /32 kHz · Seed3 peak 40.0% · screened 41.8% · limit 97.0% · incomplete screening/);
+    // Each synth and model checkbox sits on its own row.
+    const rows = await page.$$eval('#palette-controls > label.field', (labels) => labels.map((label) => { const { top, bottom } = label.getBoundingClientRect(); return { top, bottom }; }));
+    assert(rows.length > 2 && rows.every((row, i) => !i || row.top >= rows[i - 1].bottom - 1), `${name}: palette checkboxes share a row`);
     await page.click('#build');
     await page.locator('#download').waitFor({ state: 'visible', timeout: 60000 });
     assert.match(await page.textContent('#download'), /Download WAV/);
