@@ -86,6 +86,9 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     assert.match(await page.textContent('#flash-meter'), /WAVE: 100396 B/);
     assert.match(await page.locator('.bank-cpu-warning').textContent(), /CPU WARNING: Bank 1 may crackle at 48 kHz/);
     assert.match(await page.locator('#palette-controls').textContent(), /32 kHz · Seed3 peak 40.0% · screened 41.8% · limit 97.0% · incomplete screening/);
+    // Each synth and model checkbox sits on its own row.
+    const rows = await page.$$eval('#palette-controls > label.field', (labels) => labels.map((label) => { const { top, bottom } = label.getBoundingClientRect(); return { top, bottom }; }));
+    assert(rows.length > 2 && rows.every((row, i) => !i || row.top >= rows[i - 1].bottom - 1), `${name}: palette checkboxes share a row`);
     await page.click('#build');
     await page.locator('#download').waitFor({ state: 'visible', timeout: 60000 });
     assert.match(await page.textContent('#download'), /Download WAV/);
