@@ -116,7 +116,7 @@ for (const release of manifest.releases) {
     check(/^\d{4}-\d{2}-\d{2}$/.test(release.date) && !Number.isNaN(date.getTime()) &&
         date.toISOString().slice(0, 10) === release.date, `${release.tag}: publication date set`);
   }
-  if (release.cpu.estimate_reference) {
+  if (release.cpu?.estimate_reference) {
     const reference = release.cpu.estimate_reference;
     const source = firmwareShow(reference.source_commit, 'beads/profile.cc', { encoding: 'utf8' });
     const block = source.split('const volatile uint8_t kProfileBlock[kProfileSize]')[1].split('};')[0];

@@ -164,7 +164,7 @@ assert.equal(cpuUsage(heavy, measuredCosts(release)).percent, 92.5);
 assert.equal(createHash('sha256').update(tableBytes).digest('hex'), tableSha256);
 assert.equal(release.cpu.costs.table_sha256, tableSha256);
 // The importer only updates a development entry; each tagged release's costs must still be its exact output.
-for (const tagged of manifest.releases.filter((r) => !r.development)) {
+for (const tagged of manifest.releases.filter((r) => !r.development && r.cpu)) {
   const reimported = { releases: [{ ...structuredClone(tagged), development: true }] };
   importCosts(reimported); delete reimported.releases[0].development;
   assert.deepEqual(reimported.releases[0], tagged, `${tagged.tag}: exact import output`);

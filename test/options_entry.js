@@ -1,5 +1,5 @@
 // Copyright 2026 Insolent Construct. MIT licence: see ../static/js/encoder.js.
-// Beta 4 options page preview (37) and opening page (38) on a synthetic release; no release has them yet.
+// Beta 4 options page preview (37) and opening page (38) on a synthetic release; no release before RC1 has them.
 import assert from 'node:assert/strict';
 import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -18,7 +18,7 @@ const ref = process.env.OPTIONS_ENTRY_FIRMWARE_REF || 'af6ca9f8fa4116904c38e4c57
 const manifest = JSON.parse(read('../static/manifest.json'));
 const additions = JSON.parse(read('fixtures/options-entry-features.json'));
 assert.deepEqual(additions.map((f) => f.id), [37, 38]);
-assert(manifest.releases.every((r) => !r.profile.features.some((f) => f.id >= 37)), 'no release lists features 37 or 38');
+assert(manifest.releases.filter((r) => r.tag < 'drizzlet-2026.12.03').every((r) => !r.profile.features.some((f) => f.id >= 37)), 'no release before RC1 lists features 37 or 38');
 const beta3 = manifest.releases.find((r) => r.slug === 'beta-3-smirr');
 const release = structuredClone(beta3);
 Object.assign(release, { tag: 'drizzlet-dev-options-entry', name: 'Synthetic fixture (never offered)',

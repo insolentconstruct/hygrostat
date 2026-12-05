@@ -9,11 +9,10 @@
 // stmlib's merged Intel HEX of the same bytes (objcopy's app HEX, then the
 // bootloader's, one end-of-file record).
 
-import { equal, sha256 } from './profile.js?v=f3f0d95fa261e104';
+import { equal, sha256 } from './profile.js?v=0415a28d1a170d63';
 
 export const COMBO_ADDRESS = 0x08000000;
 export const BOOTLOADER_SIZE = 0x20000;
-const EOF = ':00000001FF\n';
 const HEX = Array.from({ length: 256 }, (_, v) => v.toString(16).toUpperCase().padStart(2, '0'));
 
 function record(type, address, data) {
@@ -61,14 +60,15 @@ function objcopyHex(image, part) {
 
 export function comboHex(image, layout) {
   if (!Array.isArray(layout) || !layout.length) throw new Error('Invalid combo HEX layout.');
-  return layout.map((part) => objcopyHex(image, part)).join('') + EOF;
+  // A merged HEX ends with stmlib's LF end-of-file record; a single objcopy HEX keeps its CRLF one.
+  return layout.map((part) => objcopyHex(image, part)).join('') + (layout.length === 1 ? ':00000001FF\r\n' : ':00000001FF\n');
 }
 
 // Lowest address and contents, gaps filled with zero as objcopy -O binary does.
 // Checks each record's syntax, length, checksum and type, and a single final EOF.
 export function parseHex(text) {
   const lines = text.split('\n');
-  if (lines.pop() !== '' || lines.at(-1) !== ':00000001FF') throw new Error('HEX: missing end-of-file record.');
+  if (lines.pop() !== '' || !/^:00000001FF\r?$/.test(lines.at(-1))) throw new Error('HEX: missing end-of-file record.');
   lines.pop();
   const chunks = [];
   const starts = [];

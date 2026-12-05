@@ -44,7 +44,7 @@ import { decode } from '../static/js/decoder.js';
 const ref = process.env.BLOB_FIRMWARE_REF || 'bc830b2cd495202dd9e61183a1413e427724a44e';
 const RELEASE = 20261121;
 const manifest = JSON.parse(readFileSync(new URL('../static/manifest.json', import.meta.url)));
-assert(manifest.releases.every((r) => r.profile.region === undefined), 'no release declares a region yet');
+assert(manifest.releases.filter((r) => r.tag < 'drizzlet-2026.12.03').every((r) => r.profile.region === undefined), 'no release before RC1 declares a region');
 const beta3 = manifest.releases.find((r) => r.slug === 'beta-3-smirr');
 const release = structuredClone(beta3);
 Object.assign(release, { tag: 'drizzlet-dev-blobs', name: 'Synthetic fixture (never offered)',
@@ -266,7 +266,7 @@ assert.deepEqual([block[14], block[15]], [3, 3]);
 assert.deepEqual(decodeSettings(block, profile), { entries, scales: null, plaits });
 assert(equal(encodeProfile(entries, profile), encodeProfile(entries, beta3.profile)), 'version 2 bytes unchanged');
 assert.deepEqual(decodeSettings(encodeProfile(entries, profile), profile), { entries, scales: null });
-for (const r of manifest.releases) {
+for (const r of manifest.releases.filter((r) => r.tag < 'drizzlet-2026.12.03')) {
   assert.throws(() => encodeProfile(entries, r.profile, null, plaits), /cannot take Plaits banks/);
   assert.throws(() => decodeSettings(block, r.profile), /Invalid profile header/);
   assert.throws(() => unshare(share(r, block), manifest.releases), /version mismatch/);

@@ -34,6 +34,7 @@ import { webcrypto } from 'node:crypto';
 import { defaults, encodeProfile, decodeProfile, crc32, equal, fingerprint,
   profileKey, filenames, share, unshare, cpuUsage, templates, featureDelta, normalise } from '../static/js/profile.js';
 import { guide } from '../static/js/guide.js';
+import { RELEASE_GUIDES } from '../static/js/release_guides.js';
 import { encode } from '../static/js/encoder.js';
 import { decode } from '../static/js/decoder.js';
 if (!globalThis.crypto) globalThis.crypto = webcrypto;
@@ -192,7 +193,7 @@ const withMeasuredCosts = (r) => {
   assert(!cpuUsage(measuredEntries, measuredRelease).blocked);
   const changedPlacement = movedFirst(measuredEntries, 11);
   assert.equal(cpuUsage(changedPlacement, measuredRelease).kind, 'estimated');
-  for (const shipped of manifest.releases) {
+  for (const shipped of manifest.releases.filter((r) => r.cpu)) {
     const r = withMeasuredCosts(shipped);
     const usage = cpuUsage(defaults(r.profile), r);
     assert.equal(usage.kind, 'partly measured'); assert(!usage.blocked);
@@ -339,12 +340,15 @@ for (const mobile of [false, true]) {
   assert(!later.includes('data-profile-fingerprint') && later.includes('drizzlet-2099.01.01'));
   assert(!guide([], release, fp, mobile).includes('PAGE 1'));
 }
-// Every tagged release's untouched default is its own tag's drawing.
+// Every tagged release keeps its tag's drawings, and its untouched default is that drawing;
+// with reachability rules (RC1 on) the default is drawn, adding the fallback note (test/fallback_guide.js).
 for (const r of manifest.releases.filter((r) => !r.development)) {
   for (const mobile of [false, true]) {
+    const drawing = firmwareShow(`refs/tags/${r.tag}`, `beads/build/docs/options-guide${mobile ? '-mobile' : ''}.svg`, { encoding: 'utf8' });
+    assert.equal(RELEASE_GUIDES.get(r.tag)[Number(mobile)], drawing, `${r.tag}: kept release guide`);
     const svg = guide(defaults(r.profile), r, fp, mobile);
-    assert.equal(svg.replace(/<text data-profile-fingerprint="true"[^>]*>.*?<\/text>\n/, ''), firmwareShow(`refs/tags/${r.tag}`,
-      `beads/build/docs/options-guide${mobile ? '-mobile' : ''}.svg`, { encoding: 'utf8' }), `${r.tag}: release guide`);
+    if (r.profile.reachability_rules) assert(svg.includes('Plaits fallback') && svg.includes(fp), `${r.tag}: drawn default`);
+    else assert.equal(svg.replace(/<text data-profile-fingerprint="true"[^>]*>.*?<\/text>\n/, ''), drawing, `${r.tag}: release guide`);
   }
 }
 // Differential coverage: byte mutations of every entry field, all headers,

@@ -49,8 +49,11 @@ for (const release of releases) {
   try {
     const oracle = join(scratch, 'oracle');
     mkdirSync(join(scratch, 'beads/dsp'), { recursive: true });
-    for (const file of ['profile.h', 'profile.cc', 'dsp/pitch_quantizer.h']) writeFileSync(join(scratch, 'beads', file), firmwareShow(ref, 'beads/' + file));
-    execFileSync('g++', ['-std=c++98', '-O1', '-Wall', '-Werror', '-I' + scratch, '-I' + firmwareRepo,
+    mkdirSync(join(scratch, 'beads/blob'), { recursive: true });
+    for (const file of ['profile.h', 'profile.cc', 'dsp/pitch_quantizer.h', ...release.profile.region ?
+      ['blob/plaits_region.h', 'blob/plaits_blob.h'] : []]) writeFileSync(join(scratch, 'beads', file), firmwareShow(ref, 'beads/' + file));
+    // A region release's firmware is built with PLAITS_BLOBS, which also reads profile version 3.
+    execFileSync('g++', ['-std=c++98', '-O1', '-Wall', '-Werror', ...release.profile.region ? ['-DPLAITS_BLOBS'] : [], '-I' + scratch, '-I' + firmwareRepo,
       fileURLToPath(new URL('scales_oracle.cc', import.meta.url)), join(scratch, 'beads/profile.cc'), '-o', oracle]);
     const stride = 3 + 14 * 144;
     const answers = execFileSync(oracle, [], { input: Buffer.concat(samples), maxBuffer: samples.length * stride + 1 });
@@ -62,9 +65,9 @@ for (const release of releases) {
       if (decoded) {
         assert.equal(answers[i * stride + 1], Number(decoded.scales !== null));
         const count = answers[i * stride + 2];
-        assert.equal(count, effectiveScales(decoded.scales).length);
+        assert.equal(count, effectiveScales(decoded.scales, release.profile.leds).length);
         const records = Uint8Array.from(answers.subarray(i * stride + 3, (i + 1) * stride));
-        assert.deepEqual(readScales(records, 0, count), effectiveScales(decoded.scales), `firmware decoded scales case ${i}`);
+        assert.deepEqual(readScales(records, 0, count), effectiveScales(decoded.scales, release.profile.leds), `firmware decoded scales case ${i}`);
       }
     });
     console.log(`PASS ${samples.length} V2 firmware differential cases at ${release.tag}: acceptance, bank order, names, repeat, degrees, RGB and pulses.`);

@@ -1,0 +1,143 @@
+{
+  "format": 2,
+  "measured_on": "Beads module",
+  "release": "drizzlet-2026.12.03",
+  "note": "Worst audio callback and full audio IRQ cycles of each planned module timing row, each at or under its codec rate's gate. The editor's per-bank CPU screening (content.model_cpu) is a Seed3 estimate; these rows are the release's module measurement.",
+  "gates": [
+    {
+      "khz": 48,
+      "cycles": 104215
+    },
+    {
+      "khz": 32,
+      "cycles": 99655
+    },
+    {
+      "khz": 24,
+      "cycles": 95095
+    }
+  ],
+  "provenance": [
+    {
+      "image": "8c2ee280fa90e358558efe57e8d1e2bc2819eef893bb53b9b66a3031a8a1a44d",
+      "run": "rc1-u-dec03-run2r2-live",
+      "report": "session-2026-11-11/claude-night/rc1-stage-u/dec03/REPORT-RUN2-TIMING.md"
+    }
+  ],
+  "rows": [
+    {
+      "row": "s1-abyss-q0-24k",
+      "khz": 24,
+      "callback_cycles": 18996,
+      "irq_cycles": 19985
+    },
+    {
+      "row": "s1-oliverb-q0-24k",
+      "khz": 24,
+      "callback_cycles": 18692,
+      "irq_cycles": 22651
+    },
+    {
+      "row": "s1-abyss-q1-48k",
+      "khz": 48,
+      "callback_cycles": 32541,
+      "irq_cycles": 33675
+    },
+    {
+      "row": "s1-oliverb-q1-48k",
+      "khz": 48,
+      "callback_cycles": 34980,
+      "irq_cycles": 36216
+    },
+    {
+      "row": "s1-abyss-q2-32k",
+      "khz": 32,
+      "callback_cycles": 23751,
+      "irq_cycles": 24774
+    },
+    {
+      "row": "s1-oliverb-q2-32k",
+      "khz": 32,
+      "callback_cycles": 25610,
+      "irq_cycles": 26675
+    },
+    {
+      "row": "s1-resonator-feedback-q0-24k",
+      "khz": 24,
+      "callback_cycles": 49268,
+      "irq_cycles": 50339
+    },
+    {
+      "row": "s1-bloom-feedback-q0-24k",
+      "khz": 24,
+      "callback_cycles": 46747,
+      "irq_cycles": 47859
+    },
+    {
+      "row": "s1-resonator-after-q1-48k",
+      "khz": 48,
+      "callback_cycles": 63438,
+      "irq_cycles": 64703
+    },
+    {
+      "row": "s1-resonator-chord-q1-48k",
+      "khz": 48,
+      "callback_cycles": 51240,
+      "irq_cycles": 52499
+    },
+    {
+      "row": "s1-bloom-feedback-q1-48k",
+      "khz": 48,
+      "callback_cycles": 59695,
+      "irq_cycles": 60992
+    },
+    {
+      "row": "s1-resonator-feedback-q2-32k",
+      "khz": 32,
+      "callback_cycles": 54016,
+      "irq_cycles": 55179
+    },
+    {
+      "row": "s1-bloom-feedback-q2-32k",
+      "khz": 32,
+      "callback_cycles": 51269,
+      "irq_cycles": 52383
+    },
+    {
+      "row": "s1-resonator-after-q3-48k",
+      "khz": 48,
+      "callback_cycles": 68110,
+      "irq_cycles": 69388
+    },
+    {
+      "row": "s1-resonator-chord-q3-48k",
+      "khz": 48,
+      "callback_cycles": 70944,
+      "irq_cycles": 72258
+    },
+    {
+      "row": "s1-bloom-feedback-q3-48k",
+      "khz": 48,
+      "callback_cycles": 60301,
+      "irq_cycles": 61569
+    },
+    {
+      "row": "s1-plaits-clouds-normal-48k",
+      "khz": 48,
+      "callback_cycles": 80495,
+      "irq_cycles": 81825
+    },
+    {
+      "row": "s1-plaits-clouds-trim-48k",
+      "khz": 48,
+      "callback_cycles": 80833,
+      "irq_cycles": 82113
+    },
+    {
+      "row": "s1-plaits-plate-trim-48k",
+      "khz": 48,
+      "callback_cycles": 80419,
+      "irq_cycles": 81713
+    }
+  ]
+}

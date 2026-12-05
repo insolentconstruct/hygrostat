@@ -35,7 +35,9 @@ import { stockBanks, lockSynth } from '../static/js/palette.js';
 import { factoryTable } from '../static/js/wavetables.js';
 const base = process.env.BASE || 'http://127.0.0.1:8080/';
 const manifest = JSON.parse(readFileSync(new URL('../static/manifest.json', import.meta.url)));
-const release = structuredClone(manifest.releases.at(-1));
+// Synthetic region content on Beta 3, a release without a region of its own.
+const beta3 = manifest.releases.find((r) => r.tag === 'drizzlet-2026.11.16');
+const release = structuredClone(beta3);
 release.tag = 'synthetic-palette';
 release.profile.region = { profile_version: 3, release: 20261121, services_version: 2 };
 const assets = new Map();
@@ -183,7 +185,7 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
       assert.deepEqual(errors, []);
     });
     await check('a Firmware change drops banks and reads local editor content again', async (page) => {
-      const plain = manifest.releases.at(-1);
+      const plain = beta3;
       await page.goto(base + '#' + fragment);
       await until(async () => await page.locator('#build').isEnabled());
       await page.selectOption('#release', plain.tag);
@@ -198,7 +200,7 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
       await page.selectOption('#release', release.tag);
       await until(async () => (await page.textContent('#flash-meter')).includes('TERR:'));
       assert.equal(await page.isVisible('#release-confirm'), false);
-    }, [manifest.releases.at(-1), release]);
+    }, [beta3, release]);
     await check('content saved in the editor tab reaches a release with a region', async (page) => {
       await page.goto(base);
       await until(async () => await page.locator('#build').isEnabled());

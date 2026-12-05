@@ -7,7 +7,7 @@
 // Editor rules for the layout view: where each feature sits on the module and
 // how a placement, swap or removal changes the six-byte entries. Every result
 // goes through normalise(), so the validator stays the final gate.
-import { normalise, initialEntry, pageLeds, pageSlots, amountSlots, GAIN, FEEDBACK_SLOT, SYNTH, MANUAL_DELAY } from './profile.js?v=f3f0d95fa261e104';
+import { normalise, initialEntry, pageLeds, pageSlots, amountSlots, GAIN, FEEDBACK_SLOT, SYNTH, MANUAL_DELAY } from './profile.js?v=0415a28d1a170d63';
 
 export const KNOBS = ['FEEDBACK', 'DRY/WET', 'REVERB'];
 // Entry byte for each kind of destination, and how many there are; a
@@ -40,7 +40,7 @@ export function libraryGroups(profile) {
 }
 // Extras by what they change; an unlisted ID shows under Sound.
 export const EXTRA_GROUPS = [
-  ['Sound', [16, 23, 24, 26, 28, 30, 31, 32, 33]],
+  ['Sound', [16, 23, 24, 26, 28, 30, 31, 32, 33, 34, 35, 36, 40, 42, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55]],
   ['Startup', [15, 27, 29, 39]],
   ['Indicators and interface', [17, 19, 20, 22, 25, 37, 38]]
 ];

@@ -1,5 +1,5 @@
 // Copyright 2026 Insolent Construct. MIT licence: see ../static/js/encoder.js.
-// Beta 4 resonator (41, 43-49) on a synthetic release; no release has it yet.
+// Beta 4 resonator (41, 43-49) on a synthetic release; no release before RC1 has it.
 import assert from 'node:assert/strict';
 import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -19,7 +19,7 @@ const EXACT = [45, 46, 47, 48, 49];
 const UNKNOWN = 50;
 const STATES = ['Off', 'Fixed', 'Adjustable'];
 const manifest = JSON.parse(read('../static/manifest.json'));
-assert(manifest.releases.every((r) => !r.profile.features.some((f) => f.id >= 41)), 'no release lists the resonator');
+assert(manifest.releases.filter((r) => r.tag < 'drizzlet-2026.12.03').every((r) => !r.profile.features.some((f) => f.id >= 41)), 'no release before RC1 lists the resonator');
 const beta3 = manifest.releases.find((r) => r.slug === 'beta-3-smirr');
 
 // The firmware's catalogue, definitions table and factory block at the ref.

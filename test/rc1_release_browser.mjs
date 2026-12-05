@@ -1,8 +1,8 @@
 // Copyright 2026 Insolent Construct.
 // MIT licence: see ../static/js/encoder.js.
 //
-// The page, offered the staged RC1 entry by a routed release list, downloads the
-// release WAV and the qualification custom WAV byte for byte. Nothing is published.
+// The page, offering the listed RC1 release, downloads the release WAV and the
+// qualification custom WAV byte for byte.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -12,12 +12,9 @@ const base = process.env.BASE || 'http://127.0.0.1:8080/';
 const read = (path) => readFileSync(new URL(path, import.meta.url));
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const manifest = JSON.parse(read('../static/manifest.json'));
-const staged = JSON.parse(read('../releases/rc1-development.json'));
+const staged = manifest.releases.find((r) => r.tag === 'drizzlet-2026.12.03');
 const custom = JSON.parse(read('fixtures/rc1-custom.json'));
-assert(!manifest.releases.some((r) => r.tag === staged.tag) && staged.app === undefined, 'The staged entry is not offered');
-// The staged image is outside the served tree: this test alone routes it to the page.
-const app = `images/${staged.tag}/app.bin`;
-const offered = { ...manifest, releases: [...manifest.releases, { ...staged, app }] };
+assert.equal(manifest.releases.at(-1), staged, 'RC1 is the newest release');
 const fragment = new URLSearchParams({ release: staged.tag, profile: custom.profile, setup: JSON.stringify(custom.setup) });
 const fingerprint = custom.sha256['profile.bin'].slice(0, 8);
 const cases = [
@@ -40,8 +37,6 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
       await context.route('**/*', (route) => {
         const url = new URL(route.request().url());
         if (url.origin !== new URL(base).origin) return route.abort('internetdisconnected');
-        if (url.pathname.endsWith('/manifest.json')) return route.fulfill({ json: offered });
-        if (url.pathname.endsWith('/' + app)) return route.fulfill({ body: read(`../releases/${staged.tag}/app.bin`), contentType: 'application/octet-stream' });
         return route.continue();
       });
       const page = await context.newPage();
@@ -51,7 +46,8 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
       await until(async () => await page.locator('#build').isEnabled() &&
         await page.getAttribute('#summary', 'data-fingerprint'), 'the editor');
       assert.equal(await page.inputValue('#release'), staged.tag);
-      assert(await page.isVisible('#development'), 'marked as a development build');
+      if (expected.hash) assert.equal(await page.getAttribute('#share', 'href'), expected.hash, 'the link opens byte for byte');
+      assert(!await page.isVisible('#development'), 'not marked as a development build');
       await page.click('#build');
       await until(async () => await page.isVisible('#result') || await page.getAttribute('#status', 'class') === 'error', 'the build');
       assert.equal(await page.textContent('#status'), expected.status);
@@ -59,7 +55,12 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
       assert.equal(await page.textContent('#wav-hash'), expected.wav);
       assert.equal(await page.textContent('#expected-hash'), staged.wav_sha256);
       assert.equal(await page.getAttribute('#download', 'download'), expected.file);
-      assert.equal(await page.textContent('#test-status'), 'Development build, not a release.');
+      assert.equal(await page.textContent('#test-status'), 'Drizzlet RC1 “Rime”, released 2026-12-05. Testing: see the release notes.');
+      assert.equal(await page.getAttribute('#test-status a', 'href'),
+        'https://github.com/insolentconstruct/eurorack/releases/tag/drizzlet-2026.12.03');
+      await until(async () => await page.textContent('#combo-status') !== 'After building', 'the combo status');
+      assert.equal(await page.textContent('#combo-status'), 'Use the WAV for this region image.');
+      assert(await page.isHidden('#combo-files'), 'no combo downloads for a region image');
       const download = page.waitForEvent('download');
       await page.click('#download');
       const wav = readFileSync(await (await download).path());

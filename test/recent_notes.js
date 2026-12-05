@@ -17,7 +17,7 @@ const manifest = JSON.parse(read('../static/manifest.json'));
 const beta2 = manifest.releases[0];
 const stock = beta2.profile.features.find((f) => f.id === 10);
 const feature = JSON.parse(read('fixtures/recent-notes-feature.json'));
-assert(manifest.releases.filter((r) => !r.development && r.slug !== 'beta-3-smirr').every((r) => r.profile.features.find((f) => f.id === 10).values.length === 2),
+assert(manifest.releases.filter((r) => !r.development && r.tag < 'drizzlet-2026.11.16').every((r) => r.profile.features.find((f) => f.id === 10).values.length === 2),
   'no release before Beta 3 lists Recent notes');
 
 // The firmware catalogue lists the third value; nothing else about ID 10 changes but the page range.

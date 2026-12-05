@@ -103,6 +103,7 @@ Beta 2's per-feature costs come from `costs/cost-table.json` (development board,
 - The source may also carry the release's measured CPU limits, `limits` (the format is in `test/fixtures/beta3-cpu-limits.json`): each codec rate's qualities and its clean and first-late audio-callback cycles, the ceiling rate, one heavy-patch peak per quality and the run's provenance. The import writes them, with percentages and margins, to `cpu.limits` and sets `cpu.ceiling` and `cpu.warning` to the ceiling rate's clean edge, with no added margin. It refuses a quality missing, listed twice or at the wrong rate, a missing peak or one at or above its rate's edge, a ceiling other than the synths' 48 kHz, and limits where another rate leaves the heavy patch less room.
 - Beta 3's limits, measured on the module: 48 kHz (Bright digital, Sunny tape, synths) clean to 90.8%, 32 kHz (Cold digital) 86.6%, 24 kHz (Scorched cassette) 82.7%. The heavy granular patch leaves Bright digital 8.6 points, the least, so 48 kHz sets the ceiling. Heavy peaks are reference only, measured on a test build before the final layout.
 - The import also refuses a row without provenance or cost, a name or value list that differs from the release, an option with no cost source and a row for an option the release lacks. `test/module_costs.js` imports the Beta 3 fixtures this way, and `test/costs.js` checks each release against its own sources.
+- Region releases (RC1 on) carry no per-feature `cpu` record: the editor screens CPU per bank from `content.model_cpu`. Their `costs/<tag>-module.json` (format 2) records the module timing run instead: each row's worst audio callback and full IRQ cycles at or under its codec rate's gate, with the run's image, run name and report. `node tools/module-timing.js` fills it from the report and refuses a row that did not pass.
 
 ## Guides
 
@@ -167,6 +168,8 @@ region and original profile bytes to retain release WAV identity.
 
 The content editor opens in another tab. A portable setup passes its content
 in the URL fragment, so opening it does not replace the browser's saved content.
+A link, draft or profile file never takes that saved content either; without
+setup data an untouched region stays the release's.
 Edits save to local storage and update the open app's setup and draft.
 
 
