@@ -55,6 +55,7 @@ release.content = { models: models.map((bytes, id) => ({ id, name: `Model ${id}`
 const selection = { wave: true, rings: false, models: [0, 1], banks: [Array(8).fill(0)] };
 const block = encodeProfile(defaults(release.profile), release.profile, null, { banks: selection.banks, directory: written.directory });
 const fragment = share(release, block, { selection, content: null });
+const openPalette = async (page) => { if (await page.getAttribute('#palette-panel', 'open') === null) await page.click('#palette-panel > summary'); };
 const until = async (test) => {
   for (let i = 0; i < 150; ++i) { if (await test()) return; await new Promise((done) => setTimeout(done, 100)); }
   throw new Error('Timed out waiting for palette.');
@@ -77,6 +78,7 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     await page.goto(base + '#' + fragment);
     await until(async () => await page.locator('#build').isEnabled());
     assert.match(await page.textContent('#flash-meter'), /WAVE: 100396 B/);
+    await openPalette(page);
     const starters = page.getByRole('group', { name: 'Starter banks', exact: true });
     assert.equal(await starters.getByRole('button').count(), 4);
     await starters.getByRole('button', { name: 'Drums', exact: true }).click();
@@ -92,6 +94,7 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     offered = { ...release, app_size: 900000 };
     await page.reload();
     await until(async () => (await page.textContent('#flash-meter')).includes('too large'));
+    await openPalette(page);
     await page.getByRole('button', { name: 'Physical', exact: true }).click();
     await until(async () => (await page.textContent('#status')).includes('nothing was changed'));
     assert.equal(await page.getByLabel('Bank 3, slot 1', { exact: true }).count(), 0);

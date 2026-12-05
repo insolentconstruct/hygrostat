@@ -437,6 +437,7 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
           // Neither the content editor nor a starter bank takes the saved content into the opened setup.
           await link.page.evaluate(() => document.getElementById('edit-content').onclick());
           assert.equal(new URLSearchParams((await link.page.getAttribute('#edit-content', 'href')).split('#')[1]).get('content'), encodeContent({}));
+          await link.page.click('#palette-panel > summary');
           await link.page.getByRole('group', { name: 'Starter banks', exact: true }).getByRole('button', { name: 'Drums', exact: true }).click();
           await until(link.page, async () => (await link.page.getAttribute('#share', 'href') ?? '').includes('setup='));
           assert.equal(unshare(await link.page.getAttribute('#share', 'href'), manifest.releases).setup.content, null, `${listedRelease.tag}: no saved content added`);

@@ -43,6 +43,9 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     assert.equal(await page.isVisible('.scale-list'), false);
     assert.equal(await page.isVisible('#scale-panel > summary'), true);
     assert.equal(await page.textContent('#scale-panel > summary'), 'Pitch scales');
+    const gap = await page.evaluate(() => document.querySelector('#advanced > summary').getBoundingClientRect().top -
+      document.querySelector('#scale-panel > summary').getBoundingClientRect().bottom);
+    assert(gap > -1 && gap < 8, `Pitch scales and Advanced sit ${gap}px apart`);
     const startingFP = await page.textContent('#fingerprint');
     assert.equal(await page.inputValue('#extra-24'), '0');
     assert.deepEqual(await page.locator('#extra-24 option').allTextContents(), ['Keep (stock)', 'Clear']);

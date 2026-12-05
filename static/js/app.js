@@ -9,26 +9,26 @@
 // in the browser, check the .wav, offer it for download.
 
 import { defaults, decodeSettings, encodeProfile, equal, sha256, fingerprint, filenames, share, unshare, templates, validate, modes, GAIN,
-  pageLeds, gestureFirmware, exactPageRule, offeredValues, MANUAL_DELAY } from './profile.js?v=2222a191693e2494';
-import { effectiveScales, validateScales } from './scales.js?v=2222a191693e2494';
-import { scaleEditor } from './scale_editor.js?v=2222a191693e2494';
-import { mountCounts, recordDownload, recordBuild, recordVisit, afterInteraction } from './downloads.js?v=2222a191693e2494';
-import { featureHelp, actionHelp } from './help.js?v=2222a191693e2494';
+  pageLeds, gestureFirmware, exactPageRule, offeredValues, MANUAL_DELAY } from './profile.js?v=de2791fa74235577';
+import { effectiveScales, validateScales } from './scales.js?v=de2791fa74235577';
+import { scaleEditor } from './scale_editor.js?v=de2791fa74235577';
+import { mountCounts, recordDownload, recordBuild, recordVisit, afterInteraction } from './downloads.js?v=de2791fa74235577';
+import { featureHelp, actionHelp } from './help.js?v=de2791fa74235577';
 import { KNOBS, KINDS, libraryGroups, EXTRA_GROUPS, extraGroup, extraControl, ACTION_DOES, placeName, pageOf, entryOf, occupant, places, valueLabel, stateLabel,
   summary, stateHint, edit, place, adjust, unplace, afterUnplace, canSwap, freeSlot, changes, fitsSlot, placeable, bankWarning, slotCount,
-  usedPages, compaction, compact } from './layout.js?v=2222a191693e2494';
-import { drawPanel, highlight } from './panel.js?v=2222a191693e2494';
-import { comboImages } from './combo.js?v=2222a191693e2494';
-import { DRAFT, BEFORE_LINK, REFUSED, readDraft, setAside, put, forgetDraft, keepAside, keeper, describe } from './draft.js?v=2222a191693e2494';
+  usedPages, compaction, compact } from './layout.js?v=de2791fa74235577';
+import { drawPanel, highlight } from './panel.js?v=de2791fa74235577';
+import { comboImages } from './combo.js?v=de2791fa74235577';
+import { DRAFT, BEFORE_LINK, REFUSED, readDraft, setAside, put, forgetDraft, keepAside, keeper, describe } from './draft.js?v=de2791fa74235577';
 
-import { regionSupport, SECTION_NAMES, SECTION_KINDS, MAX_SHARE } from './profile.js?v=2222a191693e2494';
-import { regionImage } from './region.js?v=2222a191693e2494';
-import { readContent, encodeContent, decodeContent, CONTENT } from './content.js?v=2222a191693e2494';
-import { grids } from './terrain.js?v=2222a191693e2494';
-import { factoryTable } from './wavetables.js?v=2222a191693e2494';
-import { modelInfo } from './model_info.js?v=2222a191693e2494';
-import { starterBanksHash } from './starter_banks.js?v=2222a191693e2494';
-import { stockBanks, offeredModels, addStarterBank, defaultSelection, validateSelection, removeModel, lockSynth, synthLock, flashMeter, refit, selectedRegion, fetchAsset } from './palette.js?v=2222a191693e2494';
+import { regionSupport, SECTION_NAMES, SECTION_KINDS, MAX_SHARE } from './profile.js?v=de2791fa74235577';
+import { regionImage } from './region.js?v=de2791fa74235577';
+import { readContent, encodeContent, decodeContent, CONTENT } from './content.js?v=de2791fa74235577';
+import { grids } from './terrain.js?v=de2791fa74235577';
+import { factoryTable } from './wavetables.js?v=de2791fa74235577';
+import { modelInfo } from './model_info.js?v=de2791fa74235577';
+import { starterBanksHash } from './starter_banks.js?v=de2791fa74235577';
+import { stockBanks, offeredModels, addStarterBank, defaultSelection, validateSelection, removeModel, lockSynth, synthLock, flashMeter, refit, selectedRegion, fetchAsset } from './palette.js?v=de2791fa74235577';
 
 const $ = (id) => document.getElementById(id);
 const cap = (text) => text.replace(/^./, (c) => c.toUpperCase());
@@ -51,7 +51,7 @@ function status(text, kind = '') {
 
 function encodeInWorker(app) {
   return new Promise((resolve, reject) => {
-    const worker = new Worker('js/worker.js?v=2222a191693e2494', { type: 'module' });
+    const worker = new Worker('js/worker.js?v=de2791fa74235577', { type: 'module' });
     worker.onmessage = ({ data }) => {
       if (data.ready) return;
       if (data.progress !== undefined) {
@@ -74,6 +74,7 @@ let download;
 let entries;
 let scales = null;
 let palette = null;
+let paletteWarned = new Set(); // Warnings that have opened Synths and banks in this setup.
 let starterBanks = [];
 let portableContent = null;
 // Whether the editor tab's saved content may join this setup: not one opened from a link, draft or file.
@@ -97,7 +98,7 @@ const payloads = () => {
 
 let revision = 0;
 // The guide drawings are the largest module and only feed the guide downloads: fetched once the page is usable.
-const guideModule = () => import('./guide.js?v=2222a191693e2494')
+const guideModule = () => import('./guide.js?v=de2791fa74235577')
   .catch((cause) => { throw new Error('Could not load the guide drawings. Reload the page.', { cause }); });
 const guideURLs = [];
 const comboURLs = [];
@@ -344,6 +345,7 @@ function setupEditor() {
   if (pageTab > pageNumbers().length) pageTab = 1;
   releaseShown = selected().tag;
   releasePending = null;
+  paletteWarned = new Set();
   renderReleaseConfirm();
   $('development').hidden = !selected().development;
   $('expected-hash').textContent = selected().wav_sha256;
@@ -1193,7 +1195,7 @@ function renderPalette() {
   const box = $('palette-editor');
   const release = selected();
   box.hidden = !regionSupport(release.profile);
-  if (box.hidden) return;
+  if (box.hidden) { paletteWarned.clear(); return; }
   const current = palette ?? defaultSelection(release);
   const rows = offeredModels(release);
   const controls = $('palette-controls');
@@ -1254,6 +1256,7 @@ function renderPalette() {
   for (const id of missing.missing) children.push(el('button', { type: 'button', text: `Remove unavailable model ${id}`, onclick: () => {
     try { changePalette(removeModel(current, id)); } catch (error) { status(error.message, 'error'); }
   } }));
+  const warnings = [];
   current.banks.forEach((bank, index) => {
     const group = el('fieldset', {}, el('legend', { text: `Bank ${index + 1}` }));
     if (cpu) {
@@ -1267,8 +1270,11 @@ function renderPalette() {
         group.append(el('p', { class: 'note', text: screened === null ? `${label} · CPU unmeasured` :
           `${label} · Seed3 peak ${peak.toFixed(1)}% · screened ${screened.toFixed(1)}% · limit ${limit.toFixed(1)}%` +
           coverage }));
-        if (screened > limit) group.append(el('p', { class: 'bank-cpu-warning', role: 'alert',
-          text: `CPU WARNING: Bank ${index + 1} may crackle at ${label}. The estimate exceeds the working limit. You can still export.` }));
+        if (screened > limit) {
+          warnings.push(`cpu:${bank.join(',')}@${rate}`);
+          group.append(el('p', { class: 'bank-cpu-warning', role: 'alert',
+            text: `CPU WARNING: Bank ${index + 1} may crackle at ${label}. The estimate exceeds the working limit. You can still export.` }));
+        }
       }
     } else {
       group.append(el('p', { class: 'note', text: 'CPU unmeasured for this release.' }));
@@ -1294,6 +1300,17 @@ function renderPalette() {
   el('button', { type: 'button', text: 'Stock banks', disabled: !Array.from({ length: 24 }, (_, id) => id).every((id) => rows.some((m) => m.id === id)), onclick: () =>
     changePalette({ ...current, models: [...new Set([...current.models, ...stockBanks().flat()])], banks: stockBanks() }) }));
   controls.replaceChildren(...children);
+  if (missing.missing.length) warnings.push(`refit:${missing.missing.join(',')}`);
+  if (missing.ringsMissing) warnings.push('rings-missing');
+  const attention = [warnings.some((key) => key.startsWith('cpu:')) && 'CPU warning', (missing.missing.length || missing.ringsMissing) && 'refit required'].filter(Boolean);
+  const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+  $('palette-summary').textContent = [[current.wave && 'Beads wavetables', current.rings && 'Rings',
+    current.models.length && `${count(current.models.length, 'model')} in ${count(current.banks.length, 'bank')}`].filter(Boolean).join(', '),
+  ...attention].filter(Boolean).join(' · ');
+  $('palette-summary').classList.toggle('warn', attention.length > 0);
+  // Each new warning opens the section once; closing it again is the user's choice.
+  if (warnings.some((key) => !paletteWarned.has(key))) $('palette-panel').open = true;
+  warnings.forEach((key) => paletteWarned.add(key));
 }
 
 let pendingShare = false;
@@ -1498,7 +1515,7 @@ async function checkCapabilities() {
   }
   // A constructor alone does not establish support for module workers.
   await new Promise((resolve, reject) => {
-    const worker = new Worker('js/worker.js?v=2222a191693e2494', { type: 'module' });
+    const worker = new Worker('js/worker.js?v=de2791fa74235577', { type: 'module' });
     const done = (error) => {
       clearTimeout(timer); worker.terminate();
       error ? reject(error) : resolve();
@@ -1527,7 +1544,7 @@ async function init() {
   }
   $('compatibility').hidden = true;
   try {
-    const response = await fetch('manifest.json?v=2222a191693e2494', { cache: 'no-cache' });
+    const response = await fetch('manifest.json?v=de2791fa74235577', { cache: 'no-cache' });
     manifest = await response.json();
   } catch {
     status('Could not load the release list.', 'error');
@@ -1539,7 +1556,7 @@ async function init() {
     status('Unsupported release list.', 'error'); return;
   }
   try {
-    const response = await fetch('starter-banks.json?v=2222a191693e2494');
+    const response = await fetch('starter-banks.json?v=de2791fa74235577');
     if (!response.ok) throw new Error('Could not load starter banks.');
     const bytes = new Uint8Array(await response.arrayBuffer());
     if (await sha256(bytes) !== starterBanksHash) throw new Error('Starter banks differ from this editor version. Reload to update.');
