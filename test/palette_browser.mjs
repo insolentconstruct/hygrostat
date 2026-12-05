@@ -89,6 +89,22 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     // A CPU warning opens the collapsed section and shows in its summary.
     assert.equal(await page.getAttribute('#palette-panel', 'open'), '');
     assert.match(await page.textContent('#palette-summary'), /2 models in 1 bank · CPU warning/);
+    // Closed during a warning, the section stays closed through edits; a newly opened setup opens it again.
+    await page.click('#palette-panel > summary');
+    const unchanged = await page.getAttribute('#share', 'href');
+    await page.click('#extra-16');
+    await until(async () => await page.getAttribute('#share', 'href') !== unchanged);
+    const attenuated = await page.getAttribute('#share', 'href');
+    assert.equal(await page.getAttribute('#palette-panel', 'open'), null);
+    assert.match(await page.textContent('#palette-summary'), /CPU warning/);
+    await page.click('#extra-16');
+    await until(async () => await page.getAttribute('#share', 'href') === unchanged);
+    assert.equal(await page.getAttribute('#palette-panel', 'open'), null);
+    await page.evaluate((hash) => { location.hash = hash; }, attenuated);
+    await until(async () => await page.getAttribute('#palette-panel', 'open') === '');
+    assert(await page.isChecked('#extra-16'));
+    await page.click('#extra-16');
+    await until(async () => await page.getAttribute('#share', 'href') === unchanged);
     assert.match(await page.locator('#palette-controls').textContent(), /32 kHz · Seed3 peak 40.0% · screened 41.8% · limit 97.0% · incomplete screening/);
     await page.click('#build');
     await page.locator('#download').waitFor({ state: 'visible', timeout: 60000 });
@@ -153,6 +169,8 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     offered = { ...release, content: { ...release.content, models: release.content.models.slice(0, 1) } };
     await page.reload();
     await until(async () => (await page.textContent('#palette-status')).includes('models 1 are unavailable'));
+    assert.equal(await page.getAttribute('#palette-panel', 'open'), '', 'refit required opens the section');
+    assert.match(await page.textContent('#palette-summary'), /refit required/);
     assert.equal(await page.getByLabel('Bank 1, slot 1', { exact: true }).inputValue(), '1');
     assert(await page.locator('#build').isDisabled());
     assert.deepEqual(errors, []);
