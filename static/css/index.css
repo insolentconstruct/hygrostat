@@ -176,6 +176,7 @@ button:disabled { opacity: .5; cursor: default; }
 #inspector .description a { white-space: nowrap; }
 #inspector label.field { display: block; font-weight: 600; margin-top: .85rem; }
 #inspector label.field select, #inspector label.field input { margin-top: .3rem; font-weight: 400; }
+#palette-controls > label.field { display: flex; align-items: baseline; gap: .5rem; margin-top: .4rem; overflow-wrap: anywhere; }
 fieldset.choices { border: 0; padding: 0; margin: .85rem 0 0; min-width: 0; }
 fieldset.choices legend { font-weight: 600; padding: 0; margin-bottom: .3rem; }
 .choice { display: flex; align-items: center; gap: .6rem; min-height: 44px; padding: 0 .7rem; margin-top: 4px;
