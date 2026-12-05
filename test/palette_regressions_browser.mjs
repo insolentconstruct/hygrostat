@@ -62,6 +62,7 @@ release.profile.region.default_layout = written.directory.map((e) => ({ ...e, ki
 const selection = { wave: true, rings: false, models: [0, 1], banks: [Array(8).fill(0)] };
 const block = encodeProfile(defaults(release.profile), release.profile, null, { banks: selection.banks, directory: written.directory });
 const fragment = share(release, block, { selection, content: null });
+const openPalette = async (page) => { if (await page.getAttribute('#palette-panel', 'open') === null) await page.click('#palette-panel > summary'); };
 const until = async (test) => {
   for (let i = 0; i < 150; ++i) { if (await test()) return; await new Promise((done) => setTimeout(done, 100)); }
   throw new Error('Timed out waiting for palette.');
@@ -88,6 +89,13 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     await check('Beads-only selection encodes', async (page) => {
       await page.goto(base + '#' + fragment);
       await until(async () => await page.locator('#build').isEnabled());
+      // Synths and banks start collapsed; the summary names what is installed.
+      assert.equal(await page.getAttribute('#palette-panel', 'open'), null);
+      assert.equal(await page.isVisible('#palette-controls'), false);
+      assert.equal(await page.textContent('#palette-summary'), 'Beads wavetables, 2 models in 1 bank');
+      await page.focus('#palette-panel > summary');
+      await page.keyboard.press('Enter');
+      assert.equal(await page.getAttribute('#palette-panel', 'open'), '');
       for (let slot = 1; slot <= 8; ++slot) await page.getByLabel(`Bank 1, slot ${slot}`, { exact: true }).selectOption('1');
       await page.getByLabel(/^Model 0 —/).uncheck();
       await page.getByLabel(/^Model 1 —/).uncheck();
@@ -153,6 +161,7 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
       const chosen = { ...selection, models: [...selection.models, 43] };
       await page.goto(base + '#' + share(release, block, { selection: chosen, content: null }));
       await until(async () => await page.locator('#build').isEnabled());
+      await openPalette(page);
       await page.getByRole('button', { name: 'Stock banks', exact: true }).click();
       await until(async () => await page.locator('#build').isEnabled());
       assert(await page.getByLabel(/^Model 43 —/).isChecked());

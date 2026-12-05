@@ -62,6 +62,7 @@ Object.assign(release, { development: true, app: appAsset.url, app_sha256: appAs
 const selection = { wave: true, rings: false, models: [0, 1], banks: [[1, 0, 0, 0, 0, 0, 0, 0]] };
 const block = encodeProfile(defaults(release.profile), release.profile, null, { banks: selection.banks, directory: written.directory });
 const fragment = share(release, block, { selection, content: null });
+const openPalette = async (page) => { if (await page.getAttribute('#palette-panel', 'open') === null) await page.click('#palette-panel > summary'); };
 const until = async (test) => {
   for (let i = 0; i < 150; ++i) { if (await test()) return; await new Promise((done) => setTimeout(done, 100)); }
   throw new Error('Timed out waiting for palette.');
@@ -85,6 +86,9 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     await until(async () => await page.locator('#build').isEnabled());
     assert.match(await page.textContent('#flash-meter'), /WAVE: 100396 B/);
     assert.match(await page.locator('.bank-cpu-warning').textContent(), /CPU WARNING: Bank 1 may crackle at 48 kHz/);
+    // A CPU warning opens the collapsed section and shows in its summary.
+    assert.equal(await page.getAttribute('#palette-panel', 'open'), '');
+    assert.match(await page.textContent('#palette-summary'), /2 models in 1 bank · CPU warning/);
     assert.match(await page.locator('#palette-controls').textContent(), /32 kHz · Seed3 peak 40.0% · screened 41.8% · limit 97.0% · incomplete screening/);
     await page.click('#build');
     await page.locator('#download').waitFor({ state: 'visible', timeout: 60000 });
@@ -115,6 +119,7 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     const file = await download;
     const saved = JSON.parse(readFileSync(await file.path(), 'utf8'));
     assert.equal(saved.v, 1);
+    await openPalette(page);
     await page.getByLabel('Model 1', { exact: false }).uncheck();
     await until(async () => (await page.textContent('#palette-status')).includes('locked to Beads'));
     assert(await page.getByLabel('Beads wavetables (WAVE)', { exact: true }).isDisabled());

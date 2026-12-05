@@ -243,7 +243,9 @@ details > summary { cursor: pointer; padding: .65rem 0; font-family: var(--headi
 .scale-form { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); padding: 1rem 0; }
 .scale-form label { display: grid; gap: .3rem; }
 .scale-form textarea { min-height: 5rem; }
-#scale-editor { padding-top: 1.5rem; padding-bottom: 1.5rem; border-top: 1px solid var(--rule); }
+#scale-editor { padding-top: .5rem; border-top: 1px solid var(--rule); }
+#scale-editor:not([hidden]) + .after { padding-top: 0; }
+#palette-summary { margin-left: .5rem; font-family: var(--body); font-weight: 400; }
 #advanced .inner { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 1rem 2rem; }
 dl { margin: 0; font-size: .85rem; }
 dt { color: var(--muted); margin-top: .5rem; }
