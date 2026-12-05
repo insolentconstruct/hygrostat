@@ -55,7 +55,7 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
       assert.equal(await page.textContent('#wav-hash'), expected.wav);
       assert.equal(await page.textContent('#expected-hash'), staged.wav_sha256);
       assert.equal(await page.getAttribute('#download', 'download'), expected.file);
-      assert.equal(await page.textContent('#test-status'), 'Drizzlet RC1, released 2026-12-03. Testing: see the release notes.');
+      assert.equal(await page.textContent('#test-status'), 'Drizzlet RC1 “Rime”, released 2026-12-05. Testing: see the release notes.');
       assert.equal(await page.getAttribute('#test-status a', 'href'),
         'https://github.com/insolentconstruct/eurorack/releases/tag/drizzlet-2026.12.03');
       await until(async () => await page.textContent('#combo-status') !== 'After building', 'the combo status');

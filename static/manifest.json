@@ -4164,7 +4164,7 @@
     },
     {
       "tag": "drizzlet-2026.12.03",
-      "name": "Drizzlet RC1",
+      "name": "Drizzlet RC1 “Rime”",
       "app": "images/drizzlet-2026.12.03/app.bin?v=43a797da83af8aecbd9232a02070b54e9407bd24c90e4552e7550ad4f37867d1",
       "catalogue": {
         "url": "images/rc1-catalogue/profile-features.json",
@@ -7849,8 +7849,8 @@
         ]
       },
       "slug": "rc1",
-      "date": "2026-12-03"
+      "date": "2026-12-05"
     }
   ],
-  "asset_version": "575f7083f1bef4c9"
+  "asset_version": "0415a28d1a170d63"
 }

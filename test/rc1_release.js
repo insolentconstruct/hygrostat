@@ -39,8 +39,8 @@ for (const key of ['catalogue', 'content']) assert.deepEqual(staged[key], index[
 
 // Listed: the newest release, tagged and dated, with no development fields left.
 assert.equal(manifest.releases.at(-1), listed, 'RC1 is the newest release');
-assert(listed.development === undefined && listed.source_commit === undefined && listed.name === 'Drizzlet RC1' &&
-  listed.slug === 'rc1' && listed.date === '2026-12-03' && staged.app === `images/${tag}/app.bin`,
+assert(listed.development === undefined && listed.source_commit === undefined && listed.name === 'Drizzlet RC1 “Rime”' &&
+  listed.slug === 'rc1' && listed.date === '2026-12-05' && staged.app === `images/${tag}/app.bin`,
   'RC1 is listed as a tagged release');
 
 // The tag's firmware is the built commit's: the same pins and the same guides.
