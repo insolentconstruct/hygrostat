@@ -106,6 +106,16 @@ tag, encodes both WAVs in Node and checks the module timing rows.
 `test/rc1_release_browser.mjs` checks both downloads from the listed release in
 Chromium, Firefox and WebKit.
 
+The staged RC2 entry is `releases/rc2-development.json`. It pins firmware
+`3d6cd0c2a37292f767fe651d3a8d580d0c01549b` and its release WAV. Its app is
+`releases/drizzlet-dev-3d6cd0c2/app.bin`, outside the served tree, and the
+entry is absent from `static/manifest.json`. Its catalogue was imported into
+`static/images/rc2-catalogue/` from that commit's region build.
+`test/fixtures/rc2-custom.json` is RC1's custom profile, but it starts in
+Oliverb, and in Scorched cassette until the module first saves its settings.
+`test/rc2_development.js` checks the pins and encodes both WAVs in Node; its
+firmware clone needs that commit.
+
 ## Adding a release
 
 1. After the firmware is tagged, copy the tag's `app.bin` to `static/images/<tag>/` and delete the development image. For a staged app under `releases/`, move it into the tagged directory.
