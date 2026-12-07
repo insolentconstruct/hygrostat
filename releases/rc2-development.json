@@ -1,10 +1,10 @@
 {
   "copyright": "Copyright 2026 Insolent Construct. MIT licence: see js/encoder.js.",
-  "tag": "drizzlet-dev-3d6cd0c2",
+  "tag": "drizzlet-dev-a6fd3c3d",
   "name": "Drizzlet RC2 — development (unreleased)",
   "slug": "rc2-development",
   "development": true,
-  "source_commit": "3d6cd0c2a37292f767fe651d3a8d580d0c01549b",
+  "source_commit": "a6fd3c3d3d635e7a2906bf69bbc132b229f7762e",
   "app_sha256": "5cfe373ab01efd58c55f0cd3aec06736f5710602935d4595e992739baf0a5726",
   "app_size": 489556,
   "wav_sha256": "b6fdb1aec40ae4255020162341696ea184a0df0c5303a5a6b2f7a84fde72572c",
