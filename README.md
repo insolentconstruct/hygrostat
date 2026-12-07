@@ -114,7 +114,8 @@ entry is absent from `static/manifest.json`. Its catalogue was imported into
 `test/fixtures/rc2-custom.json` is RC1's custom profile, but it starts in
 Oliverb, and in Scorched cassette until the module first saves its settings.
 `test/rc2_development.js` checks the pins and encodes both WAVs in Node; its
-firmware clone needs that commit.
+firmware clone needs that commit. `test/rc2_development_browser.mjs` checks
+both downloads in Chromium, Firefox and WebKit from a routed release list.
 
 ## Adding a release
 
