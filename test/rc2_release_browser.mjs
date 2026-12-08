@@ -49,6 +49,7 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
       assert.equal(await page.inputValue('#release'), staged.tag);
       if (expected.hash) assert.equal(await page.getAttribute('#share', 'href'), expected.hash, 'the link opens byte for byte');
       assert(!await page.isVisible('#development'), 'not marked as a development build');
+      assert(!await page.isVisible('#known-bugs'), 'not marked with known bugs');
       await page.click('#build');
       await until(async () => await page.isVisible('#result') || await page.getAttribute('#status', 'class') === 'error', 'the build');
       assert.equal(await page.textContent('#status'), expected.status);
@@ -56,6 +57,7 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
       assert.equal(await page.textContent('#wav-hash'), expected.wav);
       assert.equal(await page.textContent('#expected-hash'), staged.wav_sha256);
       assert.equal(await page.getAttribute('#download', 'download'), expected.file);
+      assert(await page.isVisible('#install-current') && !await page.isVisible('#install-old'), 'current install note');
       assert.equal(await page.textContent('#test-status'), 'Drizzlet RC2 “NAME”, released YYYY-MM-DD. Testing: see the release notes.');
       assert.equal(await page.getAttribute('#test-status a', 'href'),
         'https://github.com/insolentconstruct/eurorack/releases/tag/drizzlet-YYYY.MM.DD');
