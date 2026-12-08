@@ -81,14 +81,14 @@ for (const capability of [undefined, false, 'true', true]) {
 }
 assert(manifest.releases.slice(0, 2).every((release) => release.profile.processor_spectral_toggle !== true));
 // Only a release that declares it says Oliverb runs at 32 kHz; RC1 ran it at the quality's rate.
-const rc2 = JSON.parse(read('../releases/rc2-development.json'));
+const rc2 = manifest.releases.find((release) => release.slug === 'rc2');
 const oliverbHelp = (release) => featureHelp(release.profile.features.find((f) => f.id === 4), release).details;
 assert.equal(rc2.profile.oliverb_32k, true);
 assert.match(oliverbHelp(rc2), /Oliverb always runs at Parasites’ 32 kHz\. In Oliverb the quality sets input clipping and the quality to return to; \[A\] shows it, and changing it keeps the tail\./);
 for (const value of [undefined, false, 'true']) {
   assert.equal(oliverbHelp({ ...rc2, profile: { ...rc2.profile, oliverb_32k: value } }), '');
 }
-for (const release of manifest.releases) assert.doesNotMatch(featureHelp({ id: 4, values: ['Oliverb'] }, release).details, /32 kHz/);
+for (const release of manifest.releases.filter((r) => r !== rc2)) assert.doesNotMatch(featureHelp({ id: 4, values: ['Oliverb'] }, release).details, /32 kHz/);
 assert.equal(featureHelp({ id: 4, values: ['Granular (Stock)', 'Spectral'] }, rc2).details, '');
 const beta4Docs = firmwareShow(beta4.source_commit, 'beads/build/docs/FEATURES.md', { encoding: 'utf8' });
 for (const [id, heading] of [[34, 'Grain stealing'], [35, 'Delay feedback'], [36, 'Delay time']]) {

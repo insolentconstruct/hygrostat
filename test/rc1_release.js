@@ -37,8 +37,7 @@ assert.equal(staged.profile.processor_spectral_toggle, true);
 assert.deepEqual(staged.profile, { ...index.profile, processor_spectral_toggle: true });
 for (const key of ['catalogue', 'content']) assert.deepEqual(staged[key], index[key]);
 
-// Listed: the newest release, tagged and dated, with no development fields left.
-assert.equal(manifest.releases.at(-1), listed, 'RC1 is the newest release');
+// Listed: tagged and dated, with no development fields left.
 assert(listed.development === undefined && listed.source_commit === undefined && listed.name === 'Drizzlet RC1 “Rime”' &&
   listed.slug === 'rc1' && listed.date === '2026-12-05' && staged.app === `images/${tag}/app.bin`,
   'RC1 is listed as a tagged release');
