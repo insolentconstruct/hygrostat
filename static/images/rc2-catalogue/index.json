@@ -1,9 +1,9 @@
 {
   "copyright": "Copyright 2026 Insolent Construct. MIT licence: see js/encoder.js.",
-  "source_commit": "a6fd3c3d3d635e7a2906bf69bbc132b229f7762e",
+  "source_commit": "f9faf41f338e3fb35e878e8975040878930f1998",
   "catalogue": {
     "url": "images/rc2-catalogue/profile-features.json",
-    "sha256": "0d58a2637d54ceccd1bba413464b2d89e545039e94f3649c153e6cfbae7e517f"
+    "sha256": "3be58906720931c32140a4130e44cc9efa2a051cb9e88eeff73cc9fc06458d92"
   },
   "profile": {
     "offset": 1024,
@@ -779,13 +779,13 @@
         "cpu": null,
         "default": [
           26,
-          0,
-          0,
+          1,
+          1,
           0,
           0,
           0
         ],
-        "default_in_block": false,
+        "default_in_block": true,
         "states": [
           "Off",
           "Fixed"
@@ -1721,7 +1721,7 @@
           "kind": "PLTS",
           "offset": 100416,
           "size": 189168,
-          "sha256": "00caac24c3bbea0bf663e8df363b1187bb3920e2526074be3152302dc1157fc2"
+          "sha256": "28b145cacea1247f43edc8741139be5f65955283b81a9de0b303158306eb4797"
         },
         {
           "kind": "RNGS",
@@ -2001,13 +2001,8 @@
           3
         ],
         "url": "images/rc2-catalogue/blob/speech.bin",
-        "sha256": "91670c7a22d5b0218b28cf80efd71be9d889feb8fca015eff884a8e69fd283b8",
-        "bytes": 1468,
-        "seed3_peak": {
-          "24000": 33.2883,
-          "32000": 41.6325,
-          "48000": 56.2733
-        }
+        "sha256": "3bee98da4b487e5aabf4732ebfaf1ad0f6406faa001ca18f5abef0215746c3f0",
+        "bytes": 1468
       },
       {
         "id": 16,
@@ -3562,13 +3557,8 @@
           3
         ],
         "url": "images/rc2-catalogue/blob/speech_sounds.bin",
-        "sha256": "7f4fe093b73f957b3df866694fcb06c7695db625eb9eb5cfbfab987a15c8efac",
-        "bytes": 4948,
-        "seed3_peak": {
-          "24000": 35.0225,
-          "32000": 42.1117,
-          "48000": 57.9808
-        }
+        "sha256": "5d3347d06da151184222fcdac333ed0a437d7dac6204d54630d70ac8e1eecf06",
+        "bytes": 4948
       },
       {
         "id": 99,
@@ -3584,13 +3574,8 @@
           3
         ],
         "url": "images/rc2-catalogue/blob/lpc_words.bin",
-        "sha256": "355611ef12e2eeb84d1f36095ce18b477f69936fa01adc2c1cd75b4d9e71e1b3",
-        "bytes": 6336,
-        "seed3_peak": {
-          "24000": 39.8025,
-          "32000": 47.1683,
-          "48000": 61.8833
-        }
+        "sha256": "aee09e693b715b07c14e3adf8a90d7fa2ce2f9d560444091c255a65a25c580ca",
+        "bytes": 6336
       }
     ],
     "model_cpu": {
@@ -3626,7 +3611,7 @@
         "kind": "code",
         "contents": "Plaits' speech synths and word banks",
         "url": "images/rc2-catalogue/blob/speech_library.bin",
-        "sha256": "2935608afcb60fe64b4cfa3b2deb7d83650bfe85efcd55c6d2194532df1fa0ab"
+        "sha256": "fc35b3a7134af71a54808d355954a95b6970c2e2cfb6f8cc108a4fededfc02c5"
       },
       {
         "id": 4,
@@ -3659,7 +3644,7 @@
     },
     "region": {
       "url": "images/rc2-catalogue/region.bin",
-      "sha256": "6e81b3fd2fe12e0bf9837dee1282e6203ce0e4e6adb9f62d4baaa94ce453b04b"
+      "sha256": "ff8e65245afb84d26dbb12002b634fca1543ace83315ed1ba45a9d69c8a8dee0"
     }
   }
 }
