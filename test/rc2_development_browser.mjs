@@ -68,6 +68,7 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
       await page.click('#browse');
       await page.click('#lib-4');
       assert.match(await page.textContent('#action-help'), /Switch to Spectral from Granular, Oliverb or Abyss/);
+      assert.match(await page.textContent('#feature-details'), /Oliverb always runs at Parasites’ 32 kHz/);
       assert.deepEqual(errors, []);
       console.log(`PASS ${name}: ${expected.name} WAV ${expected.wav} (${wav.length} bytes)`);
       await context.close();

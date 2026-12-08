@@ -29,7 +29,7 @@ assert.equal(staged.source_commit, built);
 assert.deepEqual(read('static/' + staged.catalogue.url), firmwareShow(built, 'beads/build/profile-features.json'));
 assert.deepEqual(defaults(staged.profile).find(([id]) => id === 26), [26, 1, 1, 0, 0, 0],
   'The RC2 factory profile fades Delay SEED latching');
-assert.deepEqual(staged.profile, { ...index.profile, processor_spectral_toggle: true });
+assert.deepEqual(staged.profile, { ...index.profile, processor_spectral_toggle: true, oliverb_32k: true });
 for (const key of ['source_commit', 'catalogue', 'content']) assert.deepEqual(staged[key], index[key]);
 const manifest = JSON.parse(read('static/manifest.json'));
 
