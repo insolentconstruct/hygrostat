@@ -107,8 +107,8 @@ tag, encodes both WAVs in Node and checks the module timing rows.
 Chromium, Firefox and WebKit.
 
 The staged RC2 entry is `releases/rc2-development.json`. It pins firmware
-`888890ad7c42e9fc1b7c031a33293300c2671d44` and its release WAV. Its app is
-`releases/drizzlet-dev-888890ad/app.bin`, outside the served tree, and the
+`a9295b242b856e09f565cd37054ef5f94058e7e4` and its release WAV. Its app is
+`releases/drizzlet-dev-a9295b24/app.bin`, outside the served tree, and the
 entry is absent from `static/manifest.json`. Its catalogue was imported into
 `static/images/rc2-catalogue/` from that commit's region build.
 `test/fixtures/rc2-custom.json` is RC1's custom profile, but it starts in

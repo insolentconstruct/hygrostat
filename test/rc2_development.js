@@ -21,11 +21,12 @@ import { decode } from '../static/js/decoder.js';
 const root = new URL('../', import.meta.url);
 const read = (path) => readFileSync(new URL(path, root));
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
-const built = '888890ad7c42e9fc1b7c031a33293300c2671d44';
+const built = 'a9295b242b856e09f565cd37054ef5f94058e7e4';
 const path = 'releases/rc2-development.json';
 const staged = JSON.parse(read(path));
 const index = JSON.parse(read('static/images/rc2-catalogue/index.json'));
 assert.equal(staged.source_commit, built);
+assert.deepEqual(read('static/' + staged.catalogue.url), firmwareShow(built, 'beads/build/profile-features.json'));
 assert.deepEqual(defaults(staged.profile).find(([id]) => id === 26), [26, 1, 1, 0, 0, 0],
   'The RC2 factory profile fades Delay SEED latching');
 assert.deepEqual(staged.profile, { ...index.profile, processor_spectral_toggle: true });
