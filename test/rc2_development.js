@@ -21,7 +21,7 @@ import { decode } from '../static/js/decoder.js';
 const root = new URL('../', import.meta.url);
 const read = (path) => readFileSync(new URL(path, root));
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
-const built = 'f9faf41f338e3fb35e878e8975040878930f1998';
+const built = '888890ad7c42e9fc1b7c031a33293300c2671d44';
 const path = 'releases/rc2-development.json';
 const staged = JSON.parse(read(path));
 const index = JSON.parse(read('static/images/rc2-catalogue/index.json'));
