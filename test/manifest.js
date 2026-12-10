@@ -131,6 +131,11 @@ for (const release of manifest.releases) {
         `${release.tag}: historical estimator defaults match their original firmware source`);
   }
 }
+// Releases that can lose calibration (#317, #370) say so; the newest release never does.
+const marked = manifest.releases.filter((r) => r.known_bugs !== undefined);
+check(marked.every((r) => typeof r.known_bugs === 'string' && /^[a-z].*\.$/.test(r.known_bugs)) &&
+    JSON.stringify(marked.map((r) => r.slug)) === JSON.stringify(['beta-2-fog', 'beta-3-smirr']) &&
+    !manifest.releases.at(-1).known_bugs, 'Beta 2 and Beta 3 are marked with known bugs');
 let refused = false;
 try {
   encode(new Uint8Array(MAX_APP_SIZE + 1));

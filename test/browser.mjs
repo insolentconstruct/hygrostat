@@ -264,6 +264,9 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     assert.deepEqual(await pressed(), ['Drizzlet']);
     assert.equal(await page.textContent('#positions'), `12 of ${pageSlots(release.profile)} page positions used`);
     assert.equal(await page.isVisible('#development'), Boolean(release.development));
+    assert.equal(await page.isVisible('#known-bugs'), Boolean(release.known_bugs));
+    assert.equal(await page.locator(`#release option[value="${release.tag}"]`).textContent(),
+      release.known_bugs ? `${release.name} (known bugs)` : release.name);
     // Preview every focused template without changing the profile or share link.
     const unchangedShare = await page.getAttribute('#share', 'href');
     await page.click('#more-templates');
@@ -614,6 +617,10 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
       await until(async () => await page.isVisible('#result'));
       assert.equal(await page.getAttribute('#status', 'class'), 'ok');
       assert((await page.textContent('#status')).includes('Matches the release'));
+      assert((await page.textContent('#test-status')).startsWith(`Known bugs: ${release.known_bugs} ${release.name}, released`));
+      assert(await page.isVisible('#install-old') && !await page.isVisible('#install-current'), 'release-specific install note');
+      assert.equal(await page.getAttribute('#install-old a', 'href'),
+        `https://github.com/insolentconstruct/eurorack/releases/tag/${release.tag}`);
       assert.equal(await page.textContent('#wav-hash'), release.wav_sha256);
       assert.equal(await page.textContent('#app-hash'), release.app_sha256);
       assert.equal(await page.getAttribute('#download', 'download'), `${release.tag}.wav`);

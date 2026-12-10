@@ -6,7 +6,7 @@ Hygrostat builds a [Drizzlet](https://github.com/insolentconstruct/eurorack/tree
 
 It works with Drizzlet Beta 2 and later. Firmware releases are on the [eurorack releases page](https://github.com/insolentconstruct/eurorack/releases).
 
-Beta 2's factory layout is a starting point: change control placement and defaults in Hygrostat to suit your playing. Feedback on Beta 2 may inform a different factory layout in Beta 3; saved custom layouts keep their explicit placements.
+The factory layout is a starting point: change control placement and defaults in Hygrostat to suit your playing. Saved custom layouts keep their explicit placements. Beta 2 and Beta 3 stay listed so old setups and links still open, marked "known bugs": they can lose calibration. Build new updates on the newest release.
 
 For firmware with scale-bank support, the scale editor chooses which scales are available and their order. Replace the default definitions, enter notes in cents or import a Scala file, and choose each scale's LED colour and flash pattern. Off and Chromatic remain separate knob choices. Profiles support up to 14 scales with 24 notes each; shared links and downloaded guides include the bank.
 

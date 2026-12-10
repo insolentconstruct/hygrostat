@@ -4,6 +4,7 @@
     {
       "tag": "drizzlet-2026.11.09",
       "name": "Drizzlet Beta 2 “Fog”",
+      "known_bugs": "after installing, it can lose calibration (fixed in RC1). Choose a newer release.",
       "app": "images/drizzlet-2026.11.09/app.bin?v=2558dd77768fb4538ab7a574b19283f55a129ab6859e3f53fcc2fad1690b1cce",
       "profile": {
         "offset": 1024,
@@ -1753,6 +1754,7 @@
     {
       "tag": "drizzlet-2026.11.16",
       "name": "Drizzlet Beta 3 “Smirr”",
+      "known_bugs": "after installing, it can lose calibration (fixed in RC1). Choose a newer release.",
       "app": "images/drizzlet-2026.11.16/app.bin?v=e0546edb39278d76571bfb7c67505acdf1f910d4cc590fafb66775ea92ffc011",
       "profile": {
         "offset": 1024,
@@ -7852,5 +7854,5 @@
       "date": "2026-12-05"
     }
   ],
-  "asset_version": "c5f1658730060056"
+  "asset_version": "fb671e96c502bd7b"
 }
