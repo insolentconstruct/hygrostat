@@ -22,7 +22,7 @@
 //
 // See http://creativecommons.org/licenses/MIT/ for more information.
 //
-import { SCALE_RECORD_SIZE, validateScales, readScales, writeScales, effectiveScales } from './scales.js?v=de2791fa74235577';
+import { SCALE_RECORD_SIZE, validateScales, readScales, writeScales, effectiveScales } from './scales.js?v=fb671e96c502bd7b';
 
 // Six-byte entries are kept in wire order: id, state, value, page, amount, action.
 const STATES = ['Off', 'Fixed', 'Adjustable'];
@@ -379,7 +379,7 @@ export function templates(profile) {
     'Delay & freeze': focused({ 2: [2, 0, 3, 0, 0], 3: [2, 2, 1, 0, 0], 14: [1, 1, 0, 0, 2],
       17: [1, 1, 0, 0, 0], 20: [1, 1, 0, 0, 0], 21: [2, 1, 2, 0, 0] }),
     Spectral: focused({ 1: [2, 0, 1, 0, 0], 2: [2, 0, 3, 0, 0], 4: [2, 1, 2, 0, 0] }),
-    'Plaits voice': focused({ 1: [2, 1, 1, 0, 0], 7: [1, 1, 0, 0, 0], 9: [1, 1, 0, 0, 3], 10: [2, 1, 2, 0, 0],
+    'Plaits voice': focused({ 1: [2, 1, 1, 0, 0], 2: [2, 0, 2, 0, 0], 7: [1, 1, 0, 0, 0], 9: [1, 1, 0, 0, 3],
       11: [2, 64, 0, 1, 0], 21: [1, 2, 0, 0, 0], 22: [1, 1, 0, 0, 0] }),
     'Live essentials': focused({ 1: [2, 0, 1, 0, 0], 3: [1, 1, 0, 0, 0], 9: [1, 1, 0, 0, 3],
       11: [2, 128, 0, 1, 0], 13: [2, 0, 0, 0, 1], 14: [1, 1, 0, 0, 2], 16: [1, 1, 0, 0, 0],

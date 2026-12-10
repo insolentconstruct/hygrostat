@@ -112,7 +112,7 @@ const BETA2_GUIDES = {
   'Drum grains/false': '44568fccf65cf6f1', 'Drum grains/true': '7f3bf7b41e5e23f7',
   'Delay & freeze/false': 'c7e19fb6983554a6', 'Delay & freeze/true': '9f18f20061921254',
   'Spectral/false': 'f94cd9611174c202', 'Spectral/true': '20714f0e37fd9dc8',
-  'Plaits voice/false': 'e8f45b63472f6e22', 'Plaits voice/true': 'bf5d0efd14c32bfc',
+  'Plaits voice/false': 'fd9a1e103722eb6f', 'Plaits voice/true': '5601b386f0102268',
   'Live essentials/false': 'feb911de7681ead1', 'Live essentials/true': 'bdb80f97990a8abe'
 };
 for (const [name, entries] of Object.entries(templates(p2))) {

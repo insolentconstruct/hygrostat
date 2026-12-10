@@ -127,6 +127,13 @@ const dated = block.slice(); new DataView(dated.buffer).setUint32(8, 0x20261101,
 assert.deepEqual(decodeProfile(dated, { ...profile, format: 0x20261101 }), entries, 'only the header word differs');
 assert.throws(() => unshare(share(release, dated), manifest.releases), /version mismatch/);
 for (const chosen of Object.values(templates(profile))) encodeProfile(chosen, profile);
+// Plaits voice: Random pitch steps never reaches Plaits, so its knob holds Reverb character; Synth stays Fixed on Plaits.
+for (const r of manifest.releases) {
+  const voice = templates(r.profile)['Plaits voice'];
+  assert.deepEqual(voice.find((e) => e[0] === 2), [2, 2, 0, 2, 0, 0], r.tag);
+  assert.deepEqual(voice.find((e) => e[0] === 7), [7, 1, 1, 0, 0, 0], r.tag);
+  assert(!voice.some((e) => e[0] === 10 && e[1]), `${r.tag}: Random pitch steps is Off`);
+}
 const fp = await fingerprint(block);
 assert.equal(fp.length, 8);
 assert.match(fp, /^[0-9a-f]{8}$/);

@@ -9,26 +9,26 @@
 // in the browser, check the .wav, offer it for download.
 
 import { defaults, decodeSettings, encodeProfile, equal, sha256, fingerprint, filenames, share, unshare, templates, validate, modes, GAIN,
-  pageLeds, gestureFirmware, exactPageRule, offeredValues, MANUAL_DELAY } from './profile.js?v=de2791fa74235577';
-import { effectiveScales, validateScales } from './scales.js?v=de2791fa74235577';
-import { scaleEditor } from './scale_editor.js?v=de2791fa74235577';
-import { mountCounts, recordDownload, recordBuild, recordVisit, afterInteraction } from './downloads.js?v=de2791fa74235577';
-import { featureHelp, actionHelp } from './help.js?v=de2791fa74235577';
+  pageLeds, gestureFirmware, exactPageRule, offeredValues, MANUAL_DELAY } from './profile.js?v=fb671e96c502bd7b';
+import { effectiveScales, validateScales } from './scales.js?v=fb671e96c502bd7b';
+import { scaleEditor } from './scale_editor.js?v=fb671e96c502bd7b';
+import { mountCounts, recordDownload, recordBuild, recordVisit, afterInteraction } from './downloads.js?v=fb671e96c502bd7b';
+import { featureHelp, actionHelp } from './help.js?v=fb671e96c502bd7b';
 import { KNOBS, KINDS, libraryGroups, EXTRA_GROUPS, extraGroup, extraControl, ACTION_DOES, placeName, pageOf, entryOf, occupant, places, valueLabel, stateLabel,
   summary, stateHint, edit, place, adjust, unplace, afterUnplace, canSwap, freeSlot, changes, fitsSlot, placeable, bankWarning, slotCount,
-  usedPages, compaction, compact } from './layout.js?v=de2791fa74235577';
-import { drawPanel, highlight } from './panel.js?v=de2791fa74235577';
-import { comboImages } from './combo.js?v=de2791fa74235577';
-import { DRAFT, BEFORE_LINK, REFUSED, readDraft, setAside, put, forgetDraft, keepAside, keeper, describe } from './draft.js?v=de2791fa74235577';
+  usedPages, compaction, compact } from './layout.js?v=fb671e96c502bd7b';
+import { drawPanel, highlight } from './panel.js?v=fb671e96c502bd7b';
+import { comboImages } from './combo.js?v=fb671e96c502bd7b';
+import { DRAFT, BEFORE_LINK, REFUSED, readDraft, setAside, put, forgetDraft, keepAside, keeper, describe } from './draft.js?v=fb671e96c502bd7b';
 
-import { regionSupport, SECTION_NAMES, SECTION_KINDS, MAX_SHARE } from './profile.js?v=de2791fa74235577';
-import { regionImage } from './region.js?v=de2791fa74235577';
-import { readContent, encodeContent, decodeContent, CONTENT } from './content.js?v=de2791fa74235577';
-import { grids } from './terrain.js?v=de2791fa74235577';
-import { factoryTable } from './wavetables.js?v=de2791fa74235577';
-import { modelInfo } from './model_info.js?v=de2791fa74235577';
-import { starterBanksHash } from './starter_banks.js?v=de2791fa74235577';
-import { stockBanks, offeredModels, addStarterBank, defaultSelection, validateSelection, removeModel, lockSynth, synthLock, flashMeter, refit, selectedRegion, fetchAsset } from './palette.js?v=de2791fa74235577';
+import { regionSupport, SECTION_NAMES, SECTION_KINDS, MAX_SHARE } from './profile.js?v=fb671e96c502bd7b';
+import { regionImage } from './region.js?v=fb671e96c502bd7b';
+import { readContent, encodeContent, decodeContent, CONTENT } from './content.js?v=fb671e96c502bd7b';
+import { grids } from './terrain.js?v=fb671e96c502bd7b';
+import { factoryTable } from './wavetables.js?v=fb671e96c502bd7b';
+import { modelInfo } from './model_info.js?v=fb671e96c502bd7b';
+import { starterBanksHash } from './starter_banks.js?v=fb671e96c502bd7b';
+import { stockBanks, offeredModels, addStarterBank, defaultSelection, validateSelection, removeModel, lockSynth, synthLock, flashMeter, refit, selectedRegion, fetchAsset } from './palette.js?v=fb671e96c502bd7b';
 
 const $ = (id) => document.getElementById(id);
 const cap = (text) => text.replace(/^./, (c) => c.toUpperCase());
@@ -51,7 +51,7 @@ function status(text, kind = '') {
 
 function encodeInWorker(app) {
   return new Promise((resolve, reject) => {
-    const worker = new Worker('js/worker.js?v=de2791fa74235577', { type: 'module' });
+    const worker = new Worker('js/worker.js?v=fb671e96c502bd7b', { type: 'module' });
     worker.onmessage = ({ data }) => {
       if (data.ready) return;
       if (data.progress !== undefined) {
@@ -98,7 +98,7 @@ const payloads = () => {
 
 let revision = 0;
 // The guide drawings are the largest module and only feed the guide downloads: fetched once the page is usable.
-const guideModule = () => import('./guide.js?v=de2791fa74235577')
+const guideModule = () => import('./guide.js?v=fb671e96c502bd7b')
   .catch((cause) => { throw new Error('Could not load the guide drawings. Reload the page.', { cause }); });
 const guideURLs = [];
 const comboURLs = [];
@@ -187,6 +187,9 @@ async function build(release, app) {
   $('download').textContent = `Download WAV (${(wav.length / 1e6).toFixed(1)} MB)`;
   $('download').title = names.wav;
   $('test-status').replaceChildren(...testStatus(release));
+  $('install-current').hidden = Boolean(release.known_bugs);
+  $('install-old').hidden = !release.known_bugs;
+  $('install-old-notes').href = notesUrl(release);
   $('result').hidden = false;
   status(isDefault ? 'Ready. Matches the release; audio checked.' : `Ready. Profile ${fp}; audio checked.`, 'ok');
   await updateGuides(release, chosen, fp, names, chosenScales);
@@ -198,12 +201,14 @@ async function build(release, app) {
   $('result').scrollIntoView({ block: 'nearest' });
 }
 
+const notesUrl = (release) => `https://github.com/insolentconstruct/eurorack/releases/tag/${encodeURIComponent(release.tag)}`;
+
 function testStatus(release) {
   if (release.development) {
     return ['Development build, not a release.'];
   }
-  return [`${release.name}, released ${release.date}. Testing: see the `,
-    el('a', { href: `https://github.com/insolentconstruct/eurorack/releases/tag/${encodeURIComponent(release.tag)}`, text: 'release notes' }), '.'];
+  return [...release.known_bugs ? [`Known bugs: ${release.known_bugs} `] : [], `${release.name}, released ${release.date}. Testing: see the `,
+    el('a', { href: notesUrl(release), text: 'release notes' }), '.'];
 }
 
 function selected() {
@@ -348,6 +353,7 @@ function setupEditor() {
   paletteWarned = new Set();
   renderReleaseConfirm();
   $('development').hidden = !selected().development;
+  $('known-bugs').hidden = !selected().known_bugs;
   $('expected-hash').textContent = selected().wav_sha256;
   preset = matchingTemplate() || preset;
   render();
@@ -1515,7 +1521,7 @@ async function checkCapabilities() {
   }
   // A constructor alone does not establish support for module workers.
   await new Promise((resolve, reject) => {
-    const worker = new Worker('js/worker.js?v=de2791fa74235577', { type: 'module' });
+    const worker = new Worker('js/worker.js?v=fb671e96c502bd7b', { type: 'module' });
     const done = (error) => {
       clearTimeout(timer); worker.terminate();
       error ? reject(error) : resolve();
@@ -1544,7 +1550,7 @@ async function init() {
   }
   $('compatibility').hidden = true;
   try {
-    const response = await fetch('manifest.json?v=de2791fa74235577', { cache: 'no-cache' });
+    const response = await fetch('manifest.json?v=fb671e96c502bd7b', { cache: 'no-cache' });
     manifest = await response.json();
   } catch {
     status('Could not load the release list.', 'error');
@@ -1556,7 +1562,7 @@ async function init() {
     status('Unsupported release list.', 'error'); return;
   }
   try {
-    const response = await fetch('starter-banks.json?v=de2791fa74235577');
+    const response = await fetch('starter-banks.json?v=fb671e96c502bd7b');
     if (!response.ok) throw new Error('Could not load starter banks.');
     const bytes = new Uint8Array(await response.arrayBuffer());
     if (await sha256(bytes) !== starterBanksHash) throw new Error('Starter banks differ from this editor version. Reload to update.');
@@ -1565,7 +1571,9 @@ async function init() {
         !Array.isArray(bank.models) || bank.models.length !== 8 || !bank.models.every(Number.isInteger))) throw new Error('Invalid starter banks.');
     starterBanks = data.banks;
   } catch (error) { status(error.message, 'error'); }
-  for (const release of manifest.releases) $('release').add(new Option(release.name, release.tag));
+  for (const release of manifest.releases) {
+    $('release').add(new Option(release.known_bugs ? `${release.name} (known bugs)` : release.name, release.tag));
+  }
   const showCounts = mountCounts($('download-counts'), manifest.releases);
   afterInteraction(document, () => {
     recordVisit();

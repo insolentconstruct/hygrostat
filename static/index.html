@@ -10,8 +10,8 @@
 <meta name="description" content="Build custom Drizzlet firmware for Mutable Instruments Beads in your browser: choose features, control layout and defaults.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <title>Drizzlet Hygrostat</title>
-<script src="js/theme.js?v=de2791fa74235577"></script>
-<link rel="stylesheet" href="css/index.css?v=de2791fa74235577">
+<script src="js/theme.js?v=fb671e96c502bd7b"></script>
+<link rel="stylesheet" href="css/index.css?v=fb671e96c502bd7b">
 </head>
 <body>
 <noscript><p class="wrap warn">Enable JavaScript to build firmware, or use a ready-made update from the <a href="https://github.com/insolentconstruct/eurorack/releases">releases page</a>.</p></noscript>
@@ -30,6 +30,7 @@
         </select>
       </div>
       <span id="development" class="badge" hidden>Development build</span>
+      <span id="known-bugs" class="badge" hidden>Known bugs: choose a newer release</span>
       <div id="download-counts" aria-live="polite"></div>
     </div>
   </div>
@@ -142,7 +143,8 @@
       <a href="#install">How to install</a>
     </div>
     <p id="test-status"></p>
-    <p>Installing keeps your stock settings and calibration. Drizzlet options saved by an earlier version reset to this profile’s starting values.</p>
+    <p id="install-current">Installing keeps your stock settings and calibration. Drizzlet options saved by an earlier version reset to this profile’s starting values.</p>
+    <p id="install-old" hidden>Installing keeps your calibration, but this release can lose it later. What carries over from other versions: see its <a id="install-old-notes">release notes</a>.</p>
     <p>To go back, play another update the same way: Mutable Instruments’ firmware, or a Drizzlet release from the <a href="https://github.com/insolentconstruct/eurorack/releases">releases page</a>.</p>
   </section>
 
@@ -191,7 +193,7 @@
   <footer>
     <p>Made by Insolent Construct; <a href="https://github.com/insolentconstruct/hygrostat">source on GitHub</a>. The encoder is based on Mutable Instruments' (MIT), with sine and cosine from the GNU C Library (LGPL 2.1 or later).</p>
     <p>Inspired by <a href="https://rubato.audio/plaits-palette/">Plaits Palette</a>.</p>
-    <p>Tried Beta 3? <a href="https://github.com/insolentconstruct/eurorack/discussions/284">Tell us how it went</a>.</p>
+    <p>Tried Drizzlet? <a href="https://github.com/insolentconstruct/eurorack/discussions">Tell us how it went</a>.</p>
   </footer>
 </div>
 
@@ -218,6 +220,6 @@
   </div>
   <div id="library-body"></div>
 </dialog>
-<script type="module" src="js/app.js?v=de2791fa74235577"></script>
+<script type="module" src="js/app.js?v=fb671e96c502bd7b"></script>
 </body>
 </html>
