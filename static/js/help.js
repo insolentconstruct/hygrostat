@@ -1,7 +1,7 @@
 // Copyright 2026 Insolent Construct.
 // MIT licence: see encoder.js.
 // Links follow the selected release, including its source revision during development.
-import { TOGGLES, MANUAL_DELAY } from './profile.js?v=fb671e96c502bd7b';
+import { TOGGLES, MANUAL_DELAY } from './profile.js?v=4885692c71fab245';
 const docs = 'https://github.com/insolentconstruct/eurorack/blob/{TAG}/beads/build/docs/FEATURES.md';
 const descriptions = {
   1: ['Snap final pitch, including PITCH, CV and randomness, to a scale.', 'drizzlet-options'],
@@ -83,7 +83,10 @@ export function featureHelp(feature, release) {
   const send = feature.id === 32 && feature.values?.includes('Send');
   const description = feature.id === 15 && release.profile?.leds ? 'Brief light-blue startup cue.' : baseDescription;
   const recent = feature.values?.includes('Recent notes') ? ' Recent notes: with PITCH patched, each CCW grain plays one of the last 1-8 notes sent to PITCH (more as you turn further CCW); unpatched it plays as Free.' : '';
-  const details = feature.id === 10 ? 'Around C, the steps are C and G across octaves, including G below C (a fourth down). Pitch scale applies afterwards and can change these intervals. Works on granular and Beads wavetable grains, not the continuous oscillator, Plaits or Spectral.' + recent :
+  // RC2 on: Oliverb runs at 32 kHz whatever the quality.
+  const oliverb = feature.id === 4 && feature.values?.includes('Oliverb') && release.profile?.oliverb_32k === true;
+  const details = oliverb ? 'Oliverb always runs at Parasites’ 32 kHz. In Oliverb the quality sets input clipping and the quality to return to; [A] shows it, and changing it keeps the tail.' :
+    feature.id === 10 ? 'Around C, the steps are C and G across octaves, including G below C (a fourth down). Pitch scale applies afterwards and can change these intervals. Works on granular and Beads wavetable grains, not the continuous oscillator, Plaits or Spectral.' + recent :
     rings(feature) ? 'Rings is Mutable Instruments’ Rings (MIT), a removable part of the update. A Synth action steps over synths that are not installed.' :
     feature.id === 18 && feature.values?.includes('15%') ? 'At 15%, the options LED shows slow red.' :
     feature.id === 31 ? 'While the Plaits synth plays, hold [A] and press FREEZE to step green, red, yellow; the bank is saved. Other modes keep that gesture.' :
