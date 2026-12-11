@@ -449,3 +449,49 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     console.log(`PASS ${name}: a custom setup on every listed release keeps its bytes through reloads and links.`);
   } finally { await browser.close(); }
 }
+
+// Drafts the page saved while RC1 was the newest release (fixtures/rc1-drafts.json, from the RC1-era page) reopen on
+// RC1 unchanged once a newer release is listed: same link, no added banks or setup, same WAV.
+const eraDrafts = JSON.parse(readFileSync(new URL('fixtures/rc1-drafts.json', import.meta.url))).drafts;
+assert(manifest.releases.at(-1).tag !== 'drizzlet-2026.12.03' && eraDrafts.length === 2);
+for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['webkit', webkit]]) {
+  const browser = await engine.launch();
+  try {
+    for (const draft of eraDrafts) {
+      const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+      await context.route('**/*', listed);
+      await context.addInitScript((raw) => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('hygrostat-draft', raw); } }, draft.raw);
+      const page = await context.newPage();
+      const errors = [];
+      page.on('pageerror', (error) => errors.push(String(error)));
+      const until = async (predicate) => {
+        const deadline = Date.now() + 60000;
+        while (!await predicate()) {
+          assert(Date.now() < deadline, `${draft.name}: timed out waiting for page state`);
+          await new Promise((done) => setTimeout(done, 50));
+        }
+      };
+      await page.goto(base);
+      await until(async () => await page.getAttribute('#summary', 'data-fingerprint'));
+      assert.equal(await page.inputValue('#release'), draft.release, `${draft.name}: reopens on RC1`);
+      assert.equal(await page.getAttribute('#share', 'href'), draft.share, `${draft.name}: link unchanged`);
+      assert.match(await page.textContent('#draft-notice'), /Restored your last setup \(saved/);
+      for (const reload of [false, true]) {
+        if (reload) {
+          await page.reload();
+          await until(async () => await page.getAttribute('#summary', 'data-fingerprint'));
+          assert.equal(await page.getAttribute('#share', 'href'), draft.share, `${draft.name}: link unchanged after a reload`);
+        }
+        if (name !== 'chromium') continue;
+        await until(async () => !await page.isDisabled('#build'));
+        await page.click('#build');
+        await until(async () => await page.isVisible('#result') || await page.getAttribute('#status', 'class') === 'error');
+        assert.equal(await page.getAttribute('#status', 'class'), 'ok', await page.textContent('#status'));
+        assert.equal(await page.textContent('#wav-hash'), draft.wav, `${draft.name}: the RC1-era WAV`);
+      }
+      assert.deepEqual(errors, []);
+      await context.close();
+    }
+    console.log(`PASS ${name}: RC1-era drafts reopen on RC1 byte for byte with a newer release listed.`);
+  } finally { await browser.close(); }
+}
