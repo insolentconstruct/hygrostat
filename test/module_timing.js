@@ -54,6 +54,8 @@ const named = { ...measured(), row: 'abyss-q0-24k', codec_hz: 24000, sai_baselin
   windows: [{ ...measured().windows[0], ceiling_cycles: 95095 }] };
 assert.match(timingLine({ row: 's1-abyss-q0-24k' }, named, gates), /^\| s1-abyss-q0-24k \| 24k \| 95,095 \|/);
 assert.throws(() => timingLine({ row: 's1-oliverb-q0-24k' }, measured(), gates), /oliverb/, 'Oliverb at its name rate');
+assert.throws(() => timingLine({ row: 's1-oliverb-q0-20k', khz: 32 }, { ...measured(), row: 'oliverb-q0-20k' }, gates),
+  /20k/, 'a row name with no gate rate');
 // A Plaits row is the full sweep of three banks of eight slots, and nothing less.
 const slots = (banks) => banks.flatMap((bank) => Array.from({ length: 8 }, (_, i) => ({ ...measured().windows[0],
   bank, name: `slot-${i}`, irq_gate_peak: 23654 + bank * 8 + i })));

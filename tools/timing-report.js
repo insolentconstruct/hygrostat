@@ -24,7 +24,8 @@ export function timingLine({ row: id, khz: stated }, data, gates) {
   const khz = data.codec_hz / 1000;
   const ceiling = gates.find((g) => g.khz === khz)?.cycles;
   const layout = data.row.startsWith('plaits-') ? sweep : [[null, 'natural']];
-  if (id.replace(/^s\d+-/, '') !== data.row || khz !== planned || ceiling === undefined || data.verdict !== 'PASS' ||
+  if (id.replace(/^s\d+-/, '') !== data.row || !gates.some((g) => g.khz === rowRate(id)) || khz !== planned ||
+      ceiling === undefined || data.verdict !== 'PASS' ||
       windows.length !== layout.length || !layout.every(([bank, name], i) => windows[i].bank === bank && windows[i].name === name) ||
       !windows.every((w) => w.verdict === 'PASS' && w.advisory?.dropped === 0 && w.ceiling_cycles === ceiling &&
         Number.isInteger(w.callback_gate_peak) && Number.isInteger(w.irq_gate_peak) &&
@@ -65,7 +66,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     throw new Error(`${buildPath}: not a timing build of ${tag}`);
   }
   // The run is named by its set, day and directory; each planned row finished in its journal, on the lease it claimed.
-  const label = run.replace(/\/+$/, '').split('/').slice(-3).join('.');
+  const label = resolve(run).split('/').slice(-3).join('.');
   const steps = readFileSync(join(run, 'journal.jsonl'), 'utf8').split('\n').filter(Boolean).map((line) => JSON.parse(line))
     .filter((e) => e.kind === 'step');
   // A row's files were written while the journal had its step running (file times in whole seconds).
