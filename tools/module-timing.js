@@ -7,7 +7,12 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 // No underrun; a rate change's one baseline clear is recorded as the bench writes it.
-const clean = /^none(\. Baseline clear \d+→\d+ kHz, TX 0x[0-9a-f]+\/0x[0-9a-f]+)?$/i;
+const clean = /^none(?:\. Baseline clear (\d+)→(\d+) kHz, TX 0x[0-9a-f]+\/0x([0-9a-f]+))?$/i;
+// A baseline clear changes to the row's own rate and leaves no TX underrun flag (SAI_xSR bit 0).
+const cleared = (cell, khz) => {
+  const [, from, to, after] = clean.exec(cell) ?? [];
+  return clean.test(cell) && (to === undefined || (Number(to) === khz && Number(from) !== khz && !(parseInt(after, 16) & 1)));
+};
 const cycles = (cell) => /^[1-9]\d{0,2}(,\d{3})*$/.test(cell) ? Number(cell.replaceAll(',', '')) : NaN;
 export const reportPath = (v) => typeof v === 'string' && /^[\w.-]+(\/[\w.-]+)*\.md$/.test(v) &&
   !v.split('/').some((p) => /^\.+$/.test(p));
@@ -47,7 +52,7 @@ export function timingRows(report, planned, gates) {
       callback_cycles: cycles(cells[callback]), irq_cycles: cycles(cells[irq]) };
     const ceiling = gates.find((g) => g.khz === entry.khz)?.cycles;
     if (cells.length !== header.length || ceiling === undefined ||
-        cycles(cells[limit]) !== ceiling || cells[gate] !== 'PASS' || !clean.test(cells[sai]) ||
+        cycles(cells[limit]) !== ceiling || cells[gate] !== 'PASS' || !cleared(cells[sai], entry.khz) ||
         !(entry.callback_cycles <= entry.irq_cycles && entry.irq_cycles <= ceiling)) {
       throw new Error(`Timing row did not pass: ${cells.join(' | ')}`);
     }
@@ -55,7 +60,8 @@ export function timingRows(report, planned, gates) {
   });
   if (rows.length !== planned.length || !planned.every(({ row: id, khz }) => {
     const found = rows.filter((r) => r.row === id);
-    return found.length === 1 && found[0].khz === (khz ?? rowRate(id));
+    // An ID still names a gate rate even where the plan states another, as RC2's Oliverb rows do.
+    return found.length === 1 && gates.some((g) => g.khz === rowRate(id)) && found[0].khz === (khz ?? rowRate(id));
   })) {
     throw new Error(`The report's rows are not the ${planned.length} planned rows at their planned rates.`);
   }
@@ -69,7 +75,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const file = new URL(`../costs/${tag}-module.json`, import.meta.url);
   const source = JSON.parse(readFileSync(file));
   if (source.format !== 2 || source.release !== tag || source.todo === undefined) throw new Error('Not an unfilled module timing source.');
-  const rows = timingRows(readFileSync(path, 'utf8'), source.rows, source.gates);
+  const text = readFileSync(path, 'utf8');
+  // A report that names its image must name this one.
+  const named = /^Image ([0-9a-f]{64}):/m.exec(text)?.[1];
+  if (named !== undefined && named !== image) throw new Error(`The report names image ${named}, not ${image}.`);
+  const rows = timingRows(text, source.rows, source.gates);
   delete source.todo;
   Object.assign(source, { provenance: [{ image, run, report }], rows });
   writeFileSync(file, JSON.stringify(source, null, 2) + '\n');

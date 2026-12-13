@@ -9,25 +9,35 @@ import { pathToFileURL } from 'node:url';
 
 const json = (path) => JSON.parse(readFileSync(path, 'utf8'));
 const count = (n) => n.toLocaleString('en-US');
+const digest = (v) => typeof v === 'string' && /^[0-9a-f]{64}$/.test(v);
+// A Plaits row sweeps three banks of eight slots; any other row has one natural window.
+const sweep = Array.from({ length: 24 }, (_, i) => `${i >> 3}/slot-${i & 7}`);
 
 // One planned row's table line: every window passing with nothing dropped, at the rate and gate the module ran.
 export function timingLine({ row: id, khz: planned }, data, gates) {
-  const windows = data.windows ?? [];
+  const windows = Array.isArray(data.windows) ? data.windows : [];
   const khz = data.codec_hz / 1000;
   const ceiling = gates.find((g) => g.khz === khz)?.cycles;
-  const callback = Math.max(...windows.map((w) => w.callback_gate_peak));
-  const irq = Math.max(...windows.map((w) => w.irq_gate_peak));
-  if (id.replace(/^s\d+-/, '') !== data.row || khz !== planned || ceiling === undefined ||
-      data.verdict !== 'PASS' || !windows.length || !windows.every((w) => w.verdict === 'PASS' &&
-        w.advisory?.dropped === 0 && w.ceiling_cycles === ceiling) ||
-      !(Number.isInteger(callback) && Number.isInteger(irq) && callback > 0 && callback <= irq && irq <= ceiling)) {
+  const names = windows.map((w) => w.name === 'natural' ? 'natural' : `${w.bank}/${w.name}`);
+  if (id.replace(/^s\d+-/, '') !== data.row || khz !== planned || ceiling === undefined || data.verdict !== 'PASS' ||
+      !(names.join() === 'natural' || names.join() === sweep.join()) ||
+      !windows.every((w) => w.verdict === 'PASS' && w.advisory?.dropped === 0 && w.ceiling_cycles === ceiling &&
+        Number.isInteger(w.callback_gate_peak) && Number.isInteger(w.irq_gate_peak) &&
+        w.callback_gate_peak > 0 && w.callback_gate_peak <= w.irq_gate_peak && w.irq_gate_peak <= ceiling)) {
     throw new Error(`${id}: not a passing row at its planned ${planned} kHz`);
   }
-  // A rate change's baseline clear, as RC1's report wrote it.
+  // A rate change's baseline clear, as RC1's report wrote it; the clear leaves no TX underrun flag (SAI_xSR bit 0).
   const baseline = data.sai_baselines?.at(-1);
-  if (baseline && baseline.codec_hz !== data.codec_hz) throw new Error(`${id}: last baseline clear is not to its rate`);
+  const tx = baseline?.baseline_clear?.sai_after?.tx;
+  if (baseline && (baseline.codec_hz !== data.codec_hz || baseline.previous_hz === data.codec_hz ||
+      !gates.some((g) => g.khz * 1000 === baseline.previous_hz) || !Number.isInteger(tx) || tx & 1 ||
+      !Number.isInteger(baseline.baseline_clear.sai_before?.tx))) {
+    throw new Error(`${id}: the last baseline clear is not a clean change to its rate`);
+  }
   const sai = baseline ? `none. Baseline clear ${baseline.previous_hz / 1000}→${khz} kHz, TX ` +
-    `0x${baseline.baseline_clear.sai_before.tx.toString(16)}/0x${baseline.baseline_clear.sai_after.tx.toString(16)}` : 'none';
+    `0x${baseline.baseline_clear.sai_before.tx.toString(16)}/0x${tx.toString(16)}` : 'none';
+  const callback = Math.max(...windows.map((w) => w.callback_gate_peak));
+  const irq = Math.max(...windows.map((w) => w.irq_gate_peak));
   return `| ${id} | ${khz}k | ${count(ceiling)} | ${count(callback)} | ${count(irq)} | PASS | ${sai} |`;
 }
 
@@ -35,7 +45,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const [tag, run, buildPath, out] = process.argv.slice(2);
   if (!out) throw new Error('Usage: node tools/timing-report.js TAG RUN_DIR BUILD.json REPORT.md');
   const source = json(new URL(`../costs/${tag}-module.json`, import.meta.url));
+  const release = json(new URL('../static/manifest.json', import.meta.url)).releases.find((r) => r.tag === tag);
   const build = json(buildPath);
+  // The timing build carries the release's region; its app differs only by the timing instrumentation.
+  if (!/^[0-9a-f]{40}$/.test(build.firmware ?? '') || !['app.elf', 'app.bin', 'image.bin'].every((f) => digest(build.timing?.[f])) ||
+      build.timing['region.bin'] !== release?.content?.region?.sha256) {
+    throw new Error(`${buildPath}: not a timing build of ${tag}`);
+  }
   const lines = source.rows.map((planned) => {
     const admission = json(join(run, planned.row, 'admission', 'admission.json'));
     const data = json(join(run, planned.row, 'row.json'));

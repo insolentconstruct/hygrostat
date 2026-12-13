@@ -27,7 +27,7 @@ import { label, reportPath, rowRate } from '../tools/module-timing.js';
 const root = new URL('../', import.meta.url);
 const read = (path) => readFileSync(new URL(path, root));
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
-// Placeholders until the owner names and tags RC2: the tag, its name and its publication date.
+// RC2's tag; its name and date are checked below.
 const tag = 'drizzlet-2026.12.12';
 const built = 'a9295b242b856e09f565cd37054ef5f94058e7e4';
 const manifest = JSON.parse(read('static/manifest.json'));

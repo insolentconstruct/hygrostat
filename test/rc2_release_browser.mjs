@@ -12,7 +12,7 @@ const base = process.env.BASE || 'http://127.0.0.1:8080/';
 const read = (path) => readFileSync(new URL(path, import.meta.url));
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const manifest = JSON.parse(read('../static/manifest.json'));
-// Placeholders until the owner names and tags RC2.
+// RC2, listed by its tag.
 const staged = manifest.releases.find((r) => r.tag === 'drizzlet-2026.12.12');
 const custom = JSON.parse(read('fixtures/rc2-custom.json'));
 assert.equal(manifest.releases.at(-1), staged, 'RC2 is the newest release');
