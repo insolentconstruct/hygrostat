@@ -7,7 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { rowRate } from './module-timing.js';
+import { label as named, rowRate } from './module-timing.js';
 
 const json = (path) => JSON.parse(readFileSync(path, 'utf8'));
 const count = (n) => n.toLocaleString('en-US');
@@ -67,6 +67,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   }
   // The run is named by its set, day and directory; each planned row finished in its journal, on the lease it claimed.
   const label = realpathSync(run).split('/').slice(-3).join('.');
+  if (!named(label)) throw new Error(`${run}: run directories must name the run with letters, digits, '.', '_' or '-'.`);
   const steps = readFileSync(join(run, 'journal.jsonl'), 'utf8').split('\n').filter(Boolean).map((line) => JSON.parse(line))
     .filter((e) => e.kind === 'step');
   // A row's files were written while the journal had its step running (file times in whole seconds).
@@ -102,6 +103,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     'Rate and Limit are the codec rate the module ran and its gate; Callback and Full IRQ are the worst window of each row.',
     '', '## Timing rows', '',
     '| Row | Rate | Limit | Callback | Full IRQ | CPU gate | SAI TX underrun |', '|---|---:|---:|---:|---:|---|---|',
-    ...lines].join('\n') + '\n');
+    ...lines].join('\n') + '\n', { flag: 'wx' }); // never over an existing report
   console.log(`Wrote ${lines.length} timing rows for ${tag}.`);
 }
