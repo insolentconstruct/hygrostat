@@ -14,7 +14,6 @@ const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const manifest = JSON.parse(read('../static/manifest.json'));
 const staged = manifest.releases.find((r) => r.tag === 'drizzlet-2026.12.03');
 const custom = JSON.parse(read('fixtures/rc1-custom.json'));
-assert.equal(manifest.releases.at(-1), staged, 'RC1 is the newest release');
 const fragment = new URLSearchParams({ release: staged.tag, profile: custom.profile, setup: JSON.stringify(custom.setup) });
 const fingerprint = custom.sha256['profile.bin'].slice(0, 8);
 const cases = [
@@ -45,6 +44,12 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
       await page.goto(base + expected.hash);
       await until(async () => await page.locator('#build').isEnabled() &&
         await page.getAttribute('#summary', 'data-fingerprint'), 'the editor');
+      // A newer release is the page's default: choose RC1.
+      if (!expected.hash) {
+        await page.selectOption('#release', staged.tag);
+        await until(async () => await page.locator('#build').isEnabled() &&
+          await page.getAttribute('#summary', 'data-fingerprint'), 'RC1 in the editor');
+      }
       assert.equal(await page.inputValue('#release'), staged.tag);
       if (expected.hash) assert.equal(await page.getAttribute('#share', 'href'), expected.hash, 'the link opens byte for byte');
       assert(!await page.isVisible('#development'), 'not marked as a development build');

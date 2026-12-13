@@ -42,7 +42,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           repository: insolentconstruct/eurorack
-          ref: 9946e06cdb814814731df5a6c8599049de594b60 # drizzlet, 2026-12-05
+          ref: bc365f9ef91f6bc3b6a4e7d4ddddfdff3ee70e65 # drizzlet, 2026-12-12
           path: firmware
           fetch-depth: 0
           persist-credentials: false
@@ -85,6 +85,8 @@ jobs:
           node test/beta4_catalogue.js
           node test/beta4_output.js
           node test/rc1_release.js
+          node test/rc2_release.js
+          node test/module_timing.js
           node test/resonator.js
           node test/rings.js
           PYTHON="$RUNNER_TEMP/py/bin/python3" node test/wavetables.js
@@ -145,6 +147,7 @@ jobs:
           SITE=static BASE=http://127.0.0.1:8080/ node test/palette_regressions_browser.mjs
           SITE=static BASE=http://127.0.0.1:8080/ node test/starter_banks_browser.mjs
           BASE=http://127.0.0.1:8080/ node test/rc1_release_browser.mjs
+          BASE=http://127.0.0.1:8080/ node test/rc2_release_browser.mjs
           BASE=http://127.0.0.1:8080/ node test/security_browser.mjs
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: failure()
