@@ -92,4 +92,7 @@ const other = line.replace('s1-oliverb-q0-24k', 's1-oliverb-q1-48k');
 assert.throws(() => timingRows(report([line, other]), [plan, plan], gates), /at their planned rates/, 'a row planned twice');
 const odd = line.replace('s1-oliverb-q0-24k', 's1-oliverb-q0-20k');
 assert.throws(() => timingRows(report([odd]), [{ row: 's1-oliverb-q0-20k', khz: 32 }], gates), /at their planned rates/);
+// The reader takes any whole rate the plan and gates name.
+const fast = line.replace('| 32k | 99,655 |', '| 192k | 99,655 |').replace(/\| none\. .*\|$/, '| none |');
+assert.equal(timingRows(report([fast]), [{ row: plan.row, khz: 192 }], [...gates, { khz: 192, cycles: 99655 }])[0].khz, 192);
 console.log(`PASS module timing report: ${Object.keys(faults).length} injected faults refused`);

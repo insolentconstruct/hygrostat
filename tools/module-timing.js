@@ -50,7 +50,7 @@ export function timingRows(report, planned, gates) {
   const [row, rate, limit, callback, irq, gate, sai] = columns;
   const rows = body.map((cells) => {
     // The Rate cell is the codec rate the module ran; the plan must name the same one.
-    const entry = { row: cells[row], khz: Number(/^([1-9]\d)k$/.exec(cells[rate])?.[1]),
+    const entry = { row: cells[row], khz: Number(/^([1-9]\d*)k$/.exec(cells[rate])?.[1]),
       callback_cycles: cycles(cells[callback]), irq_cycles: cycles(cells[irq]) };
     const ceiling = gates.find((g) => g.khz === entry.khz)?.cycles;
     if (cells.length !== header.length || ceiling === undefined ||
