@@ -88,10 +88,10 @@ assert.match(oliverbHelp(rc2), /Oliverb always runs at Parasites’ 32 kHz\. In 
 for (const value of [undefined, false, 'true']) {
   assert.equal(oliverbHelp({ ...rc2, profile: { ...rc2.profile, oliverb_32k: value } }), '');
 }
-// Releases before RC2 ran Oliverb at the quality's rate: they neither declare 32 kHz nor say it.
-for (const release of manifest.releases.filter((r) => r.date < rc2.date)) {
-  assert.notEqual(release.profile.oliverb_32k, true, release.tag);
-  assert.doesNotMatch(featureHelp({ id: 4, values: ['Oliverb'] }, release).details, /32 kHz/);
+// Releases before RC2 ran Oliverb at the quality's rate; no release without the flag says 32 kHz.
+for (const release of manifest.releases.filter((r) => r.date < rc2.date)) assert.notEqual(release.profile.oliverb_32k, true, release.tag);
+for (const release of manifest.releases.filter((r) => r.profile.oliverb_32k !== true)) {
+  assert.doesNotMatch(featureHelp({ id: 4, values: ['Oliverb'] }, release).details, /32 kHz/, release.tag);
 }
 assert.equal(featureHelp({ id: 4, values: ['Granular (Stock)', 'Spectral'] }, rc2).details, '');
 const beta4Docs = firmwareShow(beta4.source_commit, 'beads/build/docs/FEATURES.md', { encoding: 'utf8' });

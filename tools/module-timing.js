@@ -4,7 +4,7 @@
 // Fills a region release's planned rows in costs/<tag>-module.json from its report's "Timing rows" table.
 // node tools/module-timing.js <tag> <REPORT.md> <share-relative report path> <image> <run>
 import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
-import { sep } from 'node:path';
+import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 // No underrun; a rate change's one baseline clear is recorded as the bench writes it (32-bit SAI_xSR values).
@@ -74,8 +74,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const [tag, path, report, image, run] = process.argv.slice(2);
   if (!run) throw new Error('Usage: node tools/module-timing.js TAG REPORT.md SHARE_REPORT_PATH IMAGE RUN');
   if (!reportPath(report) || !label(image) || !label(run)) throw new Error('Name a share-relative .md report, an image and a run.');
-  // The report read is the share file whose path is recorded.
-  if (!realpathSync(path).endsWith(sep + report.split('/').join(sep))) throw new Error(`${path} is not the share's ${report}.`);
+  // The report read is the share file whose path is recorded, under the share root TIMING_SHARE.
+  const share = process.env.TIMING_SHARE;
+  if (!share || realpathSync(path) !== realpathSync(join(share, report))) throw new Error(`${path} is not ${report} under TIMING_SHARE.`);
   const file = new URL(`../costs/${tag}-module.json`, import.meta.url);
   const source = JSON.parse(readFileSync(file));
   if (source.format !== 2 || source.release !== tag || source.todo === undefined) throw new Error('Not an unfilled module timing source.');
