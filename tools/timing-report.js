@@ -7,6 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { rowRate } from './module-timing.js';
 
 const json = (path) => JSON.parse(readFileSync(path, 'utf8'));
 const count = (n) => n.toLocaleString('en-US');
@@ -17,7 +18,8 @@ const sweep = Array.from({ length: 24 }, (_, i) => [i >> 3, `slot-${i & 7}`]);
 const status = (v) => Number.isInteger(v) && v >= 0 && v < 2 ** 32;
 
 // One planned row's table line: every window passing with nothing dropped, at the rate and gate the module ran.
-export function timingLine({ row: id, khz: planned }, data, gates) {
+export function timingLine({ row: id, khz: stated }, data, gates) {
+  const planned = stated ?? rowRate(id);
   const windows = Array.isArray(data.windows) ? data.windows : [];
   const khz = data.codec_hz / 1000;
   const ceiling = gates.find((g) => g.khz === khz)?.cycles;
@@ -83,9 +85,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       throw new Error(`${planned.row}: not measured on the timing build`);
     }
     const claimed = readFileSync(join(run, planned.row, 'lease', 'lease.log'), 'utf8').split('\n');
-    if (!/^[0-9a-f]{32}$/.test(data.lease ?? '') || leases.has(data.lease) || !claimed.includes(`CLAIMED ${data.lease}`) ||
-        !['row.json', 'admission/admission.json', 'lease/lease.log'].every((f) => during(planned.row, join(run, planned.row, f)))) {
-      throw new Error(`${planned.row}: not a row this run's journal finished, on the lease it claimed`);
+    if (!/^[0-9a-f]{32}$/.test(data.lease ?? '') || leases.has(data.lease) || !claimed.includes(`CLAIMED ${data.lease}`)) {
+      throw new Error(`${planned.row}: not on its own claimed lease`);
+    }
+    if (!['row.json', 'admission/admission.json', 'lease/lease.log'].every((f) => during(planned.row, join(run, planned.row, f)))) {
+      throw new Error(`${planned.row}: files not written during its one journal step (copies must keep file times)`);
     }
     leases.add(data.lease);
     return timingLine(planned, data, source.gates);

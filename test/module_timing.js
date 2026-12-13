@@ -49,6 +49,11 @@ for (const [name, inject] of Object.entries(faults)) {
   assert.throws(() => timingLine(plan, data, gates), /s1-oliverb-q0-24k/, name);
 }
 assert.match(timingLine(plan, { ...measured(), sai_baselines: undefined }, gates), /\| PASS \| none \|$/);
+// A plan without a rate takes it from the row name, as the reader does.
+const named = { ...measured(), row: 'abyss-q0-24k', codec_hz: 24000, sai_baselines: undefined,
+  windows: [{ ...measured().windows[0], ceiling_cycles: 95095 }] };
+assert.match(timingLine({ row: 's1-abyss-q0-24k' }, named, gates), /^\| s1-abyss-q0-24k \| 24k \| 95,095 \|/);
+assert.throws(() => timingLine({ row: 's1-oliverb-q0-24k' }, measured(), gates), /oliverb/, 'Oliverb at its name rate');
 // A Plaits row is the full sweep of three banks of eight slots, and nothing less.
 const slots = (banks) => banks.flatMap((bank) => Array.from({ length: 8 }, (_, i) => ({ ...measured().windows[0],
   bank, name: `slot-${i}`, irq_gate_peak: 23654 + bank * 8 + i })));
