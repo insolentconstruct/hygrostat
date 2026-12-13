@@ -40,6 +40,7 @@ const faults = {
   'a peak as a string': (d) => { d.windows[0].irq_gate_peak = '23654'; },
   'a rate as a string': (d) => { d.codec_hz = '32000'; },
   'a rate in a list': (d) => { d.codec_hz = [32000]; },
+  'a rate in fractional kHz': (d) => { d.codec_hz = 32050; },
   'a second natural window': (d) => { d.windows.push({ ...d.windows[0] }); },
   'a window masked by a later one': (d) => {
     d.windows = [{ ...d.windows[0], callback_gate_peak: 23000, irq_gate_peak: 22900 }, d.windows[0]];
