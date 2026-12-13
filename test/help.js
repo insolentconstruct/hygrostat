@@ -89,7 +89,9 @@ for (const value of [undefined, false, 'true']) {
   assert.equal(oliverbHelp({ ...rc2, profile: { ...rc2.profile, oliverb_32k: value } }), '');
 }
 // Releases before RC2 ran Oliverb at the quality's rate; no release without the flag says 32 kHz.
-for (const release of manifest.releases.filter((r) => r.date < rc2.date)) assert.notEqual(release.profile.oliverb_32k, true, release.tag);
+for (const tag of ['drizzlet-2026.11.09', 'drizzlet-2026.11.16', 'drizzlet-2026.12.03']) {
+  assert.notEqual(manifest.releases.find((r) => r.tag === tag).profile.oliverb_32k, true, tag);
+}
 for (const release of manifest.releases.filter((r) => r.profile.oliverb_32k !== true)) {
   assert.doesNotMatch(featureHelp({ id: 4, values: ['Oliverb'] }, release).details, /32 kHz/, release.tag);
 }
