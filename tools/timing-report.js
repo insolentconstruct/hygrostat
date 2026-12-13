@@ -21,7 +21,7 @@ const status = (v) => Number.isInteger(v) && v >= 0 && v < 2 ** 32;
 export function timingLine({ row: id, khz: stated }, data, gates) {
   const planned = stated ?? rowRate(id);
   const windows = Array.isArray(data.windows) ? data.windows : [];
-  const khz = Number.isInteger(data.codec_hz / 1000) && data.codec_hz > 0 ? data.codec_hz / 1000 : NaN;
+  const khz = Number.isInteger(data.codec_hz) && data.codec_hz > 0 && data.codec_hz % 1000 === 0 ? data.codec_hz / 1000 : NaN;
   const ceiling = gates.find((g) => g.khz === khz)?.cycles;
   const layout = data.row.startsWith('plaits-') ? sweep : [[null, 'natural']];
   if (id.replace(/^s\d+-/, '') !== data.row || !gates.some((g) => g.khz === rowRate(id)) || khz !== planned ||
