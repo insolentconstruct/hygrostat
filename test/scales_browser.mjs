@@ -6,6 +6,11 @@ import { pathToFileURL } from 'node:url';
 import { chromium, firefox, webkit } from 'playwright';
 import { importedCost } from '../tools/import-costs.js';
 const base = process.env.BASE || 'http://127.0.0.1:8080/';
+// Extras groups start closed: open the one holding a control before using it.
+const showExtra = async (page, id) => {
+  const toggle = page.locator(`.extra-group:has(#extra-${id}) h3 button`);
+  if (await toggle.getAttribute('aria-expanded') === 'false') await toggle.click();
+};
 const site = process.env.SITE || '/site';
 const until = async (test) => { for (let i = 0; i < 100; ++i) { if (await test()) return; await new Promise((done) => setTimeout(done, 100)); } throw new Error('Timed out waiting for editor.'); };
 const manifest = JSON.parse(readFileSync(`${site}/manifest.json`));
@@ -50,6 +55,7 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     assert.equal(await page.inputValue('#extra-24'), '0');
     assert.deepEqual(await page.locator('#extra-24 option').allTextContents(), ['Keep (stock)', 'Clear']);
     assert.equal(await page.locator('#extra-24-place').count(), 0, 'event-only setting has no page placement');
+    await showExtra(page, 24);
     await page.selectOption('#extra-24', '1');
     await until(async () => unshare(await page.getAttribute('#share', 'href'), [release]).entries.some((e) => e[0] === 24 && e[1] === 1 && e[2] === 1));
     assert.equal(await page.locator('[id^="cpu"]').count(), 0);
@@ -60,6 +66,7 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     assert.equal(await page.locator('#state-2').count(), 0);
     assert.equal(await page.locator('#where-page').count(), 0);
     assert((await page.getAttribute('#inspector a', 'href')).endsWith('#synth-reverb-tail'));
+    await showExtra(page, 24);
     await page.selectOption('#extra-24', '0');
     await until(async () => await page.textContent('#fingerprint') === startingFP);
     assert(!unshare(await page.getAttribute('#share', 'href'), [release]).entries.some((e) => e[0] === 24));

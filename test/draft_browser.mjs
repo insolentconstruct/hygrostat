@@ -6,6 +6,11 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium, firefox, webkit } from 'playwright';
 const base = process.env.BASE || 'http://127.0.0.1:8080/';
+// Extras groups start closed: open the one holding a control before using it.
+const showExtra = async (page, id) => {
+  const toggle = page.locator(`.extra-group:has(#extra-${id}) h3 button`);
+  if (await toggle.getAttribute('aria-expanded') === 'false') await toggle.click();
+};
 const site = process.env.SITE || '/site';
 // The page offers Beta 2 and Beta 3, selected by tag, so their drafts behave as when Beta 3 was newest.
 const manifest = JSON.parse(readFileSync(`${site}/manifest.json`));
@@ -90,6 +95,7 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     // Editing a shared setup removes the fragment and keeps the own setup in the second slot.
     await page.goto(base + '#' + spectral);
     await until(async () => await shareHref() === '#' + spectral);
+    await showExtra(page, 15);
     await page.click('#extra-15');
     await until(async () => await shareHref() !== '#' + spectral);
     const editedLink = await shareHref();
@@ -134,6 +140,7 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     await page.click('#forget-draft');
     assert.deepEqual(await stored(page), [null, null, null]);
     assert.equal(await shareHref(), own);
+    await showExtra(page, 15);
     await page.click('#extra-15');
     await until(async () => (await stored(page))[0] !== null);
     await page.evaluate(() => localStorage.clear());
@@ -151,6 +158,7 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     await page.reload();
     await ready();
     assert.match(await noticeText(), /Saving is paused until you discard it\./);
+    await showExtra(page, 15);
     await page.click('#extra-15');
     await page.waitForTimeout(200);
     assert.equal((await stored(page))[0], refused.replace('"v":1', '"v":9'), 'paused saving keeps it');
@@ -205,6 +213,7 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     assert.deepEqual(await stored(page), [kept, null, refused]);
     await page.goto(base + '#' + spectral);
     await until(async () => await shareHref() === '#' + spectral);
+    await showExtra(page, 15);
     await page.click('#extra-15');
     await until(async () => (await stored(page))[1] !== null);
     assert.deepEqual((await stored(page)).filter((_, i) => i), [kept, refused]);
@@ -218,6 +227,7 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     await page.reload();
     await until(async () => await shareHref() === '#' + spectral);
     assert.deepEqual(await stored(page), [null, kept, refused]);
+    await showExtra(page, 15);
     await page.click('#extra-15');
     await until(async () => (await stored(page))[0] !== null);
     assert.deepEqual((await stored(page)).filter((_, i) => i), [kept, refused]);
@@ -227,6 +237,7 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     await page.goto(base);
     await ready();
     const untouched = await shareHref();
+    await showExtra(page, 15);
     await page.click('#extra-15');
     await until(async () => ![untouched, null].includes(await shareHref()) && (await stored(page))[0] !== null);
     const custom = await shareHref();
@@ -283,8 +294,10 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     assert.match(await page.textContent('#release-keep'), /replacing the other saved setup/);
     assert.equal(await page.inputValue('#release'), release.tag);
     assert.deepEqual(await stored(page), [mine, spectralDraft, null]);
+    await showExtra(page, 16);
     await page.click('#extra-16');
     await until(async () => (await stored(page))[0] !== mine);
+    await showExtra(page, 16);
     await page.click('#extra-16');
     await until(async () => JSON.parse((await stored(page))[0]).share === custom.slice(1));
     assert.doesNotMatch(await page.textContent('#status'), /saved setups changed/);
@@ -320,6 +333,7 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
       localStorage.setItem('hygrostat-content', raw);
       window.dispatchEvent(new StorageEvent('storage', { key: 'hygrostat-content', newValue: raw }));
     }, encodeContent({ terrains: [{ equation: null, grid: new Int8Array(4096) }] }));
+    await showExtra(page, 15);
     await page.click('#extra-15');
     await until(async () => await shareHref() !== defaultsHref && await shareHref() !== null);
     assert.notEqual(await page.getAttribute('#status', 'class'), 'error', await page.textContent('#status'));
@@ -354,6 +368,7 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
       check.on('pageerror', (error) => failures.push(String(error)));
       await check.goto(base);
       await until(async () => await check.getAttribute('#summary', 'data-fingerprint'));
+      await showExtra(check, 15);
       await check.click('#extra-15');
       await check.waitForTimeout(200);
       assert.equal(await check.isDisabled('#build'), false);

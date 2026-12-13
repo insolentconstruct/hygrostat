@@ -6,6 +6,11 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium, firefox, webkit } from 'playwright';
 const base = process.env.BASE || 'http://127.0.0.1:8080/';
+// Extras groups start closed: open the one holding a control before using it.
+const showExtra = async (page, id) => {
+  const toggle = page.locator(`.extra-group:has(#extra-${id}) h3 button`);
+  if (await toggle.getAttribute('aria-expanded') === 'false') await toggle.click();
+};
 const site = process.env.SITE || '/site';
 const until = async (test) => { for (let i = 0; i < 100; ++i) { if (await test()) return; await new Promise((done) => setTimeout(done, 100)); } throw new Error('Timed out waiting for editor.'); };
 const fixture = (file) => JSON.parse(readFileSync(new URL(`fixtures/${file}`, import.meta.url)));
@@ -39,9 +44,9 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     await until(async () => await page.getAttribute('#summary', 'data-fingerprint'));
     const entries = async () => unshare(await page.getAttribute('#share', 'href'), [release]).entries;
     const startingFP = await page.textContent('#fingerprint');
-    // Extras: labelled groups from the ID table, each Extra with its details and documentation behind More.
+    // Extras: labelled groups from the ID table; each title links its documentation, and More holds only real details.
     const extras = release.profile.features.filter((f) => f.default_in_block === false || !placeable(f));
-    assert.deepEqual(await page.locator('#extras .extra-group h3').allTextContents(), ['Sound', 'Startup', 'Indicators and interface']);
+    assert.deepEqual(await page.locator('#extras [id^=extras-group-]').allTextContents(), ['Sound', 'Startup', 'Indicators and interface']);
     const groups = { Sound: [16, 23, 24, 26, 28, 30, 31, 32, 33], Startup: [15, 27, 29], 'Indicators and interface': [17, 19, 20, 22, 25] };
     // Later releases' IDs (Beta 4's 37–39) may join the table; Beta 3 shows only its own.
     const listed = (ids) => ids.filter((id) => release.profile.features.some((f) => f.id === id));
@@ -54,17 +59,21 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     }
     for (const f of extras) {
       const help = featureHelp(f, release);
-      assert.equal(await page.isVisible(`#extra-${f.id}-more a`), false, 'details start closed');
-      await page.click(`#extra-${f.id}-more summary`);
-      assert.equal(await page.getAttribute(`#extra-${f.id}-more a`, 'href'), help.url);
-      assert.equal(await page.getAttribute(`#extra-${f.id}-more a`, 'aria-label'), `${f.name} documentation`);
-      for (const target of [`#extra-${f.id}-more summary`, `#extra-${f.id}-more a`]) {
-        const box = await page.locator(target).boundingBox();
-        assert(box.height >= 44 && box.width >= 44, `${target}: 44px target`);
-      }
-      if (help.details) assert.equal(await page.textContent(`#extra-${f.id}-details`), help.details);
-      else assert.equal(await page.locator(`#extra-${f.id}-details`).count(), 0);
-      await page.click(`#extra-${f.id}-more summary`);
+      await showExtra(page, f.id);
+      const title = page.locator(`a.extra-title:has(#extra-${f.id}-name)`);
+      assert.equal(await title.getAttribute('href'), help.url);
+      assert.equal(await title.getAttribute('aria-label'), `${await page.textContent(`#extra-${f.id}-name`)} documentation`);
+      const box = await title.boundingBox();
+      // Layout rounds to fractions of a pixel: 43.99997 is 44.
+      assert(box.height >= 43.99 && box.width >= 44, `${f.name} title: 44px target`);
+      if (help.details) {
+        assert.equal(await page.isVisible(`#extra-${f.id}-details`), false, 'details start closed');
+        await page.click(`#extra-${f.id}-more summary`);
+        assert.equal(await page.textContent(`#extra-${f.id}-details`), help.details);
+        const more = await page.locator(`#extra-${f.id}-more summary`).boundingBox();
+        assert(more.height >= 44 && more.width >= 44, `${f.name} More: 44px target`);
+        await page.click(`#extra-${f.id}-more summary`);
+      } else assert.equal(await page.locator(`#extra-${f.id}-more`).count(), 0, 'no More without details');
       assert.equal(await page.locator(`#extra-${f.id}-start`).count(), f.id === 31 ? 1 : 0, 'only a value the module can change is a starting value');
     }
     assert.equal(await page.textContent('#extra-31-name'), 'Starting bank');
@@ -78,9 +87,11 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
       assert.equal(await page.textContent(`#extra-${f.id}-about`), featureHelp(f, release).description);
       assert.equal(await page.locator(`#extra-${f.id}-place`).count(), 0, 'profile-only setting has no page placement');
       for (let value = 1; value < f.values.length; ++value) {
+        await showExtra(page, f.id);
         await page.selectOption(`#extra-${f.id}`, String(value));
         await until(async () => (await entries()).some((e) => e.join() === [f.id, 1, value, 0, 0, 0].join()));
       }
+      await showExtra(page, f.id);
       await page.selectOption(`#extra-${f.id}`, '0');
       await until(async () => await page.textContent('#fingerprint') === startingFP);
       assert(!(await entries()).some((e) => e[0] === f.id), 'Off leaves the entry out');
@@ -107,6 +118,7 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     assert(!(await page.textContent('#unplaced')).includes(bank.name), 'the bank is not listed as unplaced');
     assert(await page.isHidden('#bank-warning'), 'factory layout: no warning');
     for (const value of [1, 2, 0]) {
+      await showExtra(page, 31);
       await page.selectOption('#extra-31', String(value));
       await until(async () => (await entries()).some((e) => e.join() === [31, 2, value, 0, 0, 0].join()));
     }
@@ -148,14 +160,16 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     const fallback = 'No description available.';
     await until(async () => {
       assert.deepEqual(errors, []);
-      return page.isVisible(`#extra-${unknownId}`);
+      return await page.locator(`#extra-${unknownId}`).count() === 1;
     });
     for (const f of beta4Options) {
       assert.equal(await page.textContent(`#extra-${f.id}-about`), featureHelp(f, release).description);
-      assert.equal(await page.getAttribute(`#extra-${f.id}-more a`, 'href'), featureHelp(f, release).url);
+      assert.equal(await page.getAttribute(`a.extra-title:has(#extra-${f.id}-name)`, 'href'), featureHelp(f, release).url);
     }
     assert.equal(await page.textContent(`#extra-${unknownId}-about`), fallback);
     assert.equal(await page.locator(`#extra-${unknownId}-more`).count(), 0);
+    assert.equal(await page.locator(`label.extra-title[for=extra-${unknownId}]:has(#extra-${unknownId}-name)`).count(), 1, 'no documentation: a plain label');
+    await showExtra(page, unknownId);
     await page.selectOption(`#extra-${unknownId}`, '1');
     await until(async () => (await entries()).some((e) => e[0] === unknownId && e[2] === 1));
     assert.equal(await page.isDisabled('#build'), false);

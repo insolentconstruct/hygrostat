@@ -59,10 +59,12 @@ for (const [goat, github, total] of [
 }
 assert.equal(await downloadCounts(async () => ({ ok: false, status: 429 }))(release), null);
 assert.equal(await downloadCounts(async () => ({ ok: true, json: async () => { throw new Error('invalid JSON'); } }))(release), null);
-assert.equal(countLine(release, 9), release.date);
+const released = `Beta 2 (Fog): released ${release.date}`;
+assert.equal(countLine(release, 9), released);
 assert.equal(countLine(release, 10), 'Beta 2 (Fog): downloaded 10 times');
-assert.equal(countLine(release, null), release.date);
+assert.equal(countLine(release, null), released);
 assert.equal(countLine({ name: 'Unknown' }, null), '');
+assert.equal(countLine({ name: 'Unknown' }, 3), '');
 const events = [];
 const send = async (...args) => events.push(args);
 recordDownload(release, send, '1');
@@ -144,7 +146,7 @@ const refreshCounts = mountCounts(panel, [release], () => {
   reads++; return new Promise((resolve) => { finishDownload = resolve; });
 }, async () => { reads++; return 400; });
 assert.equal(reads, 0, 'mounting counters does not fetch');
-assert.equal(panel.children[0].textContent, release.date);
+assert.equal(panel.children[0].textContent, released);
 assert(panel.children[1].hidden);
 const updating = refreshCounts();
 await Promise.resolve();
@@ -160,7 +162,7 @@ assert.deepEqual(two.children.map((p) => p.textContent), ['Beta 2 (Fog): downloa
 assert(two.children[2].hidden);
 const offline = container();
 await mountCounts(offline, [release], async () => { throw new Error('offline'); }, async () => { throw new Error('offline'); })();
-assert.equal(offline.children[0].textContent, release.date);
+assert.equal(offline.children[0].textContent, released);
 assert(offline.children[1].hidden);
 assert(app.includes("const showCounts = mountCounts($('download-counts'), manifest.releases);\n  afterInteraction(document, () => {\n    recordVisit();\n    showCounts();\n  });"),
   'counts and the visit wait for the first interaction');

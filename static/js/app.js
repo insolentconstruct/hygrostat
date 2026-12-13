@@ -9,26 +9,26 @@
 // in the browser, check the .wav, offer it for download.
 
 import { defaults, decodeSettings, encodeProfile, equal, sha256, fingerprint, filenames, share, unshare, templates, validate, modes, GAIN,
-  pageLeds, gestureFirmware, exactPageRule, offeredValues, MANUAL_DELAY } from './profile.js?v=0a88090b8e5a06c7';
-import { effectiveScales, validateScales } from './scales.js?v=0a88090b8e5a06c7';
-import { scaleEditor } from './scale_editor.js?v=0a88090b8e5a06c7';
-import { mountCounts, recordDownload, recordBuild, recordVisit, afterInteraction } from './downloads.js?v=0a88090b8e5a06c7';
-import { featureHelp, actionHelp } from './help.js?v=0a88090b8e5a06c7';
+  pageLeds, gestureFirmware, exactPageRule, offeredValues, MANUAL_DELAY } from './profile.js?v=3413071009bad9c8';
+import { effectiveScales, validateScales } from './scales.js?v=3413071009bad9c8';
+import { scaleEditor } from './scale_editor.js?v=3413071009bad9c8';
+import { mountCounts, recordDownload, recordBuild, recordVisit, afterInteraction } from './downloads.js?v=3413071009bad9c8';
+import { featureHelp, actionHelp } from './help.js?v=3413071009bad9c8';
 import { KNOBS, KINDS, libraryGroups, EXTRA_GROUPS, extraGroup, extraControl, ACTION_DOES, placeName, pageOf, entryOf, occupant, places, valueLabel, stateLabel,
   summary, stateHint, edit, place, adjust, unplace, afterUnplace, canSwap, freeSlot, changes, fitsSlot, placeable, bankWarning, slotCount,
-  usedPages, compaction, compact } from './layout.js?v=0a88090b8e5a06c7';
-import { drawPanel, highlight } from './panel.js?v=0a88090b8e5a06c7';
-import { comboImages } from './combo.js?v=0a88090b8e5a06c7';
-import { DRAFT, BEFORE_LINK, REFUSED, readDraft, setAside, put, forgetDraft, keepAside, keeper, describe } from './draft.js?v=0a88090b8e5a06c7';
+  usedPages, compaction, compact } from './layout.js?v=3413071009bad9c8';
+import { drawPanel, highlight } from './panel.js?v=3413071009bad9c8';
+import { comboImages } from './combo.js?v=3413071009bad9c8';
+import { DRAFT, BEFORE_LINK, REFUSED, readDraft, setAside, put, forgetDraft, keepAside, keeper, describe } from './draft.js?v=3413071009bad9c8';
 
-import { regionSupport, SECTION_NAMES, SECTION_KINDS, MAX_SHARE } from './profile.js?v=0a88090b8e5a06c7';
-import { regionImage } from './region.js?v=0a88090b8e5a06c7';
-import { readContent, encodeContent, decodeContent, CONTENT } from './content.js?v=0a88090b8e5a06c7';
-import { grids } from './terrain.js?v=0a88090b8e5a06c7';
-import { factoryTable } from './wavetables.js?v=0a88090b8e5a06c7';
-import { modelInfo } from './model_info.js?v=0a88090b8e5a06c7';
-import { starterBanksHash } from './starter_banks.js?v=0a88090b8e5a06c7';
-import { stockBanks, offeredModels, addStarterBank, defaultSelection, validateSelection, removeModel, lockSynth, synthLock, flashMeter, refit, selectedRegion, fetchAsset } from './palette.js?v=0a88090b8e5a06c7';
+import { regionSupport, SECTION_NAMES, SECTION_KINDS, MAX_SHARE } from './profile.js?v=3413071009bad9c8';
+import { regionImage } from './region.js?v=3413071009bad9c8';
+import { readContent, encodeContent, decodeContent, CONTENT } from './content.js?v=3413071009bad9c8';
+import { grids } from './terrain.js?v=3413071009bad9c8';
+import { factoryTable } from './wavetables.js?v=3413071009bad9c8';
+import { modelInfo } from './model_info.js?v=3413071009bad9c8';
+import { starterBanksHash } from './starter_banks.js?v=3413071009bad9c8';
+import { stockBanks, offeredModels, addStarterBank, defaultSelection, validateSelection, removeModel, lockSynth, synthLock, flashMeter, refit, selectedRegion, fetchAsset } from './palette.js?v=3413071009bad9c8';
 
 const $ = (id) => document.getElementById(id);
 const cap = (text) => text.replace(/^./, (c) => c.toUpperCase());
@@ -51,7 +51,7 @@ function status(text, kind = '') {
 
 function encodeInWorker(app) {
   return new Promise((resolve, reject) => {
-    const worker = new Worker('js/worker.js?v=0a88090b8e5a06c7', { type: 'module' });
+    const worker = new Worker('js/worker.js?v=3413071009bad9c8', { type: 'module' });
     worker.onmessage = ({ data }) => {
       if (data.ready) return;
       if (data.progress !== undefined) {
@@ -98,7 +98,7 @@ const payloads = () => {
 
 let revision = 0;
 // The guide drawings are the largest module and only feed the guide downloads: fetched once the page is usable.
-const guideModule = () => import('./guide.js?v=0a88090b8e5a06c7')
+const guideModule = () => import('./guide.js?v=3413071009bad9c8')
   .catch((cause) => { throw new Error('Could not load the guide drawings. Reload the page.', { cause }); });
 const guideURLs = [];
 const comboURLs = [];
@@ -719,12 +719,32 @@ function renderSlots() {
 // Extras that read better under another name here.
 const EXTRA_NAMES = { 31: 'Starting bank' };
 
+// Extras groups start closed; the ones opened here stay open across renders.
+const openExtras = new Set();
+
 function renderExtras() {
-  const extras = profile().features.filter((f) => (f.default_in_block === false && !f.amount) || !placeable(f));
+  const current = profile();
+  const extras = current.features.filter((f) => (f.default_in_block === false && !f.amount) || !placeable(f));
+  const changed = new Set(changes(entries, defaults(current), current).map((f) => f.id));
   $('extras').replaceChildren(...EXTRA_GROUPS.map(([group], n) => {
     const members = extras.filter((f) => extraGroup(f) === group);
-    return members.length && el('section', { class: 'extra-group', 'aria-labelledby': `extras-group-${n}` },
-      el('h3', { id: `extras-group-${n}`, text: group }), el('div', { class: 'extra-list' }, ...members.map(extra)));
+    if (!members.length) return null;
+    const open = openExtras.has(group);
+    const count = members.filter((f) => changed.has(f.id)).length;
+    const flag = count ? `${count} changed from default` : '';
+    // Toggled in place, so focus and other open details stay put. The label gives
+    // every browser one name; block children would join with or without a space.
+    const toggle = el('button', { type: 'button', id: `extras-toggle-${n}`, 'aria-expanded': String(open),
+      'aria-label': count ? `${group}, ${flag}` : null,
+      'aria-controls': `extras-list-${n}`, onclick: () => {
+        const opening = !openExtras.has(group);
+        if (opening) openExtras.add(group); else openExtras.delete(group);
+        toggle.setAttribute('aria-expanded', String(opening));
+        $(`extras-list-${n}`).hidden = !opening;
+      } }, el('span', { id: `extras-group-${n}`, text: group }),
+      count ? el('span', { class: 'extra-changed', id: `extras-changed-${n}`, text: flag }) : null);
+    return el('section', { class: 'extra-group', 'aria-labelledby': `extras-group-${n}` },
+      el('h3', {}, toggle), el('div', { class: 'extra-list', id: `extras-list-${n}`, hidden: !open }, ...members.map(extra)));
   }).filter(Boolean));
 }
 
@@ -733,19 +753,21 @@ function extra(f) {
   const help = featureHelp(f, selected());
   const control = extraControl(f);
   const title = EXTRA_NAMES[f.id] ?? f.name;
+  // With documentation the title is its link, outside any label so it never toggles a control.
   const name = el('span', { class: 'extra-name', id: `extra-${f.id}-name`, text: title });
+  const heading = help.url ? el('a', { class: 'extra-title', id: `extra-${f.id}-link`, href: help.url, 'aria-label': `${title} documentation` }, name) :
+    el('label', { class: 'extra-title', for: `extra-${f.id}` }, name);
   const about = el('small', { id: `extra-${f.id}-about`, text: help.description });
   // A value the module itself can change is only where it starts.
   const start = e[1] === 2 && !placeable(f) ? el('small', { class: 'start', id: `extra-${f.id}-start`, text: `Starting value. ${stateHint(f, 2)}` }) : null;
   const described = [about, start].filter(Boolean).map((part) => part.id).join(' ');
-  const more = (help.details || help.url) ? el('details', { class: 'extra-more', id: `extra-${f.id}-more` }, el('summary', {}, 'More', el('span', { class: 'sr-only', text: ` about ${title}` })),
-    help.details ? el('p', { id: `extra-${f.id}-details`, text: help.details }) : null,
-    help.url ? el('a', { class: 'linkish', href: help.url, text: 'Documentation', 'aria-label': `${f.name} documentation` }) : null) : null;
+  const more = help.details ? el('details', { class: 'extra-more', id: `extra-${f.id}-more` }, el('summary', {}, 'More', el('span', { class: 'sr-only', text: ` about ${title}` })),
+    el('p', { id: `extra-${f.id}-details`, text: help.details })) : null;
   if (control === 'switch') {
     const input = el('input', { type: 'checkbox', role: 'switch', id: `extra-${f.id}`, 'aria-labelledby': `extra-${f.id}-name`,
       'aria-describedby': described, onchange: (event) => commit(() => edit(entries, profile(), f, 1, event.target.checked ? 1 : 0)) });
     input.checked = e[1] === 1 && e[2] === 1;
-    return el('div', { class: 'extra' }, el('label', { for: `extra-${f.id}` }, name),
+    return el('div', { class: 'extra' }, heading,
       el('label', { class: 'switch' }, input, el('span')), about, start, more);
   }
   if (control === 'number') {
@@ -763,7 +785,7 @@ function extra(f) {
       const v = input.valueAsNumber;
       commit(() => e[1] ? edit(entries, profile(), f, 2, v) : edit(edit(entries, profile(), f, 1, 1), profile(), f, 2, v));
     };
-    return el('div', { class: 'extra' }, el('label', { for: `extra-${f.id}` }, name), input, about, start, more);
+    return el('div', { class: 'extra' }, heading, input, about, start, more);
   }
   const select = el('select', { id: `extra-${f.id}`, 'aria-labelledby': `extra-${f.id}-name`, 'aria-describedby': described });
   const offered = offeredValues(f, profile());
@@ -780,7 +802,7 @@ function extra(f) {
   const on = places(e).find((p) => p.kind === 'page');
   const placement = f.page ? el('span', { class: 'placement' }, on ? `On ${placeName('page', on.slot)}, starting value shown.` : '',
     el('button', { type: 'button', id: `extra-${f.id}-place`, onclick: () => putOnPage(f) }, on ? 'Show' : 'Put on an options page')) : null;
-  return el('div', { class: 'extra' }, el('label', { for: `extra-${f.id}` }, name), select, about, start, placement, more);
+  return el('div', { class: 'extra' }, heading, select, about, start, placement, more);
 }
 
 function putOnPage(f) {
@@ -1521,7 +1543,7 @@ async function checkCapabilities() {
   }
   // A constructor alone does not establish support for module workers.
   await new Promise((resolve, reject) => {
-    const worker = new Worker('js/worker.js?v=0a88090b8e5a06c7', { type: 'module' });
+    const worker = new Worker('js/worker.js?v=3413071009bad9c8', { type: 'module' });
     const done = (error) => {
       clearTimeout(timer); worker.terminate();
       error ? reject(error) : resolve();
@@ -1550,7 +1572,7 @@ async function init() {
   }
   $('compatibility').hidden = true;
   try {
-    const response = await fetch('manifest.json?v=0a88090b8e5a06c7', { cache: 'no-cache' });
+    const response = await fetch('manifest.json?v=3413071009bad9c8', { cache: 'no-cache' });
     manifest = await response.json();
   } catch {
     status('Could not load the release list.', 'error');
@@ -1562,7 +1584,7 @@ async function init() {
     status('Unsupported release list.', 'error'); return;
   }
   try {
-    const response = await fetch('starter-banks.json?v=0a88090b8e5a06c7');
+    const response = await fetch('starter-banks.json?v=3413071009bad9c8');
     if (!response.ok) throw new Error('Could not load starter banks.');
     const bytes = new Uint8Array(await response.arrayBuffer());
     if (await sha256(bytes) !== starterBanksHash) throw new Error('Starter banks differ from this editor version. Reload to update.');
