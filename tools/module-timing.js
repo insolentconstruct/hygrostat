@@ -12,7 +12,7 @@ const cycles = (cell) => /^[1-9]\d{0,2}(,\d{3})*$/.test(cell) ? Number(cell.repl
 export const reportPath = (v) => typeof v === 'string' && /^[\w.-]+(\/[\w.-]+)*\.md$/.test(v) &&
   !v.split('/').some((p) => /^\.+$/.test(p));
 export const label = (v) => typeof v === 'string' && /^[\w.-]+$/.test(v);
-// A planned row's codec rate is its ID's suffix.
+// A plan without stated rates takes each row's codec rate from its ID's suffix.
 export const rowRate = (row) => Number(/^s\d+-[a-z0-9-]+-(\d+)k$/.exec(row)?.[1]);
 
 // The section's one table: every row planned once, passing, at or under its rate's gate, with a clean SAI.
@@ -42,18 +42,22 @@ export function timingRows(report, planned, gates) {
   }
   const [row, rate, limit, callback, irq, gate, sai] = columns;
   const rows = body.map((cells) => {
-    const entry = { row: cells[row], khz: rowRate(cells[row]), callback_cycles: cycles(cells[callback]),
-      irq_cycles: cycles(cells[irq]) };
+    // The Rate cell is the codec rate the module ran; the plan must name the same one.
+    const entry = { row: cells[row], khz: Number(/^([1-9]\d)k$/.exec(cells[rate])?.[1]),
+      callback_cycles: cycles(cells[callback]), irq_cycles: cycles(cells[irq]) };
     const ceiling = gates.find((g) => g.khz === entry.khz)?.cycles;
-    if (cells.length !== header.length || cells[rate] !== `${entry.khz}k` || ceiling === undefined ||
+    if (cells.length !== header.length || ceiling === undefined ||
         cycles(cells[limit]) !== ceiling || cells[gate] !== 'PASS' || !clean.test(cells[sai]) ||
         !(entry.callback_cycles <= entry.irq_cycles && entry.irq_cycles <= ceiling)) {
       throw new Error(`Timing row did not pass: ${cells.join(' | ')}`);
     }
     return entry;
   });
-  if (rows.length !== planned.length || !planned.every(({ row: id }) => rows.filter((r) => r.row === id).length === 1)) {
-    throw new Error(`The report's rows are not the ${planned.length} planned rows.`);
+  if (rows.length !== planned.length || !planned.every(({ row: id, khz }) => {
+    const found = rows.filter((r) => r.row === id);
+    return found.length === 1 && found[0].khz === (khz ?? rowRate(id));
+  })) {
+    throw new Error(`The report's rows are not the ${planned.length} planned rows at their planned rates.`);
   }
   return planned.map(({ row: id }) => rows.find((r) => r.row === id));
 }

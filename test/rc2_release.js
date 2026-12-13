@@ -121,13 +121,14 @@ const timing = JSON.parse(read(`costs/${tag}-module.json`));
 assert.equal(listed.cpu, undefined);
 assert.deepEqual([timing.format, timing.measured_on, timing.release], [2, 'Beads module', tag]);
 assert.deepEqual(timing.gates, [{ khz: 48, cycles: 104215 }, { khz: 32, cycles: 99655 }, { khz: 24, cycles: 95095 }]);
-// Provisional until RC2's timing plan is set: RC1's rows, with Oliverb at 32 kHz for every quality.
-const planned = ['abyss-q0-24k', 'oliverb-q0-32k', 'abyss-q1-48k', 'oliverb-q1-32k', 'abyss-q2-32k', 'oliverb-q2-32k',
+// RC1's 19 rows; Oliverb keeps each quality's row name but runs at 32 kHz.
+const oliverb = new Set(['oliverb-q0-24k', 'oliverb-q1-48k', 'oliverb-q2-32k']);
+const planned = ['abyss-q0-24k', 'oliverb-q0-24k', 'abyss-q1-48k', 'oliverb-q1-48k', 'abyss-q2-32k', 'oliverb-q2-32k',
   'resonator-feedback-q0-24k', 'bloom-feedback-q0-24k', 'resonator-after-q1-48k', 'resonator-chord-q1-48k',
   'bloom-feedback-q1-48k', 'resonator-feedback-q2-32k', 'bloom-feedback-q2-32k', 'resonator-after-q3-48k',
   'resonator-chord-q3-48k', 'bloom-feedback-q3-48k', 'plaits-clouds-normal-48k', 'plaits-clouds-trim-48k',
-  'plaits-plate-trim-48k'].map((id) => 's1-' + id);
-assert.deepEqual(timing.rows.map((r) => [r.row, r.khz]), planned.map((id) => [id, rowRate(id)]), 'the 19 planned timing rows');
+  'plaits-plate-trim-48k'].map((id) => ['s1-' + id, oliverb.has(id) ? 32 : rowRate('s1-' + id)]);
+assert.deepEqual(timing.rows.map((r) => [r.row, r.khz]), planned, 'the 19 planned timing rows');
 assert.equal(timing.todo, undefined, `Fill costs/${tag}-module.json from the module timing report (tools/module-timing.js)`);
 const [provenance, ...others] = timing.provenance;
 assert(!others.length && Object.keys(provenance).sort().join() === 'image,report,run' && label(provenance.image) &&
