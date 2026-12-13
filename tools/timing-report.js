@@ -4,7 +4,7 @@
 // Writes a module run's "## Timing rows" report from each planned row's row.json, for tools/module-timing.js.
 // node tools/timing-report.js <tag> <run directory> <build.json> <REPORT.md>
 import { execFileSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -64,8 +64,15 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   }
   // The run is named by its set, day and directory; each planned row finished in its journal, on the lease it claimed.
   const label = run.replace(/\/+$/, '').split('/').slice(-3).join('.');
-  const done = new Set(readFileSync(join(run, 'journal.jsonl'), 'utf8').split('\n').filter(Boolean).map((line) => JSON.parse(line))
-    .filter((e) => e.kind === 'step' && e.phase === 'done').map((e) => e.step));
+  const steps = readFileSync(join(run, 'journal.jsonl'), 'utf8').split('\n').filter(Boolean).map((line) => JSON.parse(line))
+    .filter((e) => e.kind === 'step');
+  // A row's files were written while the journal had its step running (file times in whole seconds).
+  const during = (step, path) => {
+    const at = (phase) => steps.filter((e) => e.step === step && e.phase === phase).map((e) => e.at);
+    const [start, done] = [at('start'), at('done')];
+    const written = statSync(path).mtimeMs / 1000;
+    return start.length === 1 && done.length === 1 && written >= Math.floor(start[0]) && written <= done[0] + 1;
+  };
   const leases = new Set();
   const lines = source.rows.map((planned) => {
     const admission = json(join(run, planned.row, 'admission', 'admission.json'));
@@ -76,9 +83,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       throw new Error(`${planned.row}: not measured on the timing build`);
     }
     const claimed = readFileSync(join(run, planned.row, 'lease', 'lease.log'), 'utf8').split('\n');
-    if (!done.has(planned.row) || !/^[0-9a-f]{32}$/.test(data.lease ?? '') || leases.has(data.lease) ||
-        !claimed.includes(`CLAIMED ${data.lease}`)) {
-      throw new Error(`${planned.row}: not a finished row of this run on its own lease`);
+    if (!/^[0-9a-f]{32}$/.test(data.lease ?? '') || leases.has(data.lease) || !claimed.includes(`CLAIMED ${data.lease}`) ||
+        !['row.json', 'admission/admission.json', 'lease/lease.log'].every((f) => during(planned.row, join(run, planned.row, f)))) {
+      throw new Error(`${planned.row}: not a row this run's journal finished, on the lease it claimed`);
     }
     leases.add(data.lease);
     return timingLine(planned, data, source.gates);

@@ -77,10 +77,12 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const source = JSON.parse(readFileSync(file));
   if (source.format !== 2 || source.release !== tag || source.todo === undefined) throw new Error('Not an unfilled module timing source.');
   const text = readFileSync(path, 'utf8');
-  // From RC2 the report names its image and run (tools/timing-report.js); they must be these.
+  // From RC2 the report names its release, image and run (tools/timing-report.js); they must be these.
   const named = [...text.matchAll(/^Image ([0-9a-f]{64}):/gm)].map((m) => m[1]);
   const runs = [...text.matchAll(/ from run ([\w.-]+),/g)].map((m) => m[1]);
-  if (named.join() !== image || runs.join() !== run) throw new Error(`The report does not name image ${image} and run ${run}.`);
+  if (!text.startsWith(`# ${tag}: module timing rows\n`) || named.join() !== image || runs.join() !== run) {
+    throw new Error(`The report is not ${tag}'s, or does not name image ${image} and run ${run}.`);
+  }
   const rows = timingRows(text, source.rows, source.gates);
   delete source.todo;
   Object.assign(source, { provenance: [{ image, run, report }], rows });
