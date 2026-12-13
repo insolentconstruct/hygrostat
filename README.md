@@ -106,7 +106,7 @@ tag, encodes both WAVs in Node and checks the module timing rows.
 `test/rc1_release_browser.mjs` checks both downloads from the listed release in
 Chromium, Firefox and WebKit.
 
-Drizzlet RC2 (`drizzlet-YYYY.MM.DD`) was built from firmware
+Drizzlet RC2 (`drizzlet-2026.12.12`) was built from firmware
 `a9295b242b856e09f565cd37054ef5f94058e7e4`; its catalogue and region stay in
 `static/images/rc2-catalogue/`.
 `test/fixtures/rc2-custom.json` is RC1's custom profile, but it starts in

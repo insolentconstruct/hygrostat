@@ -28,7 +28,7 @@ const root = new URL('../', import.meta.url);
 const read = (path) => readFileSync(new URL(path, root));
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 // Placeholders until the owner names and tags RC2: the tag, its name and its publication date.
-const tag = 'drizzlet-YYYY.MM.DD';
+const tag = 'drizzlet-2026.12.12';
 const built = 'a9295b242b856e09f565cd37054ef5f94058e7e4';
 const manifest = JSON.parse(read('static/manifest.json'));
 const listed = manifest.releases.find((r) => r.tag === tag);
@@ -44,8 +44,8 @@ for (const key of ['catalogue', 'content']) assert.deepEqual(staged[key], index[
 
 // Listed: the newest release, tagged and dated, with no development fields left.
 assert.equal(manifest.releases.at(-1), listed, 'RC2 is the newest release');
-assert(listed.development === undefined && listed.source_commit === undefined && listed.name === 'Drizzlet RC2 “NAME”' &&
-  listed.slug === 'rc2' && listed.date === 'YYYY-MM-DD' && staged.app === `images/${tag}/app.bin`,
+assert(listed.development === undefined && listed.source_commit === undefined && listed.name === 'Drizzlet RC2 “Haar”' &&
+  listed.slug === 'rc2' && listed.date === '2026-12-12' && staged.app === `images/${tag}/app.bin`,
   'RC2 is listed as a tagged release');
 
 // The tag's firmware is the built commit's: the same pins and the same guides.

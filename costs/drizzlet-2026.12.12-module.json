@@ -1,8 +1,8 @@
 {
   "format": 2,
   "measured_on": "Beads module",
-  "release": "drizzlet-YYYY.MM.DD",
-  "todo": "Provisional rows: RC1's 19, with Oliverb at 32 kHz. Set them from RC2's timing plan, then fill from its report: node tools/module-timing.js drizzlet-YYYY.MM.DD REPORT.md SHARE_REPORT_PATH IMAGE RUN",
+  "release": "drizzlet-2026.12.12",
+  "todo": "Provisional rows: RC1's 19, with Oliverb at 32 kHz. Set them from RC2's timing plan, then fill from its report: node tools/module-timing.js drizzlet-2026.12.12 REPORT.md SHARE_REPORT_PATH IMAGE RUN",
   "note": "Worst audio callback and full audio IRQ cycles of each planned module timing row, each at or under its codec rate's gate. The editor's per-bank CPU screening (content.model_cpu) is a Seed3 estimate; these rows are the release's module measurement.",
   "gates": [
     {

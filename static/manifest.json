@@ -7854,9 +7854,9 @@
       "date": "2026-12-05"
     },
     {
-      "tag": "drizzlet-YYYY.MM.DD",
-      "name": "Drizzlet RC2 “NAME”",
-      "app": "images/drizzlet-YYYY.MM.DD/app.bin?v=1586a7dd793286478b79aa7c6a020de132a0ae5d80b04824ae7d08c0a47051be",
+      "tag": "drizzlet-2026.12.12",
+      "name": "Drizzlet RC2 “Haar”",
+      "app": "images/drizzlet-2026.12.12/app.bin?v=1586a7dd793286478b79aa7c6a020de132a0ae5d80b04824ae7d08c0a47051be",
       "catalogue": {
         "url": "images/rc2-catalogue/profile-features.json",
         "sha256": "3be58906720931c32140a4130e44cc9efa2a051cb9e88eeff73cc9fc06458d92"
@@ -11526,8 +11526,8 @@
         ]
       },
       "slug": "rc2",
-      "date": "YYYY-MM-DD"
+      "date": "2026-12-12"
     }
   ],
-  "asset_version": "c351304a2e2596ad"
+  "asset_version": "0a88090b8e5a06c7"
 }

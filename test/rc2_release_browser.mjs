@@ -13,7 +13,7 @@ const read = (path) => readFileSync(new URL(path, import.meta.url));
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const manifest = JSON.parse(read('../static/manifest.json'));
 // Placeholders until the owner names and tags RC2.
-const staged = manifest.releases.find((r) => r.tag === 'drizzlet-YYYY.MM.DD');
+const staged = manifest.releases.find((r) => r.tag === 'drizzlet-2026.12.12');
 const custom = JSON.parse(read('fixtures/rc2-custom.json'));
 assert.equal(manifest.releases.at(-1), staged, 'RC2 is the newest release');
 const fragment = new URLSearchParams({ release: staged.tag, profile: custom.profile, setup: JSON.stringify(custom.setup) });
@@ -56,9 +56,9 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
       assert.equal(await page.textContent('#wav-hash'), expected.wav);
       assert.equal(await page.textContent('#expected-hash'), staged.wav_sha256);
       assert.equal(await page.getAttribute('#download', 'download'), expected.file);
-      assert.equal(await page.textContent('#test-status'), 'Drizzlet RC2 “NAME”, released YYYY-MM-DD. Testing: see the release notes.');
+      assert.equal(await page.textContent('#test-status'), 'Drizzlet RC2 “Haar”, released 2026-12-12. Testing: see the release notes.');
       assert.equal(await page.getAttribute('#test-status a', 'href'),
-        'https://github.com/insolentconstruct/eurorack/releases/tag/drizzlet-YYYY.MM.DD');
+        'https://github.com/insolentconstruct/eurorack/releases/tag/drizzlet-2026.12.12');
       await until(async () => await page.textContent('#combo-status') !== 'After building', 'the combo status');
       assert.equal(await page.textContent('#combo-status'), 'Use the WAV for this region image.');
       assert(await page.isHidden('#combo-files'), 'no combo downloads for a region image');

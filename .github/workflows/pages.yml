@@ -42,7 +42,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           repository: insolentconstruct/eurorack
-          ref: 9946e06cdb814814731df5a6c8599049de594b60 # drizzlet, 2026-12-05
+          ref: bc365f9ef91f6bc3b6a4e7d4ddddfdff3ee70e65 # drizzlet, 2026-12-12
           path: firmware
           fetch-depth: 0
           persist-credentials: false
