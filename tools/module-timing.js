@@ -59,11 +59,11 @@ export function timingRows(report, planned, gates) {
     }
     return entry;
   });
-  if (rows.length !== planned.length || !planned.every(({ row: id, khz }) => {
-    const found = rows.filter((r) => r.row === id);
-    // An ID still names a gate rate even where the plan states another, as RC2's Oliverb rows do.
-    return found.length === 1 && gates.some((g) => g.khz === rowRate(id)) && found[0].khz === (khz ?? rowRate(id));
-  })) {
+  // Each planned row once; an ID still names a gate rate even where the plan states another, as RC2's Oliverb rows do.
+  const reported = ({ row: id, khz }) => rows.filter((r) => r.row === id).length === 1 &&
+    gates.some((g) => g.khz === rowRate(id)) && rows.find((r) => r.row === id).khz === (khz ?? rowRate(id));
+  if (rows.length !== planned.length || new Set(planned.map((p) => p.row)).size !== planned.length ||
+      !planned.every(reported)) {
     throw new Error(`The report's rows are not the ${planned.length} planned rows at their planned rates.`);
   }
   return planned.map(({ row: id }) => rows.find((r) => r.row === id));

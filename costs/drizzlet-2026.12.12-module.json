@@ -20,7 +20,7 @@
   "provenance": [
     {
       "image": "e2de16810913897e1ff51ea2b36fa33114166d42770f16439fb8b70349b25f1b",
-      "run": "b4-79cb342363c1208dbbaaaa02ce8bdea0cdf078edf4055549797a1a851c48cdde-055bd973e980ea87",
+      "run": "runs-rest11.day1-previsit.b4-79cb342363c1208dbbaaaa02ce8bdea0cdf078edf4055549797a1a851c48cdde-055bd973e980ea87",
       "report": "session-2026-11-11/claude-night/rc2-bench/runs-rest11/TIMING-REPORT.md"
     }
   ],

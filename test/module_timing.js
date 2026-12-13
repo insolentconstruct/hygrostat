@@ -10,7 +10,7 @@ const gates = [{ khz: 48, cycles: 104215 }, { khz: 32, cycles: 99655 }, { khz: 2
 const measured = () => ({
   row: 'oliverb-q0-24k', codec_hz: 32000, verdict: 'PASS',
   windows: [{ verdict: 'PASS', ceiling_cycles: 99655, callback_gate_peak: 22549, irq_gate_peak: 23654,
-    advisory: { dropped: 0, miss_frames: 0 }, name: 'natural' }],
+    advisory: { dropped: 0, miss_frames: 0 }, bank: null, name: 'natural' }],
   sai_baselines: [{ previous_hz: 24000, codec_hz: 32000,
     baseline_clear: { sai_before: { tx: 65536, rx: 0 }, sai_after: { tx: 65536, rx: 0 } } }]
 });
@@ -58,6 +58,8 @@ assert.match(timingLine(plaits, { ...sweep, windows: slots([0, 1, 2]) }, gates),
 assert.throws(() => timingLine(plaits, { ...sweep, windows: slots([0]) }, gates), /plaits/, 'one bank of three');
 assert.throws(() => timingLine(plaits, { ...sweep, windows: slots([0, 1, 1]) }, gates), /plaits/, 'a bank twice');
 assert.throws(() => timingLine(plaits, { ...sweep, windows: measured().windows }, gates), /plaits/, 'one natural window');
+const spoof = { ...measured().windows[0], bank: 0, name: ['slot-0', ...slots([0, 1, 2]).slice(1).map((w) => `${w.bank}/${w.name}`)].join() };
+assert.throws(() => timingLine(plaits, { ...sweep, windows: [spoof] }, gates), /plaits/, 'one window named as the sweep');
 assert.throws(() => timingLine(plan, { ...measured(), windows: slots([0, 1, 2]) }, gates), /oliverb/, 'a sweep for Oliverb');
 
 // The reader takes the Rate cell as the row's rate and holds it to the plan's.
@@ -77,6 +79,8 @@ assert.throws(() => timingRows(report([line.replace('24→32', '24→48')]), [pl
 assert.throws(() => timingRows(report([line.replace('24→32', '32→32')]), [plan], gates), /did not pass/);
 assert.throws(() => timingRows(report([line.replace('24→32', '0→32')]), [plan], gates), /did not pass/);
 assert.throws(() => timingRows(report([line.replace('0x10000 |', '0x20000000000001 |')]), [plan], gates), /did not pass/);
+const other = line.replace('s1-oliverb-q0-24k', 's1-oliverb-q1-48k');
+assert.throws(() => timingRows(report([line, other]), [plan, plan], gates), /at their planned rates/, 'a row planned twice');
 const odd = line.replace('s1-oliverb-q0-24k', 's1-oliverb-q0-20k');
 assert.throws(() => timingRows(report([odd]), [{ row: 's1-oliverb-q0-20k', khz: 32 }], gates), /at their planned rates/);
 console.log(`PASS module timing report: ${Object.keys(faults).length} injected faults refused`);
