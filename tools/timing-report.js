@@ -4,7 +4,7 @@
 // Writes a module run's "## Timing rows" report from each planned row's row.json, for tools/module-timing.js.
 // node tools/timing-report.js <tag> <run directory> <build.json> <REPORT.md>
 import { execFileSync } from 'node:child_process';
-import { readFileSync, statSync, writeFileSync } from 'node:fs';
+import { readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { rowRate } from './module-timing.js';
@@ -21,7 +21,7 @@ const status = (v) => Number.isInteger(v) && v >= 0 && v < 2 ** 32;
 export function timingLine({ row: id, khz: stated }, data, gates) {
   const planned = stated ?? rowRate(id);
   const windows = Array.isArray(data.windows) ? data.windows : [];
-  const khz = data.codec_hz / 1000;
+  const khz = Number.isInteger(data.codec_hz) ? data.codec_hz / 1000 : NaN;
   const ceiling = gates.find((g) => g.khz === khz)?.cycles;
   const layout = data.row.startsWith('plaits-') ? sweep : [[null, 'natural']];
   if (id.replace(/^s\d+-/, '') !== data.row || !gates.some((g) => g.khz === rowRate(id)) || khz !== planned ||
@@ -66,7 +66,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     throw new Error(`${buildPath}: not a timing build of ${tag}`);
   }
   // The run is named by its set, day and directory; each planned row finished in its journal, on the lease it claimed.
-  const label = resolve(run).split('/').slice(-3).join('.');
+  const label = realpathSync(run).split('/').slice(-3).join('.');
   const steps = readFileSync(join(run, 'journal.jsonl'), 'utf8').split('\n').filter(Boolean).map((line) => JSON.parse(line))
     .filter((e) => e.kind === 'step');
   // A row's files were written while the journal had its step running (file times in whole seconds).
