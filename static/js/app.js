@@ -9,26 +9,26 @@
 // in the browser, check the .wav, offer it for download.
 
 import { defaults, decodeSettings, encodeProfile, equal, sha256, fingerprint, filenames, share, unshare, templates, validate, modes, GAIN,
-  pageLeds, gestureFirmware, exactPageRule, offeredValues, MANUAL_DELAY } from './profile.js?v=27c9b699cf80d39e';
-import { effectiveScales, validateScales } from './scales.js?v=27c9b699cf80d39e';
-import { scaleEditor } from './scale_editor.js?v=27c9b699cf80d39e';
-import { mountCounts, recordDownload, recordBuild, recordVisit, afterInteraction } from './downloads.js?v=27c9b699cf80d39e';
-import { featureHelp, actionHelp } from './help.js?v=27c9b699cf80d39e';
+  pageLeds, gestureFirmware, exactPageRule, offeredValues, MANUAL_DELAY } from './profile.js?v=8916b053f6b574e7';
+import { effectiveScales, validateScales } from './scales.js?v=8916b053f6b574e7';
+import { scaleEditor } from './scale_editor.js?v=8916b053f6b574e7';
+import { mountCounts, recordDownload, recordBuild, recordVisit, afterInteraction } from './downloads.js?v=8916b053f6b574e7';
+import { featureHelp, actionHelp } from './help.js?v=8916b053f6b574e7';
 import { KNOBS, KINDS, libraryGroups, EXTRA_GROUPS, extraGroup, extraControl, extraPlace, ACTION_DOES, placeName, pageOf, entryOf, occupant, places, valueLabel, stateLabel,
   summary, stateHint, edit, restore, place, adjust, unplace, afterUnplace, canSwap, freeSlot, changes, fitsSlot, placeable, bankWarning, slotCount,
-  usedPages, compaction, compact } from './layout.js?v=27c9b699cf80d39e';
-import { drawPanel, highlight } from './panel.js?v=27c9b699cf80d39e';
-import { comboImages } from './combo.js?v=27c9b699cf80d39e';
-import { DRAFT, BEFORE_LINK, REFUSED, readDraft, setAside, put, forgetDraft, keepAside, keeper, describe } from './draft.js?v=27c9b699cf80d39e';
+  usedPages, compaction, compact } from './layout.js?v=8916b053f6b574e7';
+import { drawPanel, highlight } from './panel.js?v=8916b053f6b574e7';
+import { comboImages } from './combo.js?v=8916b053f6b574e7';
+import { DRAFT, BEFORE_LINK, REFUSED, readDraft, setAside, put, forgetDraft, keepAside, keeper, describe } from './draft.js?v=8916b053f6b574e7';
 
-import { regionSupport, SECTION_NAMES, SECTION_KINDS, MAX_SHARE } from './profile.js?v=27c9b699cf80d39e';
-import { regionImage } from './region.js?v=27c9b699cf80d39e';
-import { readContent, encodeContent, decodeContent, CONTENT } from './content.js?v=27c9b699cf80d39e';
-import { grids } from './terrain.js?v=27c9b699cf80d39e';
-import { factoryTable } from './wavetables.js?v=27c9b699cf80d39e';
-import { modelInfo, modelIcon, modelTag } from './model_info.js?v=27c9b699cf80d39e';
-import { starterBanksHash } from './starter_banks.js?v=27c9b699cf80d39e';
-import { stockBanks, offeredModels, addStarterBank, defaultSelection, validateSelection, removeModel, lockSynth, synthLock, flashMeter, refit, selectedRegion, fetchAsset } from './palette.js?v=27c9b699cf80d39e';
+import { regionSupport, SECTION_NAMES, SECTION_KINDS, MAX_SHARE } from './profile.js?v=8916b053f6b574e7';
+import { regionImage } from './region.js?v=8916b053f6b574e7';
+import { readContent, encodeContent, decodeContent, CONTENT } from './content.js?v=8916b053f6b574e7';
+import { grids } from './terrain.js?v=8916b053f6b574e7';
+import { factoryTable } from './wavetables.js?v=8916b053f6b574e7';
+import { modelInfo, modelIcon, modelTag } from './model_info.js?v=8916b053f6b574e7';
+import { starterBanksHash } from './starter_banks.js?v=8916b053f6b574e7';
+import { stockBanks, offeredModels, addStarterBank, defaultSelection, validateSelection, removeModel, lockSynth, synthLock, flashMeter, refit, selectedRegion, fetchAsset } from './palette.js?v=8916b053f6b574e7';
 
 const $ = (id) => document.getElementById(id);
 const cap = (text) => text.replace(/^./, (c) => c.toUpperCase());
@@ -51,7 +51,7 @@ function status(text, kind = '') {
 
 function encodeInWorker(app) {
   return new Promise((resolve, reject) => {
-    const worker = new Worker('js/worker.js?v=27c9b699cf80d39e', { type: 'module' });
+    const worker = new Worker('js/worker.js?v=8916b053f6b574e7', { type: 'module' });
     worker.onmessage = ({ data }) => {
       if (data.ready) return;
       if (data.progress !== undefined) {
@@ -98,7 +98,7 @@ const payloads = () => {
 
 let revision = 0;
 // The guide drawings are the largest module and only feed the guide downloads: fetched once the page is usable.
-const guideModule = () => import('./guide.js?v=27c9b699cf80d39e')
+const guideModule = () => import('./guide.js?v=8916b053f6b574e7')
   .catch((cause) => { throw new Error('Could not load the guide drawings. Reload the page.', { cause }); });
 const guideURLs = [];
 const comboURLs = [];
@@ -764,6 +764,30 @@ function extraNode(f) {
 }
 
 // Replace only the children that changed; moving a kept one would cancel a click on it.
+// Your changes rows, kept across renders so a click that follows an edit still lands on its button.
+const changeNodes = new Map();
+function changeNode(f, value, was) {
+  let row = changeNodes.get(f.id);
+  if (!row) {
+    row = { value: document.createTextNode(''), was: el('span', { class: 'was' }) };
+    row.goto = el('button', { type: 'button', class: 'goto', id: `extra-${f.id}-goto`, onclick: () => revealExtra(row.f) });
+    row.reset = el('button', { type: 'button', class: 'reset', id: `extra-${f.id}-reset`, onclick: () => {
+      commit(() => restore(entries, profile(), row.f, defaults(profile())));
+      const next = $('your-changes-list').querySelector('.reset');
+      (next ?? ($(`extra-${f.id}`).offsetParent ? $(`extra-${f.id}`) : $('extras-filter'))).focus();
+    } }, 'Reset');
+    row.node = el('li', { class: 'changed' }, el('span', { class: 'dot', 'aria-hidden': 'true' }), row.goto, row.value, row.was, row.reset);
+    changeNodes.set(f.id, row);
+  }
+  row.f = f;
+  row.goto.textContent = extraTitle(f);
+  row.goto.setAttribute('aria-label', `Show ${extraTitle(f)}`);
+  row.value.data = ` ${value} `;
+  row.was.textContent = `(default ${was})`;
+  row.reset.setAttribute('aria-label', `Reset ${extraTitle(f)} to ${was}`);
+  return row.node;
+}
+
 function keepChildren(parent, nodes) {
   const keep = new Set(nodes);
   for (const child of [...parent.children]) if (!keep.has(child)) child.remove();
@@ -819,17 +843,7 @@ function renderExtras() {
   // Shown only once something differs, so the defaults add no text.
   $('your-changes-title').textContent = `Your changes (${mine.length})`;
   $('your-changes').hidden = !mine.length;
-  $('your-changes-list').replaceChildren(...mine.map((f) => {
-    const was = extraValue(f, entryOf(start, f));
-    return el('li', { class: 'changed' }, el('span', { class: 'dot', 'aria-hidden': 'true' }),
-      el('button', { type: 'button', class: 'goto', id: `extra-${f.id}-goto`, 'aria-label': `Show ${extraTitle(f)}`, onclick: () => revealExtra(f) }, extraTitle(f)),
-      ` ${extraValue(f, entryOf(entries, f))} `, el('span', { class: 'was', text: `(default ${was})` }),
-      el('button', { type: 'button', class: 'reset', id: `extra-${f.id}-reset`, 'aria-label': `Reset ${extraTitle(f)} to ${was}`, onclick: () => {
-        commit(() => restore(entries, profile(), f, defaults(profile())));
-        const next = $('your-changes-list').querySelector('.reset');
-        (next ?? ($(`extra-${f.id}`).offsetParent ? $(`extra-${f.id}`) : $('extras-filter'))).focus();
-      } }, 'Reset'));
-  }));
+  keepChildren($('your-changes-list'), mine.map((f) => changeNode(f, extraValue(f, entryOf(entries, f)), extraValue(f, entryOf(start, f)))));
   showExtras();
 }
 
@@ -1722,7 +1736,7 @@ async function checkCapabilities() {
   }
   // A constructor alone does not establish support for module workers.
   await new Promise((resolve, reject) => {
-    const worker = new Worker('js/worker.js?v=27c9b699cf80d39e', { type: 'module' });
+    const worker = new Worker('js/worker.js?v=8916b053f6b574e7', { type: 'module' });
     const done = (error) => {
       clearTimeout(timer); worker.terminate();
       error ? reject(error) : resolve();
@@ -1751,7 +1765,7 @@ async function init() {
   }
   $('compatibility').hidden = true;
   try {
-    const response = await fetch('manifest.json?v=27c9b699cf80d39e', { cache: 'no-cache' });
+    const response = await fetch('manifest.json?v=8916b053f6b574e7', { cache: 'no-cache' });
     manifest = await response.json();
   } catch {
     status('Could not load the release list.', 'error');
@@ -1763,7 +1777,7 @@ async function init() {
     status('Unsupported release list.', 'error'); return;
   }
   try {
-    const response = await fetch('starter-banks.json?v=27c9b699cf80d39e');
+    const response = await fetch('starter-banks.json?v=8916b053f6b574e7');
     if (!response.ok) throw new Error('Could not load starter banks.');
     const bytes = new Uint8Array(await response.arrayBuffer());
     if (await sha256(bytes) !== starterBanksHash) throw new Error('Starter banks differ from this editor version. Reload to update.');

@@ -294,6 +294,13 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
       await page.fill(`#extra-${number.id}`, '');
       await page.keyboard.press('Enter');
       await until(async () => await page.textContent('#fingerprint') === fp);
+      // With an edit pending, one click on the Extra's Reset in Your changes still lands.
+      await page.fill(`#extra-${number.id}`, '4');
+      await page.keyboard.press('Enter');
+      await until(async () => await page.isVisible(`#extra-${number.id}-reset`));
+      await page.fill(`#extra-${number.id}`, '6');
+      await page.click(`#extra-${number.id}-reset`);
+      await until(async () => await page.textContent('#fingerprint') === fp);
       // Tab after an edit reaches the next control (#86).
       await page.fill(`#extra-${number.id}`, '5');
       await page.keyboard.press('Tab');
