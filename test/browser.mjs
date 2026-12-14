@@ -294,7 +294,8 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     // Every feature: a description and a documentation link for the release.
     for (const f of release.profile.features) {
       await selectFeature(f);
-      const link = page.getByRole('link', { name: `${f.name} documentation`, exact: true });
+      // Open Extras topics link their titles too; this checks the inspector's own link.
+      const link = page.locator('.inspector').getByRole('link', { name: `${f.name} documentation`, exact: true });
       assert.equal(await link.count(), 1);
       const href = await link.getAttribute('href');
       assert(href.includes(`/blob/${release.development ? release.source_commit : release.tag}/beads/build/docs/FEATURES.md#`));
@@ -548,7 +549,7 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     await waitFingerprint(await fingerprint(encodeProfile(layout.place(roomForExtra, release.profile, 23, 'page', 10), release.profile)));
     // Placement differs from the factory setup too, so its group says so.
     const timeGroup = `#extras-changed-${layout.EXTRA_GROUPS.findIndex(([group]) => group === layout.extraGroup({ id: 23 }))}`;
-    assert.equal(await page.textContent(timeGroup), '1 changed from default');
+    assert.equal(await page.textContent(timeGroup), '1 changed: TIME modulation');
     assert(await page.isVisible(timeGroup));
     await usePreset('drizzlet', true);
     await waitFingerprint(releaseFP);
@@ -746,7 +747,8 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     assert(await phonePage.isVisible('#cell-5'));
     for (const id of ['cell-5', 'tab-1', 'build', 'browse']) {
       const box = await phonePage.locator('#' + id).boundingBox();
-      assert(box.height >= 44, `${id} is a 44 px target`);
+      // Layout rounds to fractions of a pixel: 43.99997 is 44.
+      assert(box.height >= 43.99, `${id} is a 44 px target (${box.height})`);
     }
     assert.equal(await phonePage.evaluate(() => document.documentElement.scrollWidth), 390, 'no sideways scroll');
     await phone.close();

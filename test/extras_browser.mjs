@@ -1,6 +1,7 @@
 // Copyright 2026 Insolent Construct. MIT licence: see ../static/js/encoder.js.
-// Extras: closed groups that flag changed values, and titles that link their documentation
-// without toggling a control. Desktop and phone widths, mouse and keyboard; nothing is built.
+// Extras: closed topics that flag changed values, titles that link their
+// documentation without toggling a control, descriptions on demand, the filter and Your changes.
+// Desktop and phone widths, mouse and keyboard; nothing is built.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -11,9 +12,9 @@ const site = process.env.SITE || '/site';
 const until = async (test) => { for (let i = 0; i < 100; ++i) { if (await test()) return; await new Promise((done) => setTimeout(done, 100)); } throw new Error('Timed out waiting for editor.'); };
 const manifest = JSON.parse(readFileSync(`${site}/manifest.json`));
 const release = manifest.releases.at(-1);
-const { defaults, templates } = await import(pathToFileURL(resolve(site, 'js/profile.js')).href);
+const { defaults, templates, encodeProfile, fingerprint } = await import(pathToFileURL(resolve(site, 'js/profile.js')).href);
 const { featureHelp } = await import(pathToFileURL(resolve(site, 'js/help.js')).href);
-const { EXTRA_GROUPS, extraGroup, extraControl, placeable, changes } = await import(pathToFileURL(resolve(site, 'js/layout.js')).href);
+const { EXTRA_GROUPS, extraGroup, extraControl, placeable, changes, restore } = await import(pathToFileURL(resolve(site, 'js/layout.js')).href);
 const extras = release.profile.features.filter((f) => (f.default_in_block === false && !f.amount) || !placeable(f));
 const groups = EXTRA_GROUPS.map(([group]) => group).filter((group) => extras.some((f) => extraGroup(f) === group));
 // Page IDs follow the group's place in EXTRA_GROUPS, whichever groups a release shows.
@@ -24,11 +25,11 @@ const swGroup = groupId(extraGroup(sw));
 const menu = extras.find((f) => extraControl(f) === 'select' && f.id !== 31 && extraGroup(f) !== extraGroup(sw));
 const detailed = extras.find((f) => featureHelp(f, release).details && extraGroup(f) !== extraGroup(sw));
 const numbers = extras.filter((f) => extraControl(f) === 'number');
-// The number's next Extra has a title link; a switch shares its group.
+// The number's next Extra, in the same topic, has a title link; a switch sits in another topic.
 const neighbour = extras[extras.indexOf(numbers[0]) + 1];
-const toggleable = extras.find((f) => extraControl(f) === 'switch' && extraGroup(f) === extraGroup(numbers[0]));
-assert(menu && detailed && numbers.length && featureHelp(neighbour, release).url && toggleable,
-  'the newest release has a menu, details, a number Extra followed by a linked one, and a switch beside it');
+const toggleable = extras.find((f) => extraControl(f) === 'switch' && extraGroup(f) !== extraGroup(numbers[0]));
+assert(menu && detailed && numbers.length && featureHelp(neighbour, release).url && extraGroup(neighbour) === extraGroup(numbers[0]) && toggleable,
+  'the newest release has a menu, details, a number Extra followed by a linked one, and a switch elsewhere');
 // Each group's count of Extras that differ from the Drizzlet defaults.
 const changed = (entries) => groups.map((group) => changes(entries, defaults(release.profile), release.profile)
   .filter((f) => extras.includes(f) && extraGroup(f) === group).length);
@@ -53,12 +54,16 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
       if (await page.inputValue('#release') !== release.tag) await page.selectOption('#release', release.tag);
       await until(async () => await page.locator(`#extra-${sw.id}`).count() === 1);
       const fp = await page.textContent('#fingerprint');
+      // Each flag counts and names the topic's changed Extras.
       const flags = () => Promise.all(groups.map(async (group) => {
         const flag = page.locator(`#extras-changed-${groupId(group)}:not([hidden])`);
-        return await flag.count() ? Number((await flag.textContent()).match(/^(\d+) changed from default$/)[1]) : 0;
+        if (!await flag.count()) return 0;
+        const [, count, names] = (await flag.textContent()).match(/^(\d+) changed: (.+)$/);
+        assert.equal(names.split(', ').length, Number(count), `${group}: one name per change`);
+        return Number(count);
       }));
 
-      // Every group starts closed, labelled by its name, with nothing flagged at the defaults.
+      // Every topic starts closed, labelled by its name, with nothing flagged at the defaults.
       assert.deepEqual(await page.locator('#extras [id^=extras-group-]').allTextContents(), groups);
       for (const group of groups) {
         const n = groupId(group);
@@ -72,6 +77,12 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
       }
       assert.deepEqual(await flags(), changed(defaults(release.profile)));
       assert.equal(await page.locator('#extras').getByRole('switch').count(), 0, 'closed groups hide their controls');
+      // Descriptions start hidden; they still describe each control.
+      assert.equal(await page.locator('#extras .extra-about:visible').count(), 0, 'one line per Extra');
+      assert.equal(await page.getAttribute(`#extra-${sw.id}-info`, 'aria-expanded'), 'false');
+      assert.equal(await page.getAttribute(`#extra-${sw.id}`, 'aria-describedby'), `extra-${sw.id}-about`);
+      assert.equal(await page.locator('#your-changes-list li').count(), 0);
+      assert(await page.isHidden('#your-changes'), 'no Your changes at the defaults');
       // A firmware switch relinks a kept Extra's title to that release's documentation.
       const other = manifest.releases.findLast((r) => r.tag !== release.tag && r.profile.features.some((f) => f.id === sw.id));
       const docs = async () => await page.getAttribute(`#extra-${sw.id}-link`, 'href');
@@ -93,6 +104,20 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
       await until(async () => await page.isHidden(`#extras-list-${swGroup}`));
       await page.keyboard.press('Space');
       await until(async () => await page.isVisible(`#extras-list-${swGroup}`));
+      // The i button shows what the Extra does, and hides it again.
+      const info = `#extra-${sw.id}-info`;
+      assert.equal(await page.getAttribute(info, 'aria-controls'), `extra-${sw.id}-desc`);
+      assert.equal(await page.getByRole('button', { name: `What ${sw.name} does`, exact: true }).count(), 1);
+      const infoBox = await page.locator(info).boundingBox();
+      assert(infoBox.width >= 43.99 && infoBox.height >= 43.99, 'i: 44px target');
+      await page.click(info);
+      await until(async () => await page.isVisible(`#extra-${sw.id}-about`));
+      assert.equal(await page.getAttribute(info, 'aria-expanded'), 'true');
+      assert.equal(await page.textContent(`#extra-${sw.id}-about`), featureHelp(sw, release).description);
+      await page.focus(info);
+      await page.keyboard.press('Enter');
+      await until(async () => await page.isHidden(`#extra-${sw.id}-about`));
+      assert.equal(await page.evaluate(() => document.activeElement.id), info.slice(1), 'focus stays on i');
 
       // A title with documentation is a link outside any label; the control keeps the plain title as its name.
       const title = page.getByRole('link', { name: `${sw.name} documentation`, exact: true });
@@ -120,7 +145,9 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
       await page.keyboard.press('Enter');
       await until(async () => opened.length === 2);
       await untouched('Enter');
-      // Tab moves from the link to its switch; Space toggles it, flags the group and keeps it open and focused.
+      // Tab moves from the link past i to its switch; Space toggles it, flags the group and keeps it open and focused.
+      await page.keyboard.press('Tab');
+      assert.equal(await page.evaluate(() => document.activeElement.id), `extra-${sw.id}-info`);
       await page.keyboard.press('Tab');
       assert.equal(await page.evaluate(() => document.activeElement.id), `extra-${sw.id}`);
       await page.keyboard.press('Space');
@@ -128,31 +155,75 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
       await until(async () => (await flags()).join() === on.join());
       assert.equal(await page.getAttribute(toggle, 'aria-expanded'), 'true', 'an edit keeps the group open');
       assert.equal(await page.evaluate(() => document.activeElement.id), `extra-${sw.id}`);
-      assert.equal(await page.getByRole('button', { name: `${extraGroup(sw)}, ${on[groups.indexOf(extraGroup(sw))]} changed from default`, exact: true }).count(), 1,
+      assert.equal(await page.getByRole('button', { name: await page.textContent(`#extras-changed-${swGroup}`).then((flag) => `${extraGroup(sw)}, ${flag}`), exact: true }).count(), 1,
         'the flag is part of the toggle name');
+      // Your changes lists it with its default, and the Changed filter keeps only it.
+      await until(async () => await page.locator('#your-changes-list li').count() === 1);
+      assert.match(await page.textContent(`#extras-changed-${swGroup}`), new RegExp(`^\\d+ changed: .*${sw.name}`), 'the flag names the change');
+      assert.match(await page.textContent('#your-changes-list li'), new RegExp(`^${sw.name} On \\(default Off\\)Reset$`));
+      assert.equal(await page.textContent('#your-changes-title'), 'Your changes (1)');
+      assert(await page.isVisible('#your-changes'));
+      assert.equal(await page.textContent('#extras-changed-only'), 'Changed (1)');
+      await page.click('#extras-changed-only');
+      assert.equal(await page.getAttribute('#extras-changed-only', 'aria-pressed'), 'true');
+      assert.deepEqual(await page.locator('#extras .extra:visible').evaluateAll((rows) => rows.map((row) => row.querySelector('[role=switch], select, input').id)), [`extra-${sw.id}`]);
+      assert.equal(await page.locator('#extras .extra.changed').count(), 1, 'one row carries the LED');
+      await page.click('#extras-changed-only');
+      await until(async () => await page.locator('#extras .extra:visible').count() > 1);
       // Closed, the group still flags the change.
       await page.click(toggle);
       await until(async () => await page.isHidden(`#extras-list-${swGroup}`));
       assert.equal(await page.isVisible(`#extras-changed-${swGroup}`), true);
-      await page.click(toggle);
-      await page.focus(`#extra-${sw.id}`);
-      await page.keyboard.press('Space');
+      // A name in Your changes opens its closed topic, past a filter that hides it, and focuses its control.
+      await page.click(`#extra-${sw.id}-goto`);
+      await until(async () => await page.evaluate(() => document.activeElement.id) === `extra-${sw.id}`);
+      assert.equal(await page.getAttribute(toggle, 'aria-expanded'), 'true', 'the topic opens');
+      await page.fill('#extras-filter', 'no such extra zzz');
+      await page.click(`#extra-${sw.id}-goto`);
+      await until(async () => await page.evaluate(() => document.activeElement.id) === `extra-${sw.id}`);
+      assert.equal(await page.inputValue('#extras-filter'), '', 'the filter is cleared');
+      assert(await page.isVisible(`#extra-${sw.id}`));
+      // Reset in Your changes gives back the default bytes; the last one moves focus to the Extra's own control.
+      await page.getByRole('button', { name: `Reset ${sw.name} to Off`, exact: true }).click();
       await until(async () => await page.textContent('#fingerprint') === fp);
+      assert.equal(await page.isChecked(`#extra-${sw.id}`), false);
+      assert.equal(await page.evaluate(() => document.activeElement.id), `extra-${sw.id}`);
       assert.deepEqual(await flags(), changed(defaults(release.profile)));
+      assert(await page.isHidden('#your-changes'));
+      // The filter matches names, descriptions and values; topics with no match hide, and a miss says so.
+      await page.fill('#extras-filter', sw.name.toUpperCase());
+      await until(async () => await page.locator('#extras .extra:visible').count() >= 1);
+      assert(await page.locator('#extras .extra:visible').evaluateAll((rows) => rows.every((row) => !row.closest('[hidden]'))));
+      assert(await page.isVisible(`#extra-${sw.id}`), 'the match shows, its topic open');
+      assert.equal(await page.locator('#extras .extra-group:visible').count(), await page.locator('#extras .extra-group:has(.extra:not([hidden]))').count());
+      await page.fill('#extras-filter', 'no such extra zzz');
+      await until(async () => await page.textContent('#extras-empty') === 'No Extra matches.');
+      assert.equal(await page.locator('#extras .extra-group:visible').count(), 0);
+      await page.fill('#extras-filter', '');
+      await until(async () => await page.textContent('#extras-empty') === '');
+      assert.equal(await page.isVisible(`#extras-list-${swGroup}`), true, 'clearing the filter restores the topics as they were');
+      // Descriptions shows every description; i still closes one.
+      await page.click('#extras-descriptions');
+      await until(async () => await page.isVisible(`#extra-${sw.id}-about`));
+      assert.equal(await page.getAttribute('#extras-descriptions', 'aria-pressed'), 'true');
+      await page.click('#extras-descriptions');
+      await until(async () => await page.isHidden(`#extra-${sw.id}-about`));
 
       // A menu Extra flags its own group too; toggling another group leaves an open More alone.
       const menuGroup = `#extras-toggle-${groupId(extraGroup(menu))}`;
-      await page.click(menuGroup);
+      if (await page.getAttribute(menuGroup, 'aria-expanded') === 'false') await page.click(menuGroup);
       await page.selectOption(`#extra-${menu.id}`, '1');
       await until(async () => await page.isVisible(`#extras-changed-${groupId(extraGroup(menu))}`));
       await page.selectOption(`#extra-${menu.id}`, '0');
       await until(async () => await page.textContent('#fingerprint') === fp);
       const detailedGroup = `#extras-toggle-${groupId(extraGroup(detailed))}`;
       if (await page.getAttribute(detailedGroup, 'aria-expanded') === 'false') await page.click(detailedGroup);
+      await page.click(`#extra-${detailed.id}-info`);
       await page.click(`#extra-${detailed.id}-more summary`);
       await page.click(toggle);
       await page.click(toggle);
       assert.equal(await page.getAttribute(`#extra-${detailed.id}-more`, 'open'), '', 'another group\'s More stays open');
+      await page.click(`#extra-${detailed.id}-info`);
       assert.deepEqual(await flags(), changed(defaults(release.profile)));
 
       // A number keeps its name, and Enter applies a value with focus kept on the field.
@@ -192,11 +263,13 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
       await page.fill(`#extra-${number.id}`, '');
       await page.keyboard.press('Enter');
       await until(async () => await page.textContent('#fingerprint') === fp);
+      const toggleableGroup = `#extras-toggle-${groupId(extraGroup(toggleable))}`;
+      if (await page.getAttribute(toggleableGroup, 'aria-expanded') === 'false') await page.click(toggleableGroup);
       await page.fill(`#extra-${number.id}`, '6');
       await page.click(`#extra-${toggleable.id}`);
       await until(async () => await page.isChecked(`#extra-${toggleable.id}`));
       assert.equal(await page.inputValue(`#extra-${number.id}`), '6', 'the pending value is saved too');
-      const both = changed(defaults(release.profile)).map((count, i) => count + 2 * (groups[i] === extraGroup(number)));
+      const both = changed(defaults(release.profile)).map((count, i) => count + (groups[i] === extraGroup(number)) + (groups[i] === extraGroup(toggleable)));
       await until(async () => (await flags()).join() === both.join());
       await page.click(`#extra-${toggleable.id}`);
       await page.fill(`#extra-${number.id}`, '');
@@ -213,7 +286,7 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
       await page.fill(`#extra-${number.id}`, '3');
       await page.keyboard.press('Shift+Tab');
       await until(async () => ![fp, four].includes(await page.textContent('#fingerprint')));
-      assert.equal(await page.evaluate(() => document.activeElement.id), `extra-${number.id}-link`, 'Shift+Tab reaches the title');
+      assert.equal(await page.evaluate(() => document.activeElement.id), `extra-${number.id}-info`, 'Shift+Tab reaches the i beside the title');
       await page.fill(`#extra-${number.id}`, '');
       await page.keyboard.press('Enter');
       await until(async () => await page.textContent('#fingerprint') === fp);
@@ -226,17 +299,31 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
       await page.keyboard.press('Enter');
       await until(async () => await page.textContent('#fingerprint') === fp);
 
-      // A starting point that changes Extras flags their groups.
+      // A starting point that changes Extras flags their groups and lists each one in Your changes.
       const stock = templates(release.profile)['Stock plus fixes'];
       assert(changed(stock).some((count) => count > 0), 'the template changes some Extras');
       await page.getByRole('button', { name: 'Stock plus fixes', exact: true }).click();
       await until(async () => (await flags()).join() === changed(stock).join());
+      const listedIds = changes(stock, defaults(release.profile), release.profile).filter((f) => extras.includes(f)).map((f) => `extra-${f.id}-reset`);
+      assert.deepEqual(await page.locator('#your-changes-list .reset').evaluateAll((buttons) => buttons.map((b) => b.id)), listedIds);
+      // Resetting each one, focus moving down the list, ends at the Drizzlet defaults' bytes.
+      for (let left = listedIds.length; left; --left) {
+        await page.locator('#your-changes-list .reset').first().click();
+        await until(async () => await page.locator('#your-changes-list li').count() === left - 1);
+        if (left > 1) assert.equal(await page.evaluate(() => document.activeElement.id), listedIds[listedIds.length - left + 1]);
+      }
+      assert.deepEqual(await flags(), changed(defaults(release.profile)));
+      // The page's bytes equal the profile code's own reset of each listed Extra.
+      const reset = changes(stock, defaults(release.profile), release.profile).filter((f) => extras.includes(f))
+        .reduce((entries, f) => restore(entries, release.profile, f, defaults(release.profile)), stock);
+      await until(async () => await page.textContent('#fingerprint') === await fingerprint(encodeProfile(reset, release.profile)));
 
       // More appears only with real details, and every title with documentation links it.
       for (const group of groups) {
         const n = groupId(group);
         if (await page.getAttribute(`#extras-toggle-${n}`, 'aria-expanded') === 'false') await page.click(`#extras-toggle-${n}`);
       }
+      await page.click('#extras-descriptions');
       for (const f of extras) {
         const help = featureHelp(f, release);
         assert.equal(await page.locator(`#extra-${f.id}-more`).count(), help.details ? 1 : 0, `${f.name}: More only with details`);
@@ -252,6 +339,6 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
       assert.deepEqual(errors, []);
       await context.close();
     }
-    console.log(`PASS ${name}: Extras groups start closed and flag changes; titles link documentation without toggling switches, by mouse and keyboard, at desktop and phone widths.`);
+    console.log(`PASS ${name}: Extras topics start closed and flag changes; titles link documentation without toggling switches; i, Descriptions, the filter, Changed and Your changes with Reset work, by mouse and keyboard, at desktop and phone widths.`);
   } finally { await browser.close(); }
 }
