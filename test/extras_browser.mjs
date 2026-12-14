@@ -238,7 +238,9 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
       for (const f of extras) {
         const help = featureHelp(f, release);
         assert.equal(await page.locator(`#extra-${f.id}-more`).count(), help.details ? 1 : 0, `${f.name}: More only with details`);
+        if (help.details) assert.equal(await page.textContent(`#extra-${f.id}-details`), help.details);
         assert.equal(await page.locator(`a.extra-title:has(#extra-${f.id}-name)`).count(), help.url ? 1 : 0);
+        if (help.url) assert.equal(await page.getAttribute(`#extra-${f.id}-link`, 'href'), help.url, `${f.name}: its own documentation`);
         const box = await page.locator(`.extra-title:has(#extra-${f.id}-name)`).boundingBox();
         if (help.url) assert(box.height >= 43.99, `${f.name} title: 44px target`);
         assert(box.x >= 0 && box.x + box.width <= width, `${f.name} title fits the width`);
