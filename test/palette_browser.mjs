@@ -27,15 +27,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { chromium, firefox, webkit } from 'playwright';
+import { showExtra } from './extras_helper.mjs';
 import { crc32, defaults, encodeProfile, share } from '../static/js/profile.js';
 import { writeRegion } from '../static/js/region.js';
 import { factoryTable } from '../static/js/wavetables.js';
 const base = process.env.BASE || 'http://127.0.0.1:8080/';
-// Extras groups start closed: open the one holding a control before using it.
-const showExtra = async (page, id) => {
-  const toggle = page.locator(`.extra-group:has(#extra-${id}) h3 button`);
-  if (await toggle.getAttribute('aria-expanded') === 'false') await toggle.click();
-};
 const manifest = JSON.parse(readFileSync(new URL('../static/manifest.json', import.meta.url)));
 const release = structuredClone(manifest.releases.at(-1));
 release.tag = 'synthetic-palette';

@@ -24,7 +24,11 @@ const swGroup = groupId(extraGroup(sw));
 const menu = extras.find((f) => extraControl(f) === 'select' && f.id !== 31 && extraGroup(f) !== extraGroup(sw));
 const detailed = extras.find((f) => featureHelp(f, release).details && extraGroup(f) !== extraGroup(sw));
 const numbers = extras.filter((f) => extraControl(f) === 'number');
-assert(menu && detailed && numbers.length, 'the newest release has a menu, details and a number Extra');
+// The number's next Extra has a title link; a switch shares its group.
+const neighbour = extras[extras.indexOf(numbers[0]) + 1];
+const toggleable = extras.find((f) => extraControl(f) === 'switch' && extraGroup(f) === extraGroup(numbers[0]));
+assert(menu && detailed && numbers.length && featureHelp(neighbour, release).url && toggleable,
+  'the newest release has a menu, details, a number Extra followed by a linked one, and a switch beside it');
 // Each group's count of Extras that differ from the Drizzlet defaults.
 const changed = (entries) => groups.map((group) => changes(entries, defaults(release.profile), release.profile)
   .filter((f) => extras.includes(f) && extraGroup(f) === group).length);
@@ -163,6 +167,33 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
       assert.equal(await page.inputValue(`#extra-${number.id}`), '9', 'the value is kept');
       await until(async () => await page.textContent('#fingerprint') !== fp);
       await page.click(numberGroup);
+      await page.fill(`#extra-${number.id}`, '');
+      await page.keyboard.press('Enter');
+      await until(async () => await page.textContent('#fingerprint') === fp);
+      // With an edit pending, a click on another Extra's title link or switch still lands, and the edit is saved.
+      const link = page.locator(`#extra-${neighbour.id}-link`);
+      await link.evaluate((a) => { const url = new URL(a.href); url.searchParams.set('try', 'pending'); a.href = url; });
+      const before = opened.length;
+      await page.fill(`#extra-${number.id}`, '8');
+      await link.click();
+      await until(async () => opened.length === before + 1);
+      await until(async () => await page.inputValue(`#extra-${number.id}`) === '8' && await page.textContent('#fingerprint') !== fp);
+      await page.fill(`#extra-${number.id}`, '');
+      await page.keyboard.press('Enter');
+      await until(async () => await page.textContent('#fingerprint') === fp);
+      await page.fill(`#extra-${number.id}`, '6');
+      await page.click(`#extra-${toggleable.id}`);
+      await until(async () => await page.isChecked(`#extra-${toggleable.id}`));
+      assert.equal(await page.inputValue(`#extra-${number.id}`), '6', 'the pending value is saved too');
+      await page.click(`#extra-${toggleable.id}`);
+      await page.fill(`#extra-${number.id}`, '');
+      await page.keyboard.press('Enter');
+      await until(async () => await page.textContent('#fingerprint') === fp);
+      // Tab after an edit reaches the next control (#86).
+      await page.fill(`#extra-${number.id}`, '5');
+      await page.keyboard.press('Tab');
+      await until(async () => await page.textContent('#fingerprint') !== fp);
+      assert.equal(await page.evaluate(() => document.activeElement.id), `extra-${neighbour.id}-link`, 'Tab keeps going');
       await page.fill(`#extra-${number.id}`, '');
       await page.keyboard.press('Enter');
       await until(async () => await page.textContent('#fingerprint') === fp);

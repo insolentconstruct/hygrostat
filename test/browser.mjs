@@ -6,12 +6,8 @@ import { mkdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium, firefox, webkit } from 'playwright';
+import { showExtra } from './extras_helper.mjs';
 const base = process.env.BASE || 'http://127.0.0.1:8080/';
-// Extras groups start closed: open the one holding a control before using it.
-const showExtra = async (page, id) => {
-  const toggle = page.locator(`.extra-group:has(#extra-${id}) h3 button`);
-  if (await toggle.getAttribute('aria-expanded') === 'false') await toggle.click();
-};
 const site = process.env.SITE || '/site';
 // The page opens the newest release; these checks select Beta 3 by tag (RC1 has test/rc1_release_browser.mjs).
 const newest = JSON.parse(readFileSync(`${site}/manifest.json`)).releases.at(-1);

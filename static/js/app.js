@@ -9,26 +9,26 @@
 // in the browser, check the .wav, offer it for download.
 
 import { defaults, decodeSettings, encodeProfile, equal, sha256, fingerprint, filenames, share, unshare, templates, validate, modes, GAIN,
-  pageLeds, gestureFirmware, exactPageRule, offeredValues, MANUAL_DELAY } from './profile.js?v=03d0319e73751af0';
-import { effectiveScales, validateScales } from './scales.js?v=03d0319e73751af0';
-import { scaleEditor } from './scale_editor.js?v=03d0319e73751af0';
-import { mountCounts, recordDownload, recordBuild, recordVisit, afterInteraction } from './downloads.js?v=03d0319e73751af0';
-import { featureHelp, actionHelp } from './help.js?v=03d0319e73751af0';
+  pageLeds, gestureFirmware, exactPageRule, offeredValues, MANUAL_DELAY } from './profile.js?v=9d90bda5f535843d';
+import { effectiveScales, validateScales } from './scales.js?v=9d90bda5f535843d';
+import { scaleEditor } from './scale_editor.js?v=9d90bda5f535843d';
+import { mountCounts, recordDownload, recordBuild, recordVisit, afterInteraction } from './downloads.js?v=9d90bda5f535843d';
+import { featureHelp, actionHelp } from './help.js?v=9d90bda5f535843d';
 import { KNOBS, KINDS, libraryGroups, EXTRA_GROUPS, extraGroup, extraControl, ACTION_DOES, placeName, pageOf, entryOf, occupant, places, valueLabel, stateLabel,
   summary, stateHint, edit, place, adjust, unplace, afterUnplace, canSwap, freeSlot, changes, fitsSlot, placeable, bankWarning, slotCount,
-  usedPages, compaction, compact } from './layout.js?v=03d0319e73751af0';
-import { drawPanel, highlight } from './panel.js?v=03d0319e73751af0';
-import { comboImages } from './combo.js?v=03d0319e73751af0';
-import { DRAFT, BEFORE_LINK, REFUSED, readDraft, setAside, put, forgetDraft, keepAside, keeper, describe } from './draft.js?v=03d0319e73751af0';
+  usedPages, compaction, compact } from './layout.js?v=9d90bda5f535843d';
+import { drawPanel, highlight } from './panel.js?v=9d90bda5f535843d';
+import { comboImages } from './combo.js?v=9d90bda5f535843d';
+import { DRAFT, BEFORE_LINK, REFUSED, readDraft, setAside, put, forgetDraft, keepAside, keeper, describe } from './draft.js?v=9d90bda5f535843d';
 
-import { regionSupport, SECTION_NAMES, SECTION_KINDS, MAX_SHARE } from './profile.js?v=03d0319e73751af0';
-import { regionImage } from './region.js?v=03d0319e73751af0';
-import { readContent, encodeContent, decodeContent, CONTENT } from './content.js?v=03d0319e73751af0';
-import { grids } from './terrain.js?v=03d0319e73751af0';
-import { factoryTable } from './wavetables.js?v=03d0319e73751af0';
-import { modelInfo } from './model_info.js?v=03d0319e73751af0';
-import { starterBanksHash } from './starter_banks.js?v=03d0319e73751af0';
-import { stockBanks, offeredModels, addStarterBank, defaultSelection, validateSelection, removeModel, lockSynth, synthLock, flashMeter, refit, selectedRegion, fetchAsset } from './palette.js?v=03d0319e73751af0';
+import { regionSupport, SECTION_NAMES, SECTION_KINDS, MAX_SHARE } from './profile.js?v=9d90bda5f535843d';
+import { regionImage } from './region.js?v=9d90bda5f535843d';
+import { readContent, encodeContent, decodeContent, CONTENT } from './content.js?v=9d90bda5f535843d';
+import { grids } from './terrain.js?v=9d90bda5f535843d';
+import { factoryTable } from './wavetables.js?v=9d90bda5f535843d';
+import { modelInfo } from './model_info.js?v=9d90bda5f535843d';
+import { starterBanksHash } from './starter_banks.js?v=9d90bda5f535843d';
+import { stockBanks, offeredModels, addStarterBank, defaultSelection, validateSelection, removeModel, lockSynth, synthLock, flashMeter, refit, selectedRegion, fetchAsset } from './palette.js?v=9d90bda5f535843d';
 
 const $ = (id) => document.getElementById(id);
 const cap = (text) => text.replace(/^./, (c) => c.toUpperCase());
@@ -51,7 +51,7 @@ function status(text, kind = '') {
 
 function encodeInWorker(app) {
   return new Promise((resolve, reject) => {
-    const worker = new Worker('js/worker.js?v=03d0319e73751af0', { type: 'module' });
+    const worker = new Worker('js/worker.js?v=9d90bda5f535843d', { type: 'module' });
     worker.onmessage = ({ data }) => {
       if (data.ready) return;
       if (data.progress !== undefined) {
@@ -98,7 +98,7 @@ const payloads = () => {
 
 let revision = 0;
 // The guide drawings are the largest module and only feed the guide downloads: fetched once the page is usable.
-const guideModule = () => import('./guide.js?v=03d0319e73751af0')
+const guideModule = () => import('./guide.js?v=9d90bda5f535843d')
   .catch((cause) => { throw new Error('Could not load the guide drawings. Reload the page.', { cause }); });
 const guideURLs = [];
 const comboURLs = [];
@@ -739,6 +739,29 @@ function extraGroupSection(group, n) {
     el('h3', {}, toggle), el('div', { class: 'extra-list', id: `extras-list-${n}` }));
 }
 
+// An unchanged Extra keeps its element, so a click or Tab that a blur's render
+// interrupts still reaches it.
+const extraNodes = new Map();
+function extraNode(f) {
+  const fresh = extra(f);
+  const key = JSON.stringify([selected().tag, f, entryOf(entries, f)]);
+  const value = (node) => {
+    const control = node.querySelector(`#extra-${f.id}`);
+    return control && (control.type === 'checkbox' ? control.checked : control.value);
+  };
+  const kept = extraNodes.get(f.id);
+  if (kept?.key === key && value(kept.node) === value(fresh)) return kept.node;
+  extraNodes.set(f.id, { key, node: fresh });
+  return fresh;
+}
+
+// Replace only the children that changed; moving a kept one would cancel a click on it.
+function keepChildren(parent, nodes) {
+  const keep = new Set(nodes);
+  for (const child of [...parent.children]) if (!keep.has(child)) child.remove();
+  nodes.forEach((node, i) => { if (parent.children[i] !== node) parent.insertBefore(node, parent.children[i] ?? null); });
+}
+
 function renderExtras() {
   const current = profile();
   const extras = current.features.filter((f) => (f.default_in_block === false && !f.amount) || !placeable(f));
@@ -758,7 +781,7 @@ function renderExtras() {
     badge.hidden = !count;
     const list = section.querySelector('.extra-list');
     list.hidden = !openExtras.has(group);
-    list.replaceChildren(...members.map(extra));
+    keepChildren(list, members.map(extraNode));
     return section;
   }).filter(Boolean);
   const shown = [...$('extras').children];
@@ -1560,7 +1583,7 @@ async function checkCapabilities() {
   }
   // A constructor alone does not establish support for module workers.
   await new Promise((resolve, reject) => {
-    const worker = new Worker('js/worker.js?v=03d0319e73751af0', { type: 'module' });
+    const worker = new Worker('js/worker.js?v=9d90bda5f535843d', { type: 'module' });
     const done = (error) => {
       clearTimeout(timer); worker.terminate();
       error ? reject(error) : resolve();
@@ -1589,7 +1612,7 @@ async function init() {
   }
   $('compatibility').hidden = true;
   try {
-    const response = await fetch('manifest.json?v=03d0319e73751af0', { cache: 'no-cache' });
+    const response = await fetch('manifest.json?v=9d90bda5f535843d', { cache: 'no-cache' });
     manifest = await response.json();
   } catch {
     status('Could not load the release list.', 'error');
@@ -1601,7 +1624,7 @@ async function init() {
     status('Unsupported release list.', 'error'); return;
   }
   try {
-    const response = await fetch('starter-banks.json?v=03d0319e73751af0');
+    const response = await fetch('starter-banks.json?v=9d90bda5f535843d');
     if (!response.ok) throw new Error('Could not load starter banks.');
     const bytes = new Uint8Array(await response.arrayBuffer());
     if (await sha256(bytes) !== starterBanksHash) throw new Error('Starter banks differ from this editor version. Reload to update.');
