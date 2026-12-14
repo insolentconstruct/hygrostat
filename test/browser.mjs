@@ -546,8 +546,13 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     await showExtra(page, 23);
     await page.click('#extra-23-place');
     await waitFingerprint(await fingerprint(encodeProfile(layout.place(roomForExtra, release.profile, 23, 'page', 10), release.profile)));
+    // Placement differs from the factory setup too, so its group says so.
+    const timeGroup = `#extras-changed-${layout.EXTRA_GROUPS.findIndex(([group]) => group === layout.extraGroup({ id: 23 }))}`;
+    assert.equal(await page.textContent(timeGroup), '1 changed from default');
+    assert(await page.isVisible(timeGroup));
     await usePreset('drizzlet', true);
     await waitFingerprint(releaseFP);
+    assert(await page.isHidden(timeGroup), 'the defaults clear the flag');
     phase = 'share links';
     // Keep the unknown-cost share-link regression independent of shipped costs.
     const unknownManifest = JSON.parse(readFileSync(`${site}/manifest.json`));
