@@ -181,12 +181,14 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
       await until(async () => await page.textContent('#fingerprint') === fp);
       // With an edit pending, a click on another Extra's title link or switch still lands, and the edit is saved.
       const link = page.locator(`#extra-${neighbour.id}-link`);
+      const original = await link.getAttribute('href');
       await link.evaluate((a) => { const url = new URL(a.href); url.searchParams.set('try', 'pending'); a.href = url; });
       const before = opened.length;
       await page.fill(`#extra-${number.id}`, '8');
       await link.click();
       await until(async () => opened.length === before + 1);
       await until(async () => await page.inputValue(`#extra-${number.id}`) === '8' && await page.textContent('#fingerprint') !== fp);
+      await link.evaluate((a, href) => { a.href = href; }, original);
       await page.fill(`#extra-${number.id}`, '');
       await page.keyboard.press('Enter');
       await until(async () => await page.textContent('#fingerprint') === fp);
