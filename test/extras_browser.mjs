@@ -301,6 +301,22 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
       await page.fill(`#extra-${number.id}`, '6');
       await page.click(`#extra-${number.id}-reset`);
       await until(async () => await page.textContent('#fingerprint') === fp);
+      // Also when the pending edit adds a row above the Reset: the list holds still under the press.
+      const below = extras.slice(extras.indexOf(number) + 1).find((f) => extraControl(f) === 'select' && extraGroup(f) !== extraGroup(number));
+      assert(below, 'a menu follows the number in Your changes');
+      const belowGroup = `#extras-toggle-${groupId(extraGroup(below))}`;
+      if (await page.getAttribute(belowGroup, 'aria-expanded') === 'false') await page.click(belowGroup);
+      const choice = await page.$eval(`#extra-${below.id}`, (select) => [...select.options].find((o) => !o.selected && !o.disabled).value);
+      await page.selectOption(`#extra-${below.id}`, choice);
+      await until(async () => await page.isVisible(`#extra-${below.id}-reset`));
+      const one = await page.textContent('#fingerprint');
+      await page.fill(`#extra-${number.id}`, '6');
+      await page.click(`#extra-${below.id}-reset`);
+      await until(async () => await page.inputValue(`#extra-${number.id}`) === '6' && await page.isHidden(`#extra-${below.id}-reset`));
+      assert.notEqual(await page.textContent('#fingerprint'), one);
+      await page.fill(`#extra-${number.id}`, '');
+      await page.keyboard.press('Enter');
+      await until(async () => await page.textContent('#fingerprint') === fp);
       // Tab after an edit reaches the next control (#86).
       await page.fill(`#extra-${number.id}`, '5');
       await page.keyboard.press('Tab');

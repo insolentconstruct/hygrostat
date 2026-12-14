@@ -9,26 +9,26 @@
 // in the browser, check the .wav, offer it for download.
 
 import { defaults, decodeSettings, encodeProfile, equal, sha256, fingerprint, filenames, share, unshare, templates, validate, modes, GAIN,
-  pageLeds, gestureFirmware, exactPageRule, offeredValues, MANUAL_DELAY } from './profile.js?v=8916b053f6b574e7';
-import { effectiveScales, validateScales } from './scales.js?v=8916b053f6b574e7';
-import { scaleEditor } from './scale_editor.js?v=8916b053f6b574e7';
-import { mountCounts, recordDownload, recordBuild, recordVisit, afterInteraction } from './downloads.js?v=8916b053f6b574e7';
-import { featureHelp, actionHelp } from './help.js?v=8916b053f6b574e7';
+  pageLeds, gestureFirmware, exactPageRule, offeredValues, MANUAL_DELAY } from './profile.js?v=ffd34b97748c1b58';
+import { effectiveScales, validateScales } from './scales.js?v=ffd34b97748c1b58';
+import { scaleEditor } from './scale_editor.js?v=ffd34b97748c1b58';
+import { mountCounts, recordDownload, recordBuild, recordVisit, afterInteraction } from './downloads.js?v=ffd34b97748c1b58';
+import { featureHelp, actionHelp } from './help.js?v=ffd34b97748c1b58';
 import { KNOBS, KINDS, libraryGroups, EXTRA_GROUPS, extraGroup, extraControl, extraPlace, ACTION_DOES, placeName, pageOf, entryOf, occupant, places, valueLabel, stateLabel,
   summary, stateHint, edit, restore, place, adjust, unplace, afterUnplace, canSwap, freeSlot, changes, fitsSlot, placeable, bankWarning, slotCount,
-  usedPages, compaction, compact } from './layout.js?v=8916b053f6b574e7';
-import { drawPanel, highlight } from './panel.js?v=8916b053f6b574e7';
-import { comboImages } from './combo.js?v=8916b053f6b574e7';
-import { DRAFT, BEFORE_LINK, REFUSED, readDraft, setAside, put, forgetDraft, keepAside, keeper, describe } from './draft.js?v=8916b053f6b574e7';
+  usedPages, compaction, compact } from './layout.js?v=ffd34b97748c1b58';
+import { drawPanel, highlight } from './panel.js?v=ffd34b97748c1b58';
+import { comboImages } from './combo.js?v=ffd34b97748c1b58';
+import { DRAFT, BEFORE_LINK, REFUSED, readDraft, setAside, put, forgetDraft, keepAside, keeper, describe } from './draft.js?v=ffd34b97748c1b58';
 
-import { regionSupport, SECTION_NAMES, SECTION_KINDS, MAX_SHARE } from './profile.js?v=8916b053f6b574e7';
-import { regionImage } from './region.js?v=8916b053f6b574e7';
-import { readContent, encodeContent, decodeContent, CONTENT } from './content.js?v=8916b053f6b574e7';
-import { grids } from './terrain.js?v=8916b053f6b574e7';
-import { factoryTable } from './wavetables.js?v=8916b053f6b574e7';
-import { modelInfo, modelIcon, modelTag } from './model_info.js?v=8916b053f6b574e7';
-import { starterBanksHash } from './starter_banks.js?v=8916b053f6b574e7';
-import { stockBanks, offeredModels, addStarterBank, defaultSelection, validateSelection, removeModel, lockSynth, synthLock, flashMeter, refit, selectedRegion, fetchAsset } from './palette.js?v=8916b053f6b574e7';
+import { regionSupport, SECTION_NAMES, SECTION_KINDS, MAX_SHARE } from './profile.js?v=ffd34b97748c1b58';
+import { regionImage } from './region.js?v=ffd34b97748c1b58';
+import { readContent, encodeContent, decodeContent, CONTENT } from './content.js?v=ffd34b97748c1b58';
+import { grids } from './terrain.js?v=ffd34b97748c1b58';
+import { factoryTable } from './wavetables.js?v=ffd34b97748c1b58';
+import { modelInfo, modelIcon, modelTag } from './model_info.js?v=ffd34b97748c1b58';
+import { starterBanksHash } from './starter_banks.js?v=ffd34b97748c1b58';
+import { stockBanks, offeredModels, addStarterBank, defaultSelection, validateSelection, removeModel, lockSynth, synthLock, flashMeter, refit, selectedRegion, fetchAsset } from './palette.js?v=ffd34b97748c1b58';
 
 const $ = (id) => document.getElementById(id);
 const cap = (text) => text.replace(/^./, (c) => c.toUpperCase());
@@ -51,7 +51,7 @@ function status(text, kind = '') {
 
 function encodeInWorker(app) {
   return new Promise((resolve, reject) => {
-    const worker = new Worker('js/worker.js?v=8916b053f6b574e7', { type: 'module' });
+    const worker = new Worker('js/worker.js?v=ffd34b97748c1b58', { type: 'module' });
     worker.onmessage = ({ data }) => {
       if (data.ready) return;
       if (data.progress !== undefined) {
@@ -98,7 +98,7 @@ const payloads = () => {
 
 let revision = 0;
 // The guide drawings are the largest module and only feed the guide downloads: fetched once the page is usable.
-const guideModule = () => import('./guide.js?v=8916b053f6b574e7')
+const guideModule = () => import('./guide.js?v=ffd34b97748c1b58')
   .catch((cause) => { throw new Error('Could not load the guide drawings. Reload the page.', { cause }); });
 const guideURLs = [];
 const comboURLs = [];
@@ -766,12 +766,15 @@ function extraNode(f) {
 // Replace only the children that changed; moving a kept one would cancel a click on it.
 // Your changes rows, kept across renders so a click that follows an edit still lands on its button.
 const changeNodes = new Map();
+// While a pointer is down in the list, its rows stay put: a pending edit commits on that press.
+let changesHeld = false;
 function changeNode(f, value, was) {
   let row = changeNodes.get(f.id);
   if (!row) {
     row = { value: document.createTextNode(''), was: el('span', { class: 'was' }) };
     row.goto = el('button', { type: 'button', class: 'goto', id: `extra-${f.id}-goto`, onclick: () => revealExtra(row.f) });
     row.reset = el('button', { type: 'button', class: 'reset', id: `extra-${f.id}-reset`, onclick: () => {
+      changesHeld = false;
       commit(() => restore(entries, profile(), row.f, defaults(profile())));
       const next = $('your-changes-list').querySelector('.reset');
       (next ?? ($(`extra-${f.id}`).offsetParent ? $(`extra-${f.id}`) : $('extras-filter'))).focus();
@@ -841,9 +844,11 @@ function renderExtras() {
   // Your changes: only the Extras that differ from the release's defaults, each with its own reset.
   const mine = extras.filter((f) => changed.has(f.id));
   // Shown only once something differs, so the defaults add no text.
-  $('your-changes-title').textContent = `Your changes (${mine.length})`;
-  $('your-changes').hidden = !mine.length;
-  keepChildren($('your-changes-list'), mine.map((f) => changeNode(f, extraValue(f, entryOf(entries, f)), extraValue(f, entryOf(start, f)))));
+  if (!changesHeld) {
+    $('your-changes-title').textContent = `Your changes (${mine.length})`;
+    $('your-changes').hidden = !mine.length;
+    keepChildren($('your-changes-list'), mine.map((f) => changeNode(f, extraValue(f, entryOf(entries, f)), extraValue(f, entryOf(start, f)))));
+  }
   showExtras();
 }
 
@@ -1736,7 +1741,7 @@ async function checkCapabilities() {
   }
   // A constructor alone does not establish support for module workers.
   await new Promise((resolve, reject) => {
-    const worker = new Worker('js/worker.js?v=8916b053f6b574e7', { type: 'module' });
+    const worker = new Worker('js/worker.js?v=ffd34b97748c1b58', { type: 'module' });
     const done = (error) => {
       clearTimeout(timer); worker.terminate();
       error ? reject(error) : resolve();
@@ -1765,7 +1770,7 @@ async function init() {
   }
   $('compatibility').hidden = true;
   try {
-    const response = await fetch('manifest.json?v=8916b053f6b574e7', { cache: 'no-cache' });
+    const response = await fetch('manifest.json?v=ffd34b97748c1b58', { cache: 'no-cache' });
     manifest = await response.json();
   } catch {
     status('Could not load the release list.', 'error');
@@ -1777,7 +1782,7 @@ async function init() {
     status('Unsupported release list.', 'error'); return;
   }
   try {
-    const response = await fetch('starter-banks.json?v=8916b053f6b574e7');
+    const response = await fetch('starter-banks.json?v=ffd34b97748c1b58');
     if (!response.ok) throw new Error('Could not load starter banks.');
     const bytes = new Uint8Array(await response.arrayBuffer());
     if (await sha256(bytes) !== starterBanksHash) throw new Error('Starter banks differ from this editor version. Reload to update.');
@@ -1801,6 +1806,10 @@ async function init() {
   document.querySelector('.page-tabs').addEventListener('keydown', tabKeys);
   gridDrag();
   $('browse').onclick = () => openLibrary(null);
+  $('your-changes-list').addEventListener('pointerdown', () => { changesHeld = true; });
+  for (const type of ['pointerup', 'pointercancel']) addEventListener(type, () => {
+    if (changesHeld) setTimeout(() => { changesHeld = false; renderExtras(); });
+  });
   $('extras-filter').oninput = (event) => { extrasView.query = event.target.value; extrasView.shut.clear(); showExtras(); };
   $('extras-changed-only').onclick = () => { extrasView.changedOnly = !extrasView.changedOnly; extrasView.shut.clear(); showExtras(); };
   $('extras-descriptions').onclick = () => { extrasView.allAbout = !extrasView.allAbout; extrasView.about.clear(); showExtras(); };
