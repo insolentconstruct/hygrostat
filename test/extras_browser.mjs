@@ -206,8 +206,12 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
       await page.click('#extras-descriptions');
       await until(async () => await page.isVisible(`#extra-${sw.id}-about`));
       assert.equal(await page.getAttribute('#extras-descriptions', 'aria-pressed'), 'true');
+      await page.click(`#extra-${sw.id}-info`);
+      await until(async () => await page.isHidden(`#extra-${sw.id}-about`));
+      assert.equal(await page.getAttribute(`#extra-${sw.id}-info`, 'aria-expanded'), 'false');
       await page.click('#extras-descriptions');
       await until(async () => await page.isHidden(`#extra-${sw.id}-about`));
+      assert.equal(await page.locator('#extras .extra-about:visible').count(), 0, 'turning Descriptions off closes them all');
 
       // A menu Extra flags its own group too; toggling another group leaves an open More alone.
       const menuGroup = `#extras-toggle-${groupId(extraGroup(menu))}`;

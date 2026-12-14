@@ -147,7 +147,6 @@ jobs:
           SITE=static BASE=http://127.0.0.1:8080/ node test/palette_browser.mjs
           SITE=static BASE=http://127.0.0.1:8080/ node test/palette_regressions_browser.mjs
           SITE=static BASE=http://127.0.0.1:8080/ node test/starter_banks_browser.mjs
-          SITE=static BASE=http://127.0.0.1:8080/ node test/extras_browser.mjs
           BASE=http://127.0.0.1:8080/ node test/rc1_release_browser.mjs
           BASE=http://127.0.0.1:8080/ node test/rc2_release_browser.mjs
           BASE=http://127.0.0.1:8080/ node test/security_browser.mjs

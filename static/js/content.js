@@ -24,9 +24,9 @@
 //
 // The editor's wavetables and terrains, kept in this browser for the region writer:
 // regionContent gives writeRegion's wave (factory bytes unless edited) and terrain (null: no grids).
-import { checkWaves } from './region.js?v=b75af0738d2da17b';
-import { factoryTable } from './wavetables.js?v=b75af0738d2da17b';
-import { grids, readGrids, parse, MAX_GRIDS } from './terrain.js?v=b75af0738d2da17b';
+import { checkWaves } from './region.js?v=1f464c386f542a0e';
+import { factoryTable } from './wavetables.js?v=1f464c386f542a0e';
+import { grids, readGrids, parse, MAX_GRIDS } from './terrain.js?v=1f464c386f542a0e';
 
 export const CONTENT = 'hygrostat-content';
 const SCHEMA = 1;
