@@ -189,6 +189,21 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
       await page.fill(`#extra-${number.id}`, '');
       await page.keyboard.press('Enter');
       await until(async () => await page.textContent('#fingerprint') === fp);
+      // The same goes for the edited Extra's own title, by click and by Shift+Tab.
+      const own = page.locator(`#extra-${number.id}-link`);
+      // Left as rendered: the row keeps a title only while it matches a fresh one.
+      await page.fill(`#extra-${number.id}`, '4');
+      await own.click();
+      await until(async () => opened.length === before + 2);
+      await until(async () => await page.inputValue(`#extra-${number.id}`) === '4' && await page.textContent('#fingerprint') !== fp);
+      const four = await page.textContent('#fingerprint');
+      await page.fill(`#extra-${number.id}`, '3');
+      await page.keyboard.press('Shift+Tab');
+      await until(async () => ![fp, four].includes(await page.textContent('#fingerprint')));
+      assert.equal(await page.evaluate(() => document.activeElement.id), `extra-${number.id}-link`, 'Shift+Tab reaches the title');
+      await page.fill(`#extra-${number.id}`, '');
+      await page.keyboard.press('Enter');
+      await until(async () => await page.textContent('#fingerprint') === fp);
       // Tab after an edit reaches the next control (#86).
       await page.fill(`#extra-${number.id}`, '5');
       await page.keyboard.press('Tab');
