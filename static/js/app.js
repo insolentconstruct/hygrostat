@@ -9,26 +9,26 @@
 // in the browser, check the .wav, offer it for download.
 
 import { defaults, decodeSettings, encodeProfile, equal, sha256, fingerprint, filenames, share, unshare, templates, validate, modes, GAIN,
-  pageLeds, gestureFirmware, exactPageRule, offeredValues, MANUAL_DELAY } from './profile.js?v=9bc670f88ae9cc61';
-import { effectiveScales, validateScales } from './scales.js?v=9bc670f88ae9cc61';
-import { scaleEditor } from './scale_editor.js?v=9bc670f88ae9cc61';
-import { mountCounts, recordDownload, recordBuild, recordVisit, afterInteraction } from './downloads.js?v=9bc670f88ae9cc61';
-import { featureHelp, actionHelp } from './help.js?v=9bc670f88ae9cc61';
+  pageLeds, gestureFirmware, exactPageRule, offeredValues, MANUAL_DELAY } from './profile.js?v=a60370b2f1eaa1b9';
+import { effectiveScales, validateScales } from './scales.js?v=a60370b2f1eaa1b9';
+import { scaleEditor } from './scale_editor.js?v=a60370b2f1eaa1b9';
+import { mountCounts, recordDownload, recordBuild, recordVisit, afterInteraction } from './downloads.js?v=a60370b2f1eaa1b9';
+import { featureHelp, actionHelp } from './help.js?v=a60370b2f1eaa1b9';
 import { KNOBS, KINDS, libraryGroups, EXTRA_GROUPS, extraGroup, extraControl, extraPlace, ACTION_DOES, placeName, pageOf, entryOf, occupant, places, valueLabel, stateLabel,
   summary, stateHint, edit, restore, place, adjust, unplace, afterUnplace, canSwap, freeSlot, changes, fitsSlot, placeable, bankWarning, slotCount,
-  usedPages, compaction, compact } from './layout.js?v=9bc670f88ae9cc61';
-import { drawPanel, highlight } from './panel.js?v=9bc670f88ae9cc61';
-import { comboImages } from './combo.js?v=9bc670f88ae9cc61';
-import { DRAFT, BEFORE_LINK, REFUSED, readDraft, setAside, put, forgetDraft, keepAside, keeper, describe } from './draft.js?v=9bc670f88ae9cc61';
+  usedPages, compaction, compact } from './layout.js?v=a60370b2f1eaa1b9';
+import { drawPanel, highlight } from './panel.js?v=a60370b2f1eaa1b9';
+import { comboImages } from './combo.js?v=a60370b2f1eaa1b9';
+import { DRAFT, BEFORE_LINK, REFUSED, readDraft, setAside, put, forgetDraft, keepAside, keeper, describe } from './draft.js?v=a60370b2f1eaa1b9';
 
-import { regionSupport, SECTION_NAMES, SECTION_KINDS, MAX_SHARE } from './profile.js?v=9bc670f88ae9cc61';
-import { regionImage } from './region.js?v=9bc670f88ae9cc61';
-import { readContent, encodeContent, decodeContent, CONTENT } from './content.js?v=9bc670f88ae9cc61';
-import { grids } from './terrain.js?v=9bc670f88ae9cc61';
-import { factoryTable } from './wavetables.js?v=9bc670f88ae9cc61';
-import { modelInfo, modelIcon, modelTag } from './model_info.js?v=9bc670f88ae9cc61';
-import { starterBanksHash } from './starter_banks.js?v=9bc670f88ae9cc61';
-import { stockBanks, offeredModels, addStarterBank, defaultSelection, validateSelection, removeModel, lockSynth, synthLock, flashMeter, refit, selectedRegion, fetchAsset } from './palette.js?v=9bc670f88ae9cc61';
+import { regionSupport, SECTION_NAMES, SECTION_KINDS, MAX_SHARE } from './profile.js?v=a60370b2f1eaa1b9';
+import { regionImage } from './region.js?v=a60370b2f1eaa1b9';
+import { readContent, encodeContent, decodeContent, CONTENT } from './content.js?v=a60370b2f1eaa1b9';
+import { grids } from './terrain.js?v=a60370b2f1eaa1b9';
+import { factoryTable } from './wavetables.js?v=a60370b2f1eaa1b9';
+import { modelInfo, modelIcon, modelTag } from './model_info.js?v=a60370b2f1eaa1b9';
+import { starterBanksHash } from './starter_banks.js?v=a60370b2f1eaa1b9';
+import { stockBanks, offeredModels, addStarterBank, defaultSelection, validateSelection, removeModel, lockSynth, synthLock, flashMeter, refit, selectedRegion, fetchAsset } from './palette.js?v=a60370b2f1eaa1b9';
 
 const $ = (id) => document.getElementById(id);
 const cap = (text) => text.replace(/^./, (c) => c.toUpperCase());
@@ -51,7 +51,7 @@ function status(text, kind = '') {
 
 function encodeInWorker(app) {
   return new Promise((resolve, reject) => {
-    const worker = new Worker('js/worker.js?v=9bc670f88ae9cc61', { type: 'module' });
+    const worker = new Worker('js/worker.js?v=a60370b2f1eaa1b9', { type: 'module' });
     worker.onmessage = ({ data }) => {
       if (data.ready) return;
       if (data.progress !== undefined) {
@@ -98,7 +98,7 @@ const payloads = () => {
 
 let revision = 0;
 // The guide drawings are the largest module and only feed the guide downloads: fetched once the page is usable.
-const guideModule = () => import('./guide.js?v=9bc670f88ae9cc61')
+const guideModule = () => import('./guide.js?v=a60370b2f1eaa1b9')
   .catch((cause) => { throw new Error('Could not load the guide drawings. Reload the page.', { cause }); });
 const guideURLs = [];
 const comboURLs = [];
@@ -1413,7 +1413,7 @@ function changePalette(next) {
 // A model's 27 px badge: its icon, else a square showing its tag. The name is always beside it, so it is decorative.
 function modelBadge(palette, name, credit) {
   const icon = modelIcon(palette);
-  if (icon) return el('img', { class: 'model-icon', src: icon, alt: '', width: 27, height: 27, 'aria-hidden': 'true' });
+  if (icon) return el('img', { class: icon.includes('mi-logos') ? 'model-icon module-logo' : 'model-icon', src: icon, alt: '', width: 27, height: 27, 'aria-hidden': 'true' });
   // CSS draws the tag from data-tag, so it never joins the row's accessible name.
   return el('span', { class: `model-icon model-tag${credit?.startsWith('Mutable Instruments') ? '' : ' community'}`,
     'data-tag': modelTag(palette, name), 'aria-hidden': 'true' });
@@ -1746,7 +1746,7 @@ async function checkCapabilities() {
   }
   // A constructor alone does not establish support for module workers.
   await new Promise((resolve, reject) => {
-    const worker = new Worker('js/worker.js?v=9bc670f88ae9cc61', { type: 'module' });
+    const worker = new Worker('js/worker.js?v=a60370b2f1eaa1b9', { type: 'module' });
     const done = (error) => {
       clearTimeout(timer); worker.terminate();
       error ? reject(error) : resolve();
@@ -1775,7 +1775,7 @@ async function init() {
   }
   $('compatibility').hidden = true;
   try {
-    const response = await fetch('manifest.json?v=9bc670f88ae9cc61', { cache: 'no-cache' });
+    const response = await fetch('manifest.json?v=a60370b2f1eaa1b9', { cache: 'no-cache' });
     manifest = await response.json();
   } catch {
     status('Could not load the release list.', 'error');
@@ -1787,7 +1787,7 @@ async function init() {
     status('Unsupported release list.', 'error'); return;
   }
   try {
-    const response = await fetch('starter-banks.json?v=9bc670f88ae9cc61');
+    const response = await fetch('starter-banks.json?v=a60370b2f1eaa1b9');
     if (!response.ok) throw new Error('Could not load starter banks.');
     const bytes = new Uint8Array(await response.arrayBuffer());
     if (await sha256(bytes) !== starterBanksHash) throw new Error('Starter banks differ from this editor version. Reload to update.');

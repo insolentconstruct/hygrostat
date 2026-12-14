@@ -25,7 +25,7 @@
 //
 // Wave terrain grids (TERR) sampled as Mutable Instruments' Plaits editor does; equations
 // are parsed by a fixed grammar and evaluated as a tree, never as JavaScript.
-import { checkTerrains } from './region.js?v=9bc670f88ae9cc61';
+import { checkTerrains } from './region.js?v=a60370b2f1eaa1b9';
 
 export const GRID = 64;
 export const GRID_SIZE = GRID * GRID;

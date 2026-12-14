@@ -78,8 +78,10 @@ assert.deepEqual(iconed.map((m) => [m.name, modelIcon(m.palette)]), [
   ...['Virtual Analog', 'Waveshaping', 'Two-op FM', 'Granular Formant', 'Harmonic Oscillator', 'Wavetable', 'Chords', 'Speech', 'Swarm', 'Filtered Noise',
     'Particle Noise', 'Inharmonic String', 'Modal Resonator', 'Analog Bass Drum', 'Analog Snare', 'Analog Hi-hat']
     .map((name, i) => [name, `images/plaits-icons/model_${String(i + 1).padStart(2, '0')}.png`])]);
-assert.deepEqual([modelIcon('wave'), modelIcon('rings')], [own('wave'), own('rings')]);
-for (const path of [...iconed.map((m) => modelIcon(m.palette)), own('wave'), own('rings')]) assert(existsSync(new URL(`../static/${path}`, import.meta.url)), path);
+assert.deepEqual([modelIcon('wave'), modelIcon('rings')], ['images/mi-logos/beads.png', 'images/mi-logos/rings.png']);
+for (const path of [...iconed.map((m) => modelIcon(m.palette)), modelIcon('wave'), modelIcon('rings'), 'images/mi-logos/plaits.png']) {
+  assert(existsSync(new URL(`../static/${path}`, import.meta.url)), path);
+}
 // Every other model gets a distinct tag of at most four characters; Braids ports keep Braids' own names.
 const tags = iconRelease.content.models.filter((m) => !modelIcon(m.palette)).map((m) => modelTag(m.palette, m.name));
 assert(tags.length > 0 && tags.every((t) => t.length >= 2 && t.length <= 4) && new Set(tags).size === tags.length, tags.join(' '));

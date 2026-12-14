@@ -35,14 +35,17 @@ export function modelInfo(id) {
 const PLAITS_ICONS = ['virtual-analog', 'waveshaping', 'two-op-fm', 'granular-formant', 'harmonic', 'wavetable', 'chords', 'speech',
   'swarm', 'filtered-noise', 'particle-noise', 'inharmonic-string', 'modal-resonator', 'analog-bass-drum', 'analog-snare', 'analog-hi-hat'];
 
-// Badges in the same style for the eight newer Plaits models (adapted from Phosphor Icons, MIT), WAVE and Rings.
+// Badges in the same style for the eight newer Plaits models, which have no official icons.
 const OWN_ICONS = ['virtual-analog-vcf', 'phase-distortion', 'dx7-bank-a', 'dx7-bank-b', 'dx7-bank-c', 'wave-terrain',
-  'string-machine', 'chiptune', 'wave', 'rings'];
+  'string-machine', 'chiptune'];
+// The module logos from the Mutable Instruments documentation (CC BY-SA 3.0) for the Beads wavetables and Rings.
+const LOGOS = { wave: 'beads', rings: 'rings' };
 
-// Its icon: the Mutable Instruments documentation's (CC BY-SA 3.0), one of the badges above, or null.
+// Its icon: from the Mutable Instruments documentation (CC BY-SA 3.0), one of the badges above, or null.
 export function modelIcon(palette) {
   const n = PLAITS_ICONS.indexOf(palette) + 1;
   if (n) return `images/plaits-icons/model_${String(n).padStart(2, '0')}.png`;
+  if (LOGOS[palette]) return `images/mi-logos/${LOGOS[palette]}.png`;
   return OWN_ICONS.includes(palette) ? `images/model-icons/${palette}.svg` : null;
 }
 
