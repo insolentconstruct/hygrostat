@@ -45,7 +45,7 @@ const LOGOS = { wave: 'beads', rings: 'rings' };
 export function modelIcon(palette) {
   const n = PLAITS_ICONS.indexOf(palette) + 1;
   if (n) return `images/plaits-icons/model_${String(n).padStart(2, '0')}.png`;
-  if (LOGOS[palette]) return `images/mi-logos/${LOGOS[palette]}.png`;
+  if (Object.hasOwn(LOGOS, palette)) return `images/mi-logos/${LOGOS[palette]}.png`;
   return OWN_ICONS.includes(palette) ? `images/model-icons/${palette}.svg` : null;
 }
 
@@ -57,7 +57,7 @@ const BRAIDS_NAMES = { 'csaw': 'CSAW', 'fold': 'FOLD', 'ring-mod': 'RING', 'toy'
 
 // The four-character badge of a model without an icon: its Braids name, else a code from its name.
 export function modelTag(palette, name) {
-  if (BRAIDS_NAMES[palette]) return BRAIDS_NAMES[palette];
+  if (Object.hasOwn(BRAIDS_NAMES, palette)) return BRAIDS_NAMES[palette];
   const words = name.split(/[\s-]+/).filter(Boolean);
   if (words.length > 2) return words.map((w) => w[0]).join('').slice(0, 4).toUpperCase();
   return (words.length > 1 ? words[0].slice(0, 2) + words[1].slice(0, 2) : name.slice(0, 4)).toUpperCase();

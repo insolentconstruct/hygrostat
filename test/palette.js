@@ -86,4 +86,5 @@ for (const path of [...iconed.map((m) => modelIcon(m.palette)), modelIcon('wave'
 const tags = iconRelease.content.models.filter((m) => !modelIcon(m.palette)).map((m) => modelTag(m.palette, m.name));
 assert(tags.length > 0 && tags.every((t) => t.length >= 2 && t.length <= 4) && new Set(tags).size === tags.length, tags.join(' '));
 assert.deepEqual(['csaw', 'struck-drum', 'digital-modulation'].map((key) => modelTag(key, '')), ['CSAW', 'DRUM', 'QPSK']);
+assert.deepEqual([modelIcon('constructor'), modelTag('constructor', 'Constructor')], [null, 'CONS']);
 console.log('PASS palette: synth locks, explicit replacement, profile/link/draft banks, flash, refit, model icons and tags');
