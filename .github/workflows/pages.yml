@@ -140,6 +140,7 @@ jobs:
           SITE=static BASE=http://127.0.0.1:8080/ node test/scales_browser.mjs
           SITE=static BASE=http://127.0.0.1:8080/ node test/draft_browser.mjs
           SITE=static BASE=http://127.0.0.1:8080/ node test/beta3_browser.mjs
+          SITE=static BASE=http://127.0.0.1:8080/ node test/extras_browser.mjs
           SITE=static BASE=http://127.0.0.1:8080/ node test/pages_browser.mjs
           SITE=static BASE=http://127.0.0.1:8080/ node test/gestures_browser.mjs
           SITE=static BASE=http://127.0.0.1:8080/ node test/editor_browser.mjs

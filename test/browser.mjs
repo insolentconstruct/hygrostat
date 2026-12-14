@@ -6,6 +6,7 @@ import { mkdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium, firefox, webkit } from 'playwright';
+import { showExtra } from './extras_helper.mjs';
 const base = process.env.BASE || 'http://127.0.0.1:8080/';
 const site = process.env.SITE || '/site';
 // The page opens the newest release; these checks select Beta 3 by tag (RC1 has test/rc1_release_browser.mjs).
@@ -505,9 +506,10 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     phase = 'extras';
     const extraHeadings = (r) => layout.EXTRA_GROUPS.map(([group]) => group)
       .filter((group) => r.profile.features.some((f) => (f.default_in_block === false || !layout.placeable(f)) && layout.extraGroup(f) === group));
-    assert.deepEqual(await page.locator('#extras .extra-group h3').allTextContents(), extraHeadings(release));
+    assert.deepEqual(await page.locator('#extras [id^=extras-group-]').allTextContents(), extraHeadings(release));
     // Extras: switches and value menus give the same bytes as the inspector.
     for (const f of release.profile.features.filter((f) => f.default_in_block === false)) {
+      await showExtra(page, f.id);
       const control = page.locator(`#extra-${f.id}`);
       if (await control.getAttribute('role') === 'switch') {
         await control.check();
@@ -531,7 +533,8 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
       const fullFP = await fingerprint(encodeProfile(defaults(full.profile), full.profile));
       await until(async () => await fullPage.textContent('#fingerprint') === fullFP);
     }
-    assert.deepEqual(await fullPage.locator('#extras .extra-group h3').allTextContents(), extraHeadings(full));
+    assert.deepEqual(await fullPage.locator('#extras [id^=extras-group-]').allTextContents(), extraHeadings(full));
+    await showExtra(fullPage, 23);
     await fullPage.click('#extra-23-place');
     assert((await fullPage.textContent('#status')).includes('All page positions are in use'));
     if (fullPage !== page) await fullPage.close();
@@ -540,10 +543,16 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     await page.keyboard.press('Delete');
     const roomForExtra = layout.unplace(defaults(release.profile), release.profile, 18, 'page');
     await waitFingerprint(await fingerprint(encodeProfile(roomForExtra, release.profile)));
+    await showExtra(page, 23);
     await page.click('#extra-23-place');
     await waitFingerprint(await fingerprint(encodeProfile(layout.place(roomForExtra, release.profile, 23, 'page', 10), release.profile)));
+    // Placement differs from the factory setup too, so its group says so.
+    const timeGroup = `#extras-changed-${layout.EXTRA_GROUPS.findIndex(([group]) => group === layout.extraGroup({ id: 23 }))}`;
+    assert.equal(await page.textContent(timeGroup), '1 changed from default');
+    assert(await page.isVisible(timeGroup));
     await usePreset('drizzlet', true);
     await waitFingerprint(releaseFP);
+    assert(await page.isHidden(timeGroup), 'the defaults clear the flag');
     phase = 'share links';
     // Keep the unknown-cost share-link regression independent of shipped costs.
     const unknownManifest = JSON.parse(readFileSync(`${site}/manifest.json`));
@@ -721,9 +730,11 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     assert(await phonePage.isVisible('#cell-10'));
     // A tab chosen by hand stays when a setting changes elsewhere.
     await phonePage.click('#tab-4');
+    await showExtra(phonePage, 15);
     await phonePage.check('#extra-15');
     await phonePage.waitForFunction(() => document.querySelector('#extra-15')?.checked);
     assert.equal(await phonePage.getAttribute('#tab-4', 'aria-selected'), 'true');
+    await showExtra(phonePage, 15);
     await phonePage.uncheck('#extra-15');
     // A swap from the inspector shows the destination's page and focuses it.
     await phonePage.click('#tab-1');

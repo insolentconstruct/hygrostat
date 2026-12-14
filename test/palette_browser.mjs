@@ -27,6 +27,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { chromium, firefox, webkit } from 'playwright';
+import { showExtra } from './extras_helper.mjs';
 import { crc32, defaults, encodeProfile, share } from '../static/js/profile.js';
 import { writeRegion } from '../static/js/region.js';
 import { factoryTable } from '../static/js/wavetables.js';
@@ -92,17 +93,20 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     // Closed during a warning, the section stays closed through edits; a newly opened setup opens it again.
     await page.click('#palette-panel > summary');
     const unchanged = await page.getAttribute('#share', 'href');
+    await showExtra(page, 16);
     await page.click('#extra-16');
     await until(async () => await page.getAttribute('#share', 'href') !== unchanged);
     const attenuated = await page.getAttribute('#share', 'href');
     assert.equal(await page.getAttribute('#palette-panel', 'open'), null);
     assert.match(await page.textContent('#palette-summary'), /CPU warning/);
+    await showExtra(page, 16);
     await page.click('#extra-16');
     await until(async () => await page.getAttribute('#share', 'href') === unchanged);
     assert.equal(await page.getAttribute('#palette-panel', 'open'), null);
     await page.evaluate((hash) => { location.hash = hash; }, attenuated);
     await until(async () => await page.getAttribute('#palette-panel', 'open') === '');
     assert(await page.isChecked('#extra-16'));
+    await showExtra(page, 16);
     await page.click('#extra-16');
     await until(async () => await page.getAttribute('#share', 'href') === unchanged);
     assert.match(await page.locator('#palette-controls').textContent(), /32 kHz · Seed3 peak 40.0% · screened 41.8% · limit 97.0% · incomplete screening/);

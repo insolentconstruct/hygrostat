@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium, firefox, webkit } from 'playwright';
+import { showExtra } from './extras_helper.mjs';
 import { importedCost } from '../tools/import-costs.js';
 const base = process.env.BASE || 'http://127.0.0.1:8080/';
 const site = process.env.SITE || '/site';
@@ -50,6 +51,7 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     assert.equal(await page.inputValue('#extra-24'), '0');
     assert.deepEqual(await page.locator('#extra-24 option').allTextContents(), ['Keep (stock)', 'Clear']);
     assert.equal(await page.locator('#extra-24-place').count(), 0, 'event-only setting has no page placement');
+    await showExtra(page, 24);
     await page.selectOption('#extra-24', '1');
     await until(async () => unshare(await page.getAttribute('#share', 'href'), [release]).entries.some((e) => e[0] === 24 && e[1] === 1 && e[2] === 1));
     assert.equal(await page.locator('[id^="cpu"]').count(), 0);
@@ -60,6 +62,7 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     assert.equal(await page.locator('#state-2').count(), 0);
     assert.equal(await page.locator('#where-page').count(), 0);
     assert((await page.getAttribute('#inspector a', 'href')).endsWith('#synth-reverb-tail'));
+    await showExtra(page, 24);
     await page.selectOption('#extra-24', '0');
     await until(async () => await page.textContent('#fingerprint') === startingFP);
     assert(!unshare(await page.getAttribute('#share', 'href'), [release]).entries.some((e) => e[0] === 24));

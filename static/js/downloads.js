@@ -49,9 +49,10 @@ function number(value) {
   return Number.isSafeInteger(n) ? n : null;
 }
 
+// Name the release in both forms so a line never reads as part of the one above.
 export function countLine(release, total) {
-  return total !== null && total >= 10 ?
-    `${release.name}: downloaded ${total.toLocaleString('en-US')} times` : (release.date || '');
+  if (total !== null && total >= 10) return `${release.name}: downloaded ${total.toLocaleString('en-US')} times`;
+  return release.date ? `${release.name}: released ${release.date}` : '';
 }
 
 export function downloadCounts(fetcher = globalThis.fetch, cache = new Map(), storage) {
@@ -129,7 +130,7 @@ export function mountCounts(container, releases, counts = downloadCounts(), visi
     container.append(p);
     return p;
   };
-  const downloads = releases.map((release) => line(release.date || '', 'download-total'));
+  const downloads = releases.map((release) => line(countLine(release, null), 'download-total'));
   const visitor = line('', 'note');
   const update = (p, text) => { p.textContent = text; p.hidden = !text; };
   return () => Promise.all([
