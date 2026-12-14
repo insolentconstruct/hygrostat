@@ -194,6 +194,8 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
       await page.click(`#extra-${toggleable.id}`);
       await until(async () => await page.isChecked(`#extra-${toggleable.id}`));
       assert.equal(await page.inputValue(`#extra-${number.id}`), '6', 'the pending value is saved too');
+      const both = changed(defaults(release.profile)).map((count, i) => count + 2 * (groups[i] === extraGroup(number)));
+      await until(async () => (await flags()).join() === both.join());
       await page.click(`#extra-${toggleable.id}`);
       await page.fill(`#extra-${number.id}`, '');
       await page.keyboard.press('Enter');
