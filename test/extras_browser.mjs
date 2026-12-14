@@ -50,7 +50,7 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
       await until(async () => await page.locator(`#extra-${sw.id}`).count() === 1);
       const fp = await page.textContent('#fingerprint');
       const flags = () => Promise.all(groups.map(async (group) => {
-        const flag = page.locator(`#extras-changed-${groupId(group)}`);
+        const flag = page.locator(`#extras-changed-${groupId(group)}:not([hidden])`);
         return await flag.count() ? Number((await flag.textContent()).match(/^(\d+) changed from default$/)[1]) : 0;
       }));
 
@@ -93,16 +93,20 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
       // Following the link, by mouse or keyboard, leaves the switch and the setup alone.
       // Each try gets its own address, so no browser skips a repeated navigation.
       const retarget = (n) => title.evaluate((a, n) => { const url = new URL(a.href); url.searchParams.set('try', n); a.href = url; }, n);
+      const untouched = async (how) => {
+        assert.equal(await control.isChecked(), false, `${how}: the link does not toggle the switch`);
+        assert.equal(await page.textContent('#fingerprint'), fp, `${how}: the setup is unchanged`);
+        assert.equal(new URL(page.url()).origin, new URL(base).origin, `${how}: the editor stays open`);
+      };
       await retarget(1);
       await title.click();
       await until(async () => opened.length === 1);
+      await untouched('click');
       await retarget(2);
       await title.focus();
       await page.keyboard.press('Enter');
       await until(async () => opened.length === 2);
-      assert.equal(await control.isChecked(), false, 'the link does not toggle the switch');
-      assert.equal(await page.textContent('#fingerprint'), fp);
-      assert.equal(new URL(page.url()).origin, new URL(base).origin, 'the editor stays open');
+      await untouched('Enter');
       // Tab moves from the link to its switch; Space toggles it, flags the group and keeps it open and focused.
       await page.keyboard.press('Tab');
       assert.equal(await page.evaluate(() => document.activeElement.id), `extra-${sw.id}`);
@@ -127,7 +131,7 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
       const menuGroup = `#extras-toggle-${groupId(extraGroup(menu))}`;
       await page.click(menuGroup);
       await page.selectOption(`#extra-${menu.id}`, '1');
-      await until(async () => await page.locator(`#extras-changed-${groupId(extraGroup(menu))}`).count() === 1);
+      await until(async () => await page.isVisible(`#extras-changed-${groupId(extraGroup(menu))}`));
       await page.selectOption(`#extra-${menu.id}`, '0');
       await until(async () => await page.textContent('#fingerprint') === fp);
       const detailedGroup = `#extras-toggle-${groupId(extraGroup(detailed))}`;
@@ -145,8 +149,20 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
       assert.equal(await page.getByRole('spinbutton', { name: number.name, exact: true }).count(), 1);
       await page.fill(`#extra-${number.id}`, '7');
       await page.keyboard.press('Enter');
-      await until(async () => await page.locator(`#extras-changed-${groupId(extraGroup(number))}`).count() === 1);
+      await until(async () => await page.isVisible(`#extras-changed-${groupId(extraGroup(number))}`));
       assert.equal(await page.evaluate(() => document.activeElement.id), `extra-${number.id}`, 'focus survives the re-render');
+      await page.fill(`#extra-${number.id}`, '');
+      await page.keyboard.press('Enter');
+      await until(async () => await page.textContent('#fingerprint') === fp);
+      // A header click with an edit pending still closes the group, and the edit is saved.
+      await page.fill(`#extra-${number.id}`, '9');
+      await page.click(numberGroup);
+      await until(async () => await page.isVisible(`#extras-changed-${groupId(extraGroup(number))}`));
+      assert.equal(await page.getAttribute(numberGroup, 'aria-expanded'), 'false', 'the click closes the group');
+      assert(await page.isHidden(`#extras-list-${groupId(extraGroup(number))}`));
+      assert.equal(await page.inputValue(`#extra-${number.id}`), '9', 'the value is kept');
+      await until(async () => await page.textContent('#fingerprint') !== fp);
+      await page.click(numberGroup);
       await page.fill(`#extra-${number.id}`, '');
       await page.keyboard.press('Enter');
       await until(async () => await page.textContent('#fingerprint') === fp);
