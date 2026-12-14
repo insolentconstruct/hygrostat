@@ -72,6 +72,15 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
       }
       assert.deepEqual(await flags(), changed(defaults(release.profile)));
       assert.equal(await page.locator('#extras').getByRole('switch').count(), 0, 'closed groups hide their controls');
+      // A firmware switch relinks a kept Extra's title to that release's documentation.
+      const other = manifest.releases.findLast((r) => r.tag !== release.tag && r.profile.features.some((f) => f.id === sw.id));
+      const docs = async () => await page.getAttribute(`#extra-${sw.id}-link`, 'href');
+      for (const shown of [other, release]) {
+        await page.selectOption('#release', shown.tag);
+        if (await page.isVisible('#release-switch')) await page.click('#release-switch');
+        await until(async () => await docs() === featureHelp(sw, shown).url);
+      }
+      await until(async () => await page.textContent('#fingerprint') === fp);
 
       // The keyboard opens and closes a group; focus stays on its toggle.
       const toggle = `#extras-toggle-${swGroup}`;
