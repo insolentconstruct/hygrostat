@@ -35,8 +35,27 @@ export function modelInfo(id) {
 const PLAITS_ICONS = ['virtual-analog', 'waveshaping', 'two-op-fm', 'granular-formant', 'harmonic', 'wavetable', 'chords', 'speech',
   'swarm', 'filtered-noise', 'particle-noise', 'inharmonic-string', 'modal-resonator', 'analog-bass-drum', 'analog-snare', 'analog-hi-hat'];
 
-// Its icon from the Mutable Instruments documentation (CC BY-SA 3.0), or null.
+// Badges in the same style for the eight newer Plaits models (adapted from Phosphor Icons, MIT), WAVE and Rings.
+const OWN_ICONS = ['virtual-analog-vcf', 'phase-distortion', 'dx7-bank-a', 'dx7-bank-b', 'dx7-bank-c', 'wave-terrain',
+  'string-machine', 'chiptune', 'wave', 'rings'];
+
+// Its icon: the Mutable Instruments documentation's (CC BY-SA 3.0), one of the badges above, or null.
 export function modelIcon(palette) {
   const n = PLAITS_ICONS.indexOf(palette) + 1;
-  return n ? `images/plaits-icons/model_${String(n).padStart(2, '0')}.png` : null;
+  if (n) return `images/plaits-icons/model_${String(n).padStart(2, '0')}.png`;
+  return OWN_ICONS.includes(palette) ? `images/model-icons/${palette}.svg` : null;
+}
+
+// Braids' display names for the ports of its models (braids/settings.cc algo_values).
+const BRAIDS_NAMES = { 'csaw': 'CSAW', 'fold': 'FOLD', 'ring-mod': 'RING', 'toy': 'TOY*', 'vosim': 'VOSM', 'vowel': 'VOWL',
+  'vowel-fof': 'VFOF', 'harmonics': 'HARM', 'raw-fm': 'FM', 'plucked': 'PLUK', 'bowed': 'BOWD', 'blown': 'BLOW', 'fluted': 'FLUT',
+  'struck-bell': 'BELL', 'struck-drum': 'DRUM', 'kick': 'KICK', 'cymbal': 'CYMB', 'snare': 'SNAR', 'wave-paraphonic': 'WTx4',
+  'granular-cloud': 'CLOU', 'particle-burst': 'PRTC', 'digital-modulation': 'QPSK' };
+
+// The four-character badge of a model without an icon: its Braids name, else a code from its name.
+export function modelTag(palette, name) {
+  if (BRAIDS_NAMES[palette]) return BRAIDS_NAMES[palette];
+  const words = name.split(/[\s-]+/).filter(Boolean);
+  if (words.length > 2) return words.map((w) => w[0]).join('').slice(0, 4).toUpperCase();
+  return (words.length > 1 ? words[0].slice(0, 2) + words[1].slice(0, 2) : name.slice(0, 4)).toUpperCase();
 }

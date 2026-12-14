@@ -9,26 +9,26 @@
 // in the browser, check the .wav, offer it for download.
 
 import { defaults, decodeSettings, encodeProfile, equal, sha256, fingerprint, filenames, share, unshare, templates, validate, modes, GAIN,
-  pageLeds, gestureFirmware, exactPageRule, offeredValues, MANUAL_DELAY } from './profile.js?v=1f464c386f542a0e';
-import { effectiveScales, validateScales } from './scales.js?v=1f464c386f542a0e';
-import { scaleEditor } from './scale_editor.js?v=1f464c386f542a0e';
-import { mountCounts, recordDownload, recordBuild, recordVisit, afterInteraction } from './downloads.js?v=1f464c386f542a0e';
-import { featureHelp, actionHelp } from './help.js?v=1f464c386f542a0e';
+  pageLeds, gestureFirmware, exactPageRule, offeredValues, MANUAL_DELAY } from './profile.js?v=27c9b699cf80d39e';
+import { effectiveScales, validateScales } from './scales.js?v=27c9b699cf80d39e';
+import { scaleEditor } from './scale_editor.js?v=27c9b699cf80d39e';
+import { mountCounts, recordDownload, recordBuild, recordVisit, afterInteraction } from './downloads.js?v=27c9b699cf80d39e';
+import { featureHelp, actionHelp } from './help.js?v=27c9b699cf80d39e';
 import { KNOBS, KINDS, libraryGroups, EXTRA_GROUPS, extraGroup, extraControl, extraPlace, ACTION_DOES, placeName, pageOf, entryOf, occupant, places, valueLabel, stateLabel,
   summary, stateHint, edit, restore, place, adjust, unplace, afterUnplace, canSwap, freeSlot, changes, fitsSlot, placeable, bankWarning, slotCount,
-  usedPages, compaction, compact } from './layout.js?v=1f464c386f542a0e';
-import { drawPanel, highlight } from './panel.js?v=1f464c386f542a0e';
-import { comboImages } from './combo.js?v=1f464c386f542a0e';
-import { DRAFT, BEFORE_LINK, REFUSED, readDraft, setAside, put, forgetDraft, keepAside, keeper, describe } from './draft.js?v=1f464c386f542a0e';
+  usedPages, compaction, compact } from './layout.js?v=27c9b699cf80d39e';
+import { drawPanel, highlight } from './panel.js?v=27c9b699cf80d39e';
+import { comboImages } from './combo.js?v=27c9b699cf80d39e';
+import { DRAFT, BEFORE_LINK, REFUSED, readDraft, setAside, put, forgetDraft, keepAside, keeper, describe } from './draft.js?v=27c9b699cf80d39e';
 
-import { regionSupport, SECTION_NAMES, SECTION_KINDS, MAX_SHARE } from './profile.js?v=1f464c386f542a0e';
-import { regionImage } from './region.js?v=1f464c386f542a0e';
-import { readContent, encodeContent, decodeContent, CONTENT } from './content.js?v=1f464c386f542a0e';
-import { grids } from './terrain.js?v=1f464c386f542a0e';
-import { factoryTable } from './wavetables.js?v=1f464c386f542a0e';
-import { modelInfo, modelIcon } from './model_info.js?v=1f464c386f542a0e';
-import { starterBanksHash } from './starter_banks.js?v=1f464c386f542a0e';
-import { stockBanks, offeredModels, addStarterBank, defaultSelection, validateSelection, removeModel, lockSynth, synthLock, flashMeter, refit, selectedRegion, fetchAsset } from './palette.js?v=1f464c386f542a0e';
+import { regionSupport, SECTION_NAMES, SECTION_KINDS, MAX_SHARE } from './profile.js?v=27c9b699cf80d39e';
+import { regionImage } from './region.js?v=27c9b699cf80d39e';
+import { readContent, encodeContent, decodeContent, CONTENT } from './content.js?v=27c9b699cf80d39e';
+import { grids } from './terrain.js?v=27c9b699cf80d39e';
+import { factoryTable } from './wavetables.js?v=27c9b699cf80d39e';
+import { modelInfo, modelIcon, modelTag } from './model_info.js?v=27c9b699cf80d39e';
+import { starterBanksHash } from './starter_banks.js?v=27c9b699cf80d39e';
+import { stockBanks, offeredModels, addStarterBank, defaultSelection, validateSelection, removeModel, lockSynth, synthLock, flashMeter, refit, selectedRegion, fetchAsset } from './palette.js?v=27c9b699cf80d39e';
 
 const $ = (id) => document.getElementById(id);
 const cap = (text) => text.replace(/^./, (c) => c.toUpperCase());
@@ -51,7 +51,7 @@ function status(text, kind = '') {
 
 function encodeInWorker(app) {
   return new Promise((resolve, reject) => {
-    const worker = new Worker('js/worker.js?v=1f464c386f542a0e', { type: 'module' });
+    const worker = new Worker('js/worker.js?v=27c9b699cf80d39e', { type: 'module' });
     worker.onmessage = ({ data }) => {
       if (data.ready) return;
       if (data.progress !== undefined) {
@@ -98,7 +98,7 @@ const payloads = () => {
 
 let revision = 0;
 // The guide drawings are the largest module and only feed the guide downloads: fetched once the page is usable.
-const guideModule = () => import('./guide.js?v=1f464c386f542a0e')
+const guideModule = () => import('./guide.js?v=27c9b699cf80d39e')
   .catch((cause) => { throw new Error('Could not load the guide drawings. Reload the page.', { cause }); });
 const guideURLs = [];
 const comboURLs = [];
@@ -1386,6 +1386,15 @@ function changePalette(next) {
   render();
 }
 
+// A model's 27 px badge: its icon, else a square showing its tag. The name is always beside it, so it is decorative.
+function modelBadge(palette, name, credit) {
+  const icon = modelIcon(palette);
+  if (icon) return el('img', { class: 'model-icon', src: icon, alt: '', width: 27, height: 27, 'aria-hidden': 'true' });
+  // CSS draws the tag from data-tag, so it never joins the row's accessible name.
+  return el('span', { class: `model-icon model-tag${credit?.startsWith('Mutable Instruments') ? '' : ' community'}`,
+    'data-tag': modelTag(palette, name), 'aria-hidden': 'true' });
+}
+
 function renderPalette() {
   const box = $('palette-editor');
   const release = selected();
@@ -1402,11 +1411,11 @@ function renderPalette() {
     const input = el('input', { type: 'checkbox', disabled });
     input.checked = on;
     input.onchange = () => { try { change(input.checked); } catch (error) { status(error.message, 'error'); renderPalette(); } };
-    // The icon repeats the visible name, so it is hidden from screen readers.
-    return el('label', { class: 'field' }, input, icon ? el('img', { class: 'model-icon', src: icon, alt: '', width: 27, height: 27, 'aria-hidden': 'true' }) : null, label);
+    return el('label', { class: 'field' }, input, icon, label);
   };
-  const children = [toggle('Beads wavetables (WAVE)', current.wave, (wave) => changePalette({ ...current, wave }), !current.models.length),
-    toggle('Rings synth', current.rings, (rings) => changePalette({ ...current, rings }), !release.content?.rings && !current.rings),
+  const children = [toggle('Beads wavetables (WAVE)', current.wave, (wave) => changePalette({ ...current, wave }), !current.models.length,
+    modelBadge('wave')),
+  toggle('Rings synth', current.rings, (rings) => changePalette({ ...current, rings }), !release.content?.rings && !current.rings, modelBadge('rings')),
     el('p', { class: 'note', text: 'Bank colours follow FEEDBACK bank order. Each bank has eight slots.' })];
   const cpu = release.content?.model_cpu;
   if (cpu && current.banks.length) children.push(el('p', { class: 'note', text:
@@ -1446,7 +1455,7 @@ function renderPalette() {
         const models = [...current.models, row.id];
         changePalette({ ...current, models, banks: current.banks.length ? current.banks : [Array(8).fill(row.id)] });
       } else changePalette(removeModel(current, row.id));
-    }, false, modelIcon(row.palette)));
+    }, false, modelBadge(row.palette, row.name, row.credit)));
   }
   // Unavailable IDs remain visible and removable after their bank slots are explicitly replaced.
   for (const id of missing.missing) children.push(el('button', { type: 'button', text: `Remove unavailable model ${id}`, onclick: () => {
@@ -1484,7 +1493,9 @@ function renderPalette() {
         banks[index][slot] = Number(select.value);
         changePalette({ ...current, banks });
       };
-      group.append(select);
+      // The badge follows the slot; renderPalette redraws it after each change.
+      const model = rows.find((m) => m.id === id);
+      group.append(el('span', { class: 'bank-slot' }, model ? modelBadge(model.palette, model.name, model.credit) : modelBadge('', '?'), select));
     });
     group.append(el('button', { type: 'button', text: 'Remove bank', disabled: current.banks.length === 1, onclick: () => {
       changePalette({ ...current, banks: current.banks.filter((_, i) => i !== index) });
@@ -1711,7 +1722,7 @@ async function checkCapabilities() {
   }
   // A constructor alone does not establish support for module workers.
   await new Promise((resolve, reject) => {
-    const worker = new Worker('js/worker.js?v=1f464c386f542a0e', { type: 'module' });
+    const worker = new Worker('js/worker.js?v=27c9b699cf80d39e', { type: 'module' });
     const done = (error) => {
       clearTimeout(timer); worker.terminate();
       error ? reject(error) : resolve();
@@ -1740,7 +1751,7 @@ async function init() {
   }
   $('compatibility').hidden = true;
   try {
-    const response = await fetch('manifest.json?v=1f464c386f542a0e', { cache: 'no-cache' });
+    const response = await fetch('manifest.json?v=27c9b699cf80d39e', { cache: 'no-cache' });
     manifest = await response.json();
   } catch {
     status('Could not load the release list.', 'error');
@@ -1752,7 +1763,7 @@ async function init() {
     status('Unsupported release list.', 'error'); return;
   }
   try {
-    const response = await fetch('starter-banks.json?v=1f464c386f542a0e');
+    const response = await fetch('starter-banks.json?v=27c9b699cf80d39e');
     if (!response.ok) throw new Error('Could not load starter banks.');
     const bytes = new Uint8Array(await response.arrayBuffer());
     if (await sha256(bytes) !== starterBanksHash) throw new Error('Starter banks differ from this editor version. Reload to update.');

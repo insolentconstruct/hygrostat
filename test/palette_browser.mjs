@@ -128,7 +128,13 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     await page.getByLabel('Model 0', { exact: false }).click();
     assert.match(await page.textContent('#status'), /replacement/);
     assert(await page.getByLabel('Model 0', { exact: false }).isChecked());
+    // Each slot's badge follows its model; it stays out of the select's name.
+    const badge = () => page.locator('#palette-controls .bank-slot').first().locator('.model-tag').getAttribute('data-tag');
+    await page.getByLabel('Bank 1, slot 1', { exact: true }).selectOption('0');
+    assert.equal(await badge(), 'MO0');
+    assert.equal(await page.locator('#palette-controls .bank-slot .model-icon[aria-hidden="true"]').count(), 8);
     for (let slot = 1; slot <= 8; ++slot) await page.getByLabel(`Bank 1, slot ${slot}`, { exact: true }).selectOption('1');
+    assert.equal(await badge(), 'MO1');
     await page.getByLabel('Model 0', { exact: false }).uncheck();
     await until(async () => await page.locator('#build').isEnabled());
     assert.equal(await page.locator('.bank-cpu-warning').count(), 0);

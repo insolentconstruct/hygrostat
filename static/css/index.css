@@ -184,6 +184,12 @@ button:disabled { opacity: .5; cursor: default; }
 #inspector label.field select, #inspector label.field input { margin-top: .3rem; font-weight: 400; }
 #palette-controls > label.field { display: flex; align-items: baseline; gap: .5rem; margin-top: .4rem; overflow-wrap: anywhere; }
 .model-icon { flex: none; align-self: center; width: 27px; height: 27px; }
+.model-tag { display: inline-grid; place-items: center; border-radius: 6px; background: #3b4045; color: #fff;
+  font: 700 9px/1 ui-monospace, Menlo, Consolas, monospace; letter-spacing: -.02em; }
+.model-tag.community { background: #c4502c; }
+.model-tag::after { content: attr(data-tag); }
+.bank-slot { display: flex; align-items: center; gap: .5rem; margin: .3rem 0; }
+.bank-slot select { flex: 1; min-width: 0; }
 fieldset.choices { border: 0; padding: 0; margin: .85rem 0 0; min-width: 0; }
 fieldset.choices legend { font-weight: 600; padding: 0; margin-bottom: .3rem; }
 .choice { display: flex; align-items: center; gap: .6rem; min-height: 44px; padding: 0 .7rem; margin-top: 4px;
