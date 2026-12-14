@@ -28,6 +28,8 @@ import { readFileSync } from 'node:fs';
 import { validateSelection, removeModel, lockSynth, synthLock, flashMeter, refit, stockBanks } from '../static/js/palette.js';
 import { defaults, encodeProfile, decodeSettings, share, unshare } from '../static/js/profile.js';
 import { draftText, readDraft, DRAFT } from '../static/js/draft.js';
+import { modelIcon } from '../static/js/model_info.js';
+import { existsSync } from 'node:fs';
 const manifest = JSON.parse(readFileSync(new URL('../static/manifest.json', import.meta.url)));
 const release = structuredClone(manifest.releases.at(-1));
 release.profile.region = { profile_version: 3, release: 20261121, services_version: 2 };
@@ -66,4 +68,11 @@ assert(meter.seconds > 0 && meter.fits);
 assert.equal(flashMeter(917505, null, block).fits, false);
 assert.deepEqual(refit(selection, { content: { models: [{ id: 1 }] } }, { free: -42 }),
   { missing: [0], ringsMissing: false, deficit: 42 });
-console.log('PASS palette: synth locks, explicit replacement, profile/link/draft banks, flash and refit');
+// The sixteen original Plaits models carry the documentation's icons, in the manual's order; no other model does.
+const iconRelease = JSON.parse(readFileSync(new URL('../static/manifest.json', import.meta.url))).releases.at(-1);
+const iconed = iconRelease.content.models.filter((m) => modelIcon(m.palette));
+assert.deepEqual(iconed.map((m) => [m.name, modelIcon(m.palette)]), ['Virtual Analog', 'Waveshaping', 'Two-op FM', 'Granular Formant', 'Harmonic Oscillator',
+  'Wavetable', 'Chords', 'Speech', 'Swarm', 'Filtered Noise', 'Particle Noise', 'Inharmonic String', 'Modal Resonator', 'Analog Bass Drum', 'Analog Snare',
+  'Analog Hi-hat'].map((name, i) => [name, `images/plaits-icons/model_${String(i + 1).padStart(2, '0')}.png`]));
+for (const [, path] of iconed.map((m) => [m, modelIcon(m.palette)])) assert(existsSync(new URL(`../static/${path}`, import.meta.url)), path);
+console.log('PASS palette: synth locks, explicit replacement, profile/link/draft banks, flash, refit and Plaits icons');

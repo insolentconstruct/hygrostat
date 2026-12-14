@@ -30,3 +30,13 @@ export function modelInfo(id) {
   if (id === 59) return 'Starts fresh when reselected, with about 4 ms of silence.';
   return fresh.has(id) ? 'Starts fresh when reselected.' : '';
 }
+
+// The original sixteen Plaits models, numbered as in the Plaits manual, by catalogue palette key.
+const PLAITS_ICONS = ['virtual-analog', 'waveshaping', 'two-op-fm', 'granular-formant', 'harmonic', 'wavetable', 'chords', 'speech',
+  'swarm', 'filtered-noise', 'particle-noise', 'inharmonic-string', 'modal-resonator', 'analog-bass-drum', 'analog-snare', 'analog-hi-hat'];
+
+// Its icon from the Mutable Instruments documentation (CC BY-SA 3.0), or null.
+export function modelIcon(palette) {
+  const n = PLAITS_ICONS.indexOf(palette) + 1;
+  return n ? `images/plaits-icons/model_${String(n).padStart(2, '0')}.png` : null;
+}
