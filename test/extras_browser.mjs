@@ -326,7 +326,18 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
       await page.fill(`#extra-${number.id}`, '');
       await page.click(`#extra-${below.id}-reset`);
       await until(async () => await page.textContent('#fingerprint') === fp);
+      // Its name in Your changes still shows it, after the press commits it back to default under Changed.
       await page.click('#extras-changed-only');
+      await page.fill(`#extra-${number.id}`, '4');
+      await page.keyboard.press('Enter');
+      await until(async () => await page.isVisible(`#extra-${number.id}-goto`));
+      await page.click('#extras-changed-only');
+      await page.fill(`#extra-${number.id}`, '');
+      await page.click(`#extra-${number.id}-goto`);
+      await until(async () => await page.textContent('#fingerprint') === fp);
+      assert.equal(await page.getAttribute('#extras-changed-only', 'aria-pressed'), 'false');
+      assert(await page.isVisible(`#extra-${number.id}`));
+      assert.equal(await page.evaluate(() => document.activeElement.id), `extra-${number.id}`);
       // Tab after an edit reaches the next control (#86).
       await page.fill(`#extra-${number.id}`, '5');
       await page.keyboard.press('Tab');
