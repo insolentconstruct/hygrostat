@@ -317,6 +317,16 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
       await page.fill(`#extra-${number.id}`, '');
       await page.keyboard.press('Enter');
       await until(async () => await page.textContent('#fingerprint') === fp);
+      // And when that edit hides its own row above, under Changed.
+      await page.fill(`#extra-${number.id}`, '4');
+      await page.keyboard.press('Enter');
+      await page.selectOption(`#extra-${below.id}`, choice);
+      await until(async () => await page.isVisible(`#extra-${below.id}-reset`));
+      await page.click('#extras-changed-only');
+      await page.fill(`#extra-${number.id}`, '');
+      await page.click(`#extra-${below.id}-reset`);
+      await until(async () => await page.textContent('#fingerprint') === fp);
+      await page.click('#extras-changed-only');
       // Tab after an edit reaches the next control (#86).
       await page.fill(`#extra-${number.id}`, '5');
       await page.keyboard.press('Tab');
