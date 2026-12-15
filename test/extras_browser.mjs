@@ -71,7 +71,7 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
         assert.equal(await toggle.getAttribute('aria-expanded'), 'false', `${group} starts closed`);
         assert.equal(await toggle.getAttribute('aria-controls'), `extras-list-${n}`);
         assert(await page.isHidden(`#extras-list-${n}`));
-        assert.equal(await page.getByRole('heading', { level: 3, name: group, exact: true }).count(), 1, 'the toggle sits in its heading');
+        assert.equal(await page.getByRole('heading', { level: 2, name: group, exact: true }).count(), 1, 'the toggle sits in its heading');
         const box = await toggle.boundingBox();
         assert(box.height >= 43.99, `${group}: 44px target`);
       }
@@ -82,7 +82,11 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
       assert.equal(await page.getAttribute(`#extra-${sw.id}-info`, 'aria-expanded'), 'false');
       assert.equal(await page.getAttribute(`#extra-${sw.id}`, 'aria-describedby'), `extra-${sw.id}-about`);
       assert.equal(await page.locator('#your-changes-list li').count(), 0);
-      assert(await page.isHidden('#your-changes'), 'no Your changes at the defaults');
+      assert.equal(await page.textContent('#your-changes-title'), 'Your changes (0)', 'a closed summary at the top, empty at the defaults');
+      assert.equal(await page.getAttribute('#your-changes', 'open'), null);
+      assert(await page.isHidden('#your-changes-list'));
+      await page.click('#your-changes > summary');
+      assert(await page.isVisible('#your-changes-none'), 'opened, it says nothing differs');
       // A firmware switch relinks a kept Extra's title to that release's documentation.
       const other = manifest.releases.findLast((r) => r.tag !== release.tag && r.profile.features.some((f) => f.id === sw.id));
       const docs = async () => await page.getAttribute(`#extra-${sw.id}-link`, 'href');
@@ -162,7 +166,8 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
       assert.match(await page.textContent(`#extras-changed-${swGroup}`), new RegExp(`^\\d+ changed: .*${sw.name}`), 'the flag names the change');
       assert.match(await page.textContent('#your-changes-list li'), new RegExp(`^${sw.name} On \\(default Off\\)Reset$`));
       assert.equal(await page.textContent('#your-changes-title'), 'Your changes (1)');
-      assert(await page.isVisible('#your-changes'));
+      assert(await page.isVisible('#your-changes-list li'), 'the opened list shows it');
+      assert(await page.isHidden('#your-changes-none'));
       assert.equal(await page.textContent('#extras-changed-only'), 'Changed (1)');
       await page.click('#extras-changed-only');
       assert.equal(await page.getAttribute('#extras-changed-only', 'aria-pressed'), 'true');
@@ -189,7 +194,8 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
       assert.equal(await page.isChecked(`#extra-${sw.id}`), false);
       assert.equal(await page.evaluate(() => document.activeElement.id), `extra-${sw.id}`);
       assert.deepEqual(await flags(), changed(defaults(release.profile)));
-      assert(await page.isHidden('#your-changes'));
+      assert.equal(await page.textContent('#your-changes-title'), 'Your changes (0)');
+      assert(await page.isVisible('#your-changes-none'));
       // The filter matches names, descriptions and values; topics with no match hide, and a miss says so.
       await page.fill('#extras-filter', sw.name.toUpperCase());
       await until(async () => await page.locator('#extras .extra:visible').count() >= 1);

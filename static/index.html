@@ -10,8 +10,8 @@
 <meta name="description" content="Build custom Drizzlet firmware for Mutable Instruments Beads in your browser: choose features, control layout and defaults.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <title>Drizzlet Hygrostat</title>
-<script src="js/theme.js?v=3dff95efbc6d33d5"></script>
-<link rel="stylesheet" href="css/index.css?v=3dff95efbc6d33d5">
+<script src="js/theme.js?v=bf4817324883453f"></script>
+<link rel="stylesheet" href="css/index.css?v=bf4817324883453f">
 </head>
 <body>
 <noscript><p class="wrap warn">Enable JavaScript to build firmware, or use a ready-made update from the <a href="https://github.com/insolentconstruct/eurorack/releases">releases page</a>.</p></noscript>
@@ -65,6 +65,14 @@
 </section>
 
 <main id="workspace" class="wrap">
+  <!-- One closed line until opened: an edit lower down adds rows only when the list is open. -->
+  <details id="your-changes" class="section changes">
+    <summary><svg class="topic-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h9M3 10h9M3 15h9M16 5h1M16 10h1M16 15h1"/></svg><span id="your-changes-title">Your changes (0)</span></summary>
+    <div class="inner">
+      <p id="your-changes-none" class="note">Nothing differs from the starting point.</p>
+      <ul id="your-changes-list" aria-labelledby="your-changes-title"></ul>
+    </div>
+  </details>
   <div class="layout">
   <section class="controls" aria-labelledby="pages-title">
     <div class="section-head">
@@ -104,8 +112,14 @@
   </aside>
   </div>
 
-  <section class="extras" aria-labelledby="extras-title">
-    <h2 id="extras-title">Extras</h2>
+  <section id="scale-editor" hidden>
+    <details id="scale-panel" class="section">
+      <summary><svg class="topic-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 17h4v-4h4V9h4V5h4"/></svg>Pitch scales</summary>
+      <div class="inner"></div>
+    </details>
+  </section>
+  <!-- Every settings topic is its own section; the ones adjusted most come first. -->
+  <section class="extras" aria-label="Settings">
     <p class="note">Fixed in the firmware; starting values can change on the module.</p>
     <div class="extras-tools">
       <input id="extras-filter" type="search" placeholder="Filter Extras" aria-label="Filter Extras" autocomplete="off">
@@ -114,35 +128,23 @@
     </div>
     <p id="extras-empty" class="note" role="status"></p>
     <div id="extras"></div>
-    <!-- Below the topics: a list growing above them would move a header under a click. -->
-    <section id="your-changes" aria-labelledby="your-changes-title" hidden>
-      <h3 id="your-changes-title">Your changes</h3>
-      <ul id="your-changes-list"></ul>
-    </section>
+  </section>
+  <section id="palette-editor" hidden aria-label="Installed synths">
+    <details id="palette-panel" class="section">
+      <summary><img class="module-logo" src="images/mi-logos/plaits.png" alt="" width="27" height="27">Synths and banks <span id="palette-summary" class="note"></span></summary>
+      <div class="inner">
+        <p><a id="edit-content" href="editor.html" target="_blank" rel="noopener">Edit Beads wavetables and terrain grids</a></p>
+        <div id="palette-controls"></div>
+      </div>
+    </details>
+    <p id="palette-status" role="status"></p>
   </section>
 </main>
 
-<section id="palette-editor" class="wrap" hidden aria-label="Installed synths">
-  <details id="palette-panel">
-    <summary><img class="module-logo" src="images/mi-logos/plaits.png" alt="" width="27" height="27">Synths and banks <span id="palette-summary" class="note"></span></summary>
-    <div class="inner">
-      <p><a id="edit-content" href="editor.html" target="_blank" rel="noopener">Edit Beads wavetables and terrain grids</a></p>
-      <div id="palette-controls"></div>
-    </div>
-  </details>
-  <p id="palette-status" role="status"></p>
-</section>
 <section id="flash-meter" class="wrap" aria-label="Flash use" hidden></section>
 <section class="wrap" aria-label="Profile file">
   <button id="save-profile" type="button">Save profile</button>
   <label>Open profile <input id="open-profile" type="file" accept=".json,application/json"></label>
-</section>
-
-<section id="scale-editor" class="wrap" hidden>
-  <details id="scale-panel">
-    <summary>Pitch scales</summary>
-    <div class="inner"></div>
-  </details>
 </section>
 
 <div class="after wrap">
@@ -159,8 +161,8 @@
     <p>To go back, play another update the same way: Mutable Instruments’ firmware, or a Drizzlet release from the <a href="https://github.com/insolentconstruct/eurorack/releases">releases page</a>.</p>
   </section>
 
-  <details id="advanced">
-    <summary>Advanced</summary>
+  <details id="advanced" class="section">
+    <summary><svg class="topic-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 3v14M10 3v14M16 3v14M2 7h4M8 13h4M14 9h4"/></svg>Advanced</summary>
     <div class="inner">
       <section aria-labelledby="files-title">
         <h3 id="files-title">Files</h3>
@@ -233,6 +235,6 @@
   </div>
   <div id="library-body"></div>
 </dialog>
-<script type="module" src="js/app.js?v=3dff95efbc6d33d5"></script>
+<script type="module" src="js/app.js?v=bf4817324883453f"></script>
 </body>
 </html>
