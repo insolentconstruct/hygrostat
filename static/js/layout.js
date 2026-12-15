@@ -7,7 +7,7 @@
 // Editor rules for the layout view: where each feature sits on the module and
 // how a placement, swap or removal changes the six-byte entries. Every result
 // goes through normalise(), so the validator stays the final gate.
-import { normalise, initialEntry, pageLeds, pageSlots, amountSlots, GAIN, FEEDBACK_SLOT, SYNTH, MANUAL_DELAY } from './profile.js?v=d0e54e45626820e1';
+import { normalise, initialEntry, pageLeds, pageSlots, amountSlots, GAIN, FEEDBACK_SLOT, SYNTH, MANUAL_DELAY } from './profile.js?v=26a2f4f7f9ddc8c7';
 
 // Options for features Mutable Instruments’ firmware lacks.
 export const DRIZZLET_ONLY = new Set([25, 28, 31, 37, 38, 42, 43, 44, 45, 46, 47, 48, 49]);
