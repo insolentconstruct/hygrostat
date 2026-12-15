@@ -189,7 +189,9 @@ for (const candidate of [warning, heavy]) {
 for (const mobile of [false, true]) {
   for (const id of [9, 13, 14]) {
     const svg = guide([[id, 2, 1, 0, 0, 3]], release, 'test', mobile);
-    assert(text(svg).includes('Both inputs unplugged.'));
+    assert(text(svg).includes(id === 9 ? 'In Granular, with Synth start on Manual, both audio inputs unpatched and FREEZE off, hold [A] about 1.5 s.' :
+      id === 13 ? 'Hold [A]: Monophonic grains. Toggle monophonic grains.' : 'Hold [A]: Buffer trim. Start a fresh recording window in Granular.'));
+    assert.equal(text(svg).includes('audio inputs unpatched'), id === 9, 'only Synth start needs unpatched inputs');
   }
   const empty = guide([], release, 'test', mobile);
   assert(text(empty).includes('no options pages'));
@@ -265,7 +267,7 @@ const workflow = readFileSync('.github/workflows/pages.yml', 'utf8');
 assert(workflow.includes('  pull_request:'));
 assert(workflow.includes("github.event_name != 'pull_request' && github.ref == 'refs/heads/main'"));
 const html = read('index.html');
-for (const text of ['How to install', 'storage-recovery-2026.10.27', 'Made by Insolent Construct']) assert(html.includes(text));
+for (const text of ['How to install', 'storage-recovery-2026.11.24', 'Made by Insolent Construct']) assert(html.includes(text));
 for (const text of [':focus-visible', 'min-height: 44px']) assert(read('css/index.css').includes(text));
 // The guide drawings stay out of the page's static imports: only a dynamic import reaches them.
 assert(!/^import [^\n]*guide\.js/m.test(read('js/app.js')) && read('js/app.js').includes("import('./guide.js?v="));

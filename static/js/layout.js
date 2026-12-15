@@ -7,7 +7,10 @@
 // Editor rules for the layout view: where each feature sits on the module and
 // how a placement, swap or removal changes the six-byte entries. Every result
 // goes through normalise(), so the validator stays the final gate.
-import { normalise, initialEntry, pageLeds, pageSlots, amountSlots, GAIN, FEEDBACK_SLOT, SYNTH, MANUAL_DELAY } from './profile.js?v=433bd051ba0f0d67';
+import { normalise, initialEntry, pageLeds, pageSlots, amountSlots, GAIN, FEEDBACK_SLOT, SYNTH, MANUAL_DELAY } from './profile.js?v=60b9a876d9f1fa04';
+
+// Options for features Mutable Instruments’ firmware lacks.
+export const DRIZZLET_ONLY = new Set([25, 28, 31, 37, 38, 42, 43, 44, 45, 46, 47, 48, 49]);
 
 export const KNOBS = ['FEEDBACK', 'DRY/WET', 'REVERB'];
 // Entry byte for each kind of destination, and how many there are; a
@@ -19,8 +22,8 @@ export const pageOf = (slot) => Math.ceil(slot / 3);
 export const knobOf = (slot) => KNOBS[(slot - 1) % 3];
 export function placeName(kind, slot) {
   if (kind === 'page') return `page ${pageOf(slot)} · ${knobOf(slot)}`;
-  if (kind === 'amount') return ['', '[A] + DRY/WET', '[A] + REVERB', '[A] + FEEDBACK'][slot];
-  return ['', '[A] + SEED', '[A] + FREEZE', 'Hold [A]'][slot];
+  if (kind === 'amount') return ['', '[A]+DRY/WET', '[A]+REVERB', '[A]+FEEDBACK'][slot];
+  return ['', '[A]+SEED', '[A]+FREEZE', 'Hold [A]'][slot];
 }
 // What an action does, by feature.
 export const ACTION_DOES = { 9: 'Start the synth', 13: 'Switch monophonic grains', 14: 'Trim the buffer',
@@ -44,9 +47,9 @@ export const EXTRA_GROUPS = [
   ['Delay', [26, 35, 36, 53], 'Delay mode timing and repeats'],
   ['Mix and reverb', [32, 33, 54, 24], 'DRY/WET and REVERB'],
   ['Levels', [16, 52, 50, 40], 'Input gain and output levels'],
-  ['Synths', [31, 42], 'Plaits and Rings start-up choices'],
+  ['Synths', [31, 42], 'Plaits and Rings choices at power-on'],
   ['Resonator, exact values', [45, 46, 47, 48, 49], 'Exact bytes in place of the page knobs'],
-  ['Startup', [27, 29, 39, 15], 'How the module powers on'],
+  ['Start-up', [27, 29, 39, 15], 'What happens at power-on'],
   ['LEDs', [17, 19, 20, 22], 'Light cues'],
   ['Options page behaviour', [25, 37, 38], 'Opening, preview and closing'],
   ['Other', [], 'Settings new to this release']
@@ -55,9 +58,9 @@ export const EXTRA_GROUPS = [
 export const EXTRA_PLACES = {
   15: ['led', 'the LEDs'], 16: ['jack', 'IN L/R'], 17: ['led', 'the LEDs'], 19: ['led', 'the assignment LEDs'], 20: ['button', 'FREEZE'],
   22: ['led', 'the PITCH LEDs'], 23: ['jack', 'TIME CV'], 24: ['knob', 'REVERB'], 25: ['button', '[M]'], 26: ['button', 'SEED'],
-  27: ['jack', 'IN L/R'], 28: ['jack', 'IN L/R'], 29: ['button', 'SEED'], 30: ['knob', 'PITCH'], 31: ['button', '[A] + FREEZE'],
+  27: ['jack', 'IN L/R'], 28: ['jack', 'IN L/R'], 29: ['button', 'SEED'], 30: ['knob', 'PITCH'], 31: ['button', '[A]+FREEZE'],
   32: ['knob', 'DRY/WET'], 33: ['knob', 'REVERB'], 34: ['chip', 'the grain engine'], 35: ['knob', 'FEEDBACK'], 36: ['knob', 'DENSITY'],
-  37: ['button', '[M]'], 38: ['button', '[M]'], 39: ['chip', 'start-up'], 42: ['button', '[A] + FREEZE'], 45: ['chip', 'the resonator'],
+  37: ['button', '[M]'], 38: ['button', '[M]'], 39: ['chip', 'start-up'], 42: ['button', '[A]+FREEZE'], 45: ['chip', 'the resonator'],
   46: ['chip', 'the resonator'], 47: ['chip', 'the resonator'], 48: ['chip', 'the resonator'], 49: ['chip', 'the resonator'],
   50: ['jack', 'OUT L/R'], 51: ['jack', 'OUT R'], 52: ['jack', 'IN L/R'], 53: ['button', '[A] gesture'], 54: ['knob', 'REVERB'], 55: ['jack', 'TIME CV']
 };
@@ -102,7 +105,8 @@ export function valueLabel(f, value) {
   return f.id === 5 && f.values[value] === 'Off' ? 'No limiter' : f.values[value];
 }
 export function stateLabel(f, state) {
-  if (f.id === GAIN) return ['On [A] + FEEDBACK', 'On no knob', 'On a knob'][state];
+  if (f.id === GAIN) return ['On [A]+FEEDBACK', 'On no knob', 'On a knob'][state];
+  if (state === 0 && DRIZZLET_ONLY.has(f.id)) return 'Use the default';
   if (state === 0) return f.id === 12 ? 'No diffusion' : 'Use stock behaviour';
   if (f.id === 39) return 'Start in this quality';
   if (f.id === MANUAL_DELAY) return 'Assign a delay toggle';
@@ -111,10 +115,11 @@ export function stateLabel(f, state) {
 // The hint under each state choice.
 export function stateHint(f, state, entry) {
   if (f.id === GAIN) return state === 1 ? 'Hold [A] still returns to automatic gain.' : 'Hold [A] and turn it; releasing [A] saves the gain.';
+  if (state === 0 && DRIZZLET_ONLY.has(f.id)) return 'Not in Mutable Instruments’ firmware.';
   if (state === 0) return f.id === 12 ? 'Grains go to the reverb unsoftened.' : 'As in Mutable Instruments’ firmware.';
   if (state === 1 && f.id === MANUAL_DELAY) {
     if (entry?.[1] === 1 && !entry[2]) return 'Delay toggle is off.';
-    return 'An assigned gesture toggles delay in Granular with synth mode off.';
+    return 'A gesture switches delay on and off. Granular only, and not while a synth plays.';
   }
   if (state === 1) return f.id === 39 ? 'Each start-up until something is saved; [A] still changes it, and once saved your choice wins.' : 'No control on the module.';
   return placeable(f) ? 'On a control; your changes are saved.' : 'Its own gesture changes it; your changes are saved.';
@@ -122,6 +127,7 @@ export function stateHint(f, state, entry) {
 // One line for a feature's current setting.
 export function summary(f, e) {
   if (f.id === GAIN) return e[1] === 1 ? 'On no knob' : 'Input gain';
+  if (!e[1] && DRIZZLET_ONLY.has(f.id)) return f.values ? valueLabel(f, 0) : 'Not set';
   if (!e[1]) return f.id === 12 ? 'No diffusion' : 'Stock';
   // Start in quality applies at each start-up until something is saved.
   if (f.id === 39) return e[2] ? 'Starts in ' + valueLabel(f, e[2]) : valueLabel(f, 0);
@@ -185,6 +191,7 @@ export function afterUnplace(entries, profile, id, kind) {
   const f = feature(profile, id);
   const e = entryOf(unplace(entries, profile, id, kind), f);
   if (id === GAIN) return 'is on no knob';
+  if (!e[1] && DRIZZLET_ONLY.has(f.id)) return 'goes back to its default';
   if (!e[1]) return f.id === 12 ? 'turns diffusion off' : 'goes back to stock behaviour';
   if (e[1] === 1) return `always uses ${valueLabel(f, e[2])}`;
   return `stays on ${places(e).map((p) => placeName(p.kind, p.slot)).join(' and ')}`;

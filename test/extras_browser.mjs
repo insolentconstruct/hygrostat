@@ -97,6 +97,23 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
       }
       await until(async () => await page.textContent('#fingerprint') === fp);
 
+      // Opening the first page is fixed only when that extra is set.
+      const pageOrder = await page.textContent('#page-order');
+      assert.match(pageOrder, /Reopening returns to the last page shown\./);
+      const openingGroup = `#extras-toggle-${groupId('Options page behaviour')}`;
+      await page.click(openingGroup);
+      assert.equal(await page.textContent('#extra-38 option[value="0"]'), 'Last used (default)');
+      await page.selectOption('#extra-38', '1');
+      assert.match(await page.textContent('#page-order'), /Holding \[M\] always opens page 1; taps go .*skipping empty pages\.$/);
+      await page.selectOption('#extra-38', '0');
+      assert.equal(await page.textContent('#page-order'), pageOrder);
+      await page.click(openingGroup);
+      await until(async () => await page.textContent('#fingerprint') === fp);
+
+      await page.click('#cell-1');
+      assert.equal(await page.locator('#inspector .note').filter({ hasText: 'Used until you change' }).textContent(),
+        'Used until you change it on the module, and after a settings reset. Values already saved by RC1 or later usually stay.');
+
       // The keyboard opens and closes a group; focus stays on its toggle.
       const toggle = `#extras-toggle-${swGroup}`;
       await page.focus(toggle);
@@ -203,7 +220,7 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
       assert(await page.isVisible(`#extra-${sw.id}`), 'the match shows, its topic open');
       assert.equal(await page.locator('#extras .extra-group:visible').count(), await page.locator('#extras .extra-group:has(.extra:not([hidden]))').count());
       await page.fill('#extras-filter', 'no such extra zzz');
-      await until(async () => await page.textContent('#extras-empty') === 'No Extra matches.');
+      await until(async () => await page.textContent('#extras-empty') === 'No extra matches.');
       assert.equal(await page.locator('#extras .extra-group:visible').count(), 0);
       await page.fill('#extras-filter', '');
       await until(async () => await page.textContent('#extras-empty') === '');

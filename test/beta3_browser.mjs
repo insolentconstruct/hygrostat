@@ -22,7 +22,7 @@ const { unshare } = await import(pathToFileURL(resolve(site, 'js/profile.js')).h
 const { featureHelp } = await import(pathToFileURL(resolve(site, 'js/help.js')).href);
 const { bankWarning, EXTRA_GROUPS, extraGroup, placeable } = await import(pathToFileURL(resolve(site, 'js/layout.js')).href);
 // Value 0 is the stock or default choice, so the menu marks it only when its label does not.
-const labels = (f) => f.values.map((v, i) => i === 0 && !/\b(stock|default)\b/i.test(v) ? `${v} (stock)` : v);
+const labels = (f) => f.values.map((v, i) => i === 0 && !/\b(stock|default)\b/i.test(v) ? `${v} (${[25, 28, 31].includes(f.id) ? 'default' : 'stock'})` : v);
 for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['webkit', webkit]]) {
   const browser = await engine.launch();
   try {
@@ -43,9 +43,9 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     // Extras: labelled groups from the ID table; each title links its documentation, and More holds only real details.
     const extras = release.profile.features.filter((f) => f.default_in_block === false || !placeable(f));
     assert.deepEqual(await page.locator('#extras [id^=extras-group-]').allTextContents(),
-      ['Grains and pitch', 'Delay', 'Mix and reverb', 'Levels', 'Synths', 'Startup', 'LEDs', 'Options page behaviour']);
+      ['Grains and pitch', 'Delay', 'Mix and reverb', 'Levels', 'Synths', 'Start-up', 'LEDs', 'Options page behaviour']);
     const groups = { 'Grains and pitch': [23, 28, 30], Delay: [26], 'Mix and reverb': [24, 32, 33], Levels: [16], Synths: [31],
-      'Resonator, exact values': [], Startup: [15, 27, 29], LEDs: [17, 19, 20, 22], 'Options page behaviour': [25], Other: [] };
+      'Resonator, exact values': [], 'Start-up': [15, 27, 29], LEDs: [17, 19, 20, 22], 'Options page behaviour': [25], Other: [] };
     // Later releases' IDs (Beta 4's 34–55) may join the table; Beta 3 shows only its own.
     const listed = (ids) => ids.filter((id) => release.profile.features.some((f) => f.id === id)).sort((x, y) => x - y);
     assert.deepEqual(Object.fromEntries(EXTRA_GROUPS.map(([group, ids]) => [group, listed(ids)])), groups);
@@ -75,7 +75,7 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
       assert.equal(await page.locator(`#extra-${f.id}-start`).count(), f.id === 31 ? 1 : 0, 'only a value the module can change is a starting value');
     }
     assert.equal(await page.textContent('#extra-31-name'), 'Starting bank');
-    assert.match(await page.textContent('#extra-31-about'), /\[A\] \+ FREEZE steps the bank/);
+    assert.match(await page.textContent('#extra-31-about'), /\[A\]\+FREEZE usually steps the bank/);
     assert.equal(await page.textContent('#extra-31-start'), 'Starting value. Its own gesture changes it; your changes are saved.');
     assert.equal(await page.getAttribute('#extra-31', 'aria-describedby'), 'extra-31-about extra-31-start');
     assert.equal(await page.getAttribute('#extra-32', 'aria-describedby'), 'extra-32-about');
@@ -137,7 +137,7 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     await page.click('#confirm-replace');
     await until(async () => (await entries()).some((e) => e[0] === 9 && e[5] === 2));
     const warning = bankWarning((await entries()), release.profile);
-    assert.match(warning, /Synth start is on \[A\] \+ FREEZE/);
+    assert.match(warning, /Synth start is on \[A\]\+FREEZE/);
     await until(async () => await page.isVisible('#bank-warning'));
     assert.equal(await page.textContent('#bank-warning'), warning);
     assert.equal(await page.textContent('#inspector-bank-warning'), warning);

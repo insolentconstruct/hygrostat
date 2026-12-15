@@ -47,7 +47,7 @@ assert.equal(stateHint({ id: 5 }, 1), 'No control on the module.');
 assert.equal(summary(f, entry(1, 4)), 'Starts in Scorched cassette');
 assert.equal(summary(f, entry(1, 0)), 'Keep current');
 assert.equal(summary(f, entry(0, 4)), 'Stock');
-assert.equal(extraGroup(f), 'Startup');
+assert.equal(extraGroup(f), 'Start-up');
 assert(GROUPS.find(([name]) => name === 'Sound')[1].includes(39));
 const help = featureHelp(f, release);
 assert(help.description.length > 15 && help.description.length < 180);

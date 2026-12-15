@@ -23,23 +23,23 @@
 // See http://creativecommons.org/licenses/MIT/ for more information.
 //
 // Knob cards port options_guide.py: 270-degree arcs and the same LED ladder.
-import { effectiveScales, PULSE_NAMES } from './scales.js?v=433bd051ba0f0d67';
-import { synthLock } from './palette.js?v=433bd051ba0f0d67';
-import { defaults, equal, encodeProfile, pageLeds, PAGE_LEDS, GAIN, TOGGLES, MANUAL_DELAY } from './profile.js?v=433bd051ba0f0d67';
-import { processorActionHelp } from './help.js?v=433bd051ba0f0d67';
-import { pageLedName, usedPages } from './layout.js?v=433bd051ba0f0d67';
-import { RELEASE_GUIDES } from './release_guides.js?v=433bd051ba0f0d67';
-import { placeable, bankWarning } from './layout.js?v=433bd051ba0f0d67';
+import { effectiveScales, PULSE_NAMES } from './scales.js?v=60b9a876d9f1fa04';
+import { synthLock } from './palette.js?v=60b9a876d9f1fa04';
+import { defaults, equal, encodeProfile, pageLeds, PAGE_LEDS, GAIN, TOGGLES, MANUAL_DELAY } from './profile.js?v=60b9a876d9f1fa04';
+import { processorActionHelp } from './help.js?v=60b9a876d9f1fa04';
+import { pageLedName, usedPages } from './layout.js?v=60b9a876d9f1fa04';
+import { RELEASE_GUIDES } from './release_guides.js?v=60b9a876d9f1fa04';
+import { placeable, bankWarning } from './layout.js?v=60b9a876d9f1fa04';
 
 const KNOBS = ['FEEDBACK', 'DRY/WET', 'REVERB'];
-export const ACTIONS = ['None', '[A]+SEED', '[A]+FREEZE', '[A] hold'];
+export const ACTIONS = ['None', '[A]+SEED', '[A]+FREEZE', 'Hold [A]'];
 export const AMOUNTS = ['None', '[A]+DRY/WET', '[A]+REVERB', '[A]+FEEDBACK'];
 // Manual gain's knob: FEEDBACK unless feature 40 moves it, or none.
 function gainLine(entries) {
   const gain = entries.find((e) => e[0] === GAIN && e[1]);
-  if (gain?.[1] === 1) return 'Manual gain: on no knob. [A] hold resets gain when no hold action runs.';
+  if (gain?.[1] === 1) return 'Manual gain: on no knob. Holding [A] returns to automatic gain, unless it runs its own gesture.';
   const knob = gain ? KNOBS[gain[4] % 3] : 'FEEDBACK';
-  return `Manual gain: hold [A] and turn ${knob}. [A] hold resets gain when no hold action runs.`;
+  return `Manual gain: hold [A] and turn ${knob}. Holding [A] returns to automatic gain, unless it runs its own gesture.`;
 }
 export const pageName = (slot) => slot ? `[M] page ${Math.ceil(slot / 3)} · ${KNOBS[(slot - 1) % 3]}` : 'None';
 // Valid UTF-8 scale names can contain these XML 1.0 noncharacters.
@@ -148,7 +148,7 @@ function pageSteps(entries, profile) {
   if (pageLeds(profile).length === PAGE_LEDS[0].length) {
     return ['Change page: tap [M]; empty pages skip. LEDs: FEEDBACK, DRY/WET, REVERB, then all three.'];
   }
-  return ['Change page: tap [M]; empty pages skip. LEDs: pages 1-3 FEEDBACK, DRY/WET, REVERB; 4 FEEDBACK+DRY/WET; ' +
+  return ['Change page: tap [M]; empty pages skip. LEDs: pages 1–3 FEEDBACK, DRY/WET, REVERB; 4 FEEDBACK+DRY/WET; ' +
     '5 FEEDBACK+REVERB; 6 DRY/WET+REVERB; 7 all three.',
   `This profile's pages: ${usedPages(entries, profile).join(' → ')}, then back to the first.`];
 }
@@ -220,13 +220,16 @@ export function guide(entries, release, fp, mobile = false, scales = null, selec
   for (const e of entries.filter((e) => e[5])) {
     const f = feature(e);
     const extra = e[0] === 4 && f ? processorActionHelp(f, release.profile) :
-        e[0] === MANUAL_DELAY ? 'Toggle delay in Granular mode.' :
-        e[0] === 9 ? 'With Synth start on Manual, both inputs unplugged and FREEZE off.' :
-        e[0] === 13 ? 'Toggle monophonic grains.' : e[0] === 14 ? 'Start a fresh recording window.' :
+        e[0] === MANUAL_DELAY ? 'A gesture switches delay on and off. Granular only, and not while a synth plays.' :
+        e[0] === 9 ? 'In Granular, with Synth start on Manual, both audio inputs unpatched and FREEZE off' +
+          (e[5] === 3 ? `, hold [A] about 1.5 s${release.profile.hold_rules ? ' and release' : ''}.` : '.') :
+        e[0] === 13 ? 'Toggle monophonic grains.' : e[0] === 14 ? 'Start a fresh recording window in Granular.' :
+        e[0] === 7 && f ? 'Step through the installed synths; [A] shows the new colour.' :
+        e[0] === 2 && f?.values?.includes('Plate') ?
+          'The gesture switches Stock and Clouds-style; from Plate or Bloom it returns to Stock. [A] shows the new colour.' :
         TOGGLES.includes(e[0]) && f?.values?.length >= 2 ? `Switch ${f.values[0]} / ${f.values[1]}; [A] shows the new colour.` :
         '';
-    const hold = extra && e[5] === 3 ? ' Both inputs unplugged.' : '';
-    y = d.lines(margin, y + 10, `${ACTIONS[e[5]]}: ${f?.name ?? 'Unknown action'}.${hold} ${extra || 'No description available.'}`, mobile ? 43 : 140);
+    y = d.lines(margin, y + 10, `${ACTIONS[e[5]]}: ${f?.name ?? 'Unknown action'}. ${extra || 'No description available.'}`, mobile ? 43 : 140);
   }
   for (const e of entries.filter((e) => e[1] === 1 && !e[5] && e[0] !== GAIN)) {
     const f = feature(e);
@@ -244,11 +247,11 @@ export function guide(entries, release, fp, mobile = false, scales = null, selec
   const bank = features.find((f) => f.id === 31);
   if (bank) {
     const start = (entries.find((e) => e[0] === 31) || bank.default)[2];
-    y = d.lines(margin, y + 10, `${bank.name}: starts ${bank.values[start]}. ` + (bankWarning(entries, release.profile) ||
-      'While the Plaits synth plays, hold [A] and press FREEZE to step green, red, yellow.'), mobile ? 43 : 140);
+    y = d.lines(margin, y + 10, `Plaits bank: starts ${bank.values[start]}. ` + (bankWarning(entries, release.profile) ||
+      'While the Plaits synth plays, hold [A] and press FREEZE to step the banks.'), mobile ? 43 : 140);
   }
   if (release.profile.reachability_rules) {
-    y = d.lines(margin, y + 10, 'If missing or damaged Beads waves force the Plaits fallback, [A]+FREEZE steps its bank while it plays. With Synth start on Manual, [A] hold starts or stops it, with both inputs unplugged and FREEZE off. Repairing the wave content restores your profile gestures; the profile and saved settings are kept.', mobile ? 43 : 140);
+    y = d.lines(margin, y + 10, 'If missing or damaged Beads waves force the Plaits fallback, [A]+FREEZE steps its bank while it plays. In Granular, with Synth start on Manual, both audio inputs unpatched and FREEZE off, hold [A] about 1.5 s and release to start or stop it. Repairing the wave content restores your profile gestures; the profile and saved settings are kept.', mobile ? 43 : 140);
   }
   if (release.profile.version === 2) {
     y = d.lines(margin, y + 20, 'Scale cycle: Off and Chromatic are separate knob choices; SEED steps the following scales in order.', mobile ? 43 : 140);

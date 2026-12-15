@@ -179,7 +179,7 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     assert.equal(await page.locator('#draft-notice p', { hasText: 'can’t be opened' }).count(), 2);
     // While saving is paused, a Firmware change says that nothing saved changes.
     await page.selectOption('#release', earlier.tag);
-    assert.match(await page.textContent('#release-keep'), /^Saving is paused: nothing saved in this browser changes$/);
+    assert.match(await page.textContent('#release-keep'), /^Saving is paused: nothing saved in this browser changes\.$/);
     await page.click('#release-cancel');
     await page.click('#draft-discard-1');
     assert.deepEqual(await stored(page), [kept, null, '{x']);

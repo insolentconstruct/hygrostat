@@ -10,11 +10,11 @@
 <meta name="description" content="Build custom Drizzlet firmware for Mutable Instruments Beads in your browser: choose features, control layout and defaults.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <title>Drizzlet Hygrostat</title>
-<script src="js/theme.js?v=433bd051ba0f0d67"></script>
-<link rel="stylesheet" href="css/index.css?v=433bd051ba0f0d67">
+<script src="js/theme.js?v=60b9a876d9f1fa04"></script>
+<link rel="stylesheet" href="css/index.css?v=60b9a876d9f1fa04">
 </head>
 <body>
-<noscript><p class="wrap warn">Enable JavaScript to build firmware, or use a ready-made update from the <a href="https://github.com/insolentconstruct/eurorack/releases">releases page</a>.</p></noscript>
+<noscript><p class="wrap warn">Enable JavaScript to build firmware, or use a ready-made update from the <a href="https://github.com/insolentconstruct/eurorack/releases">releases page</a>. Turn monophonic grains off before going back to Mutable Instruments’ firmware.</p></noscript>
 <header class="masthead wrap">
   <div class="title-row">
     <h1>Drizzlet Hygrostat</h1>
@@ -58,7 +58,7 @@
     <p class="note">Outlined controls would change. The grid still shows your current setup.</p>
     <div id="template-changes"></div>
     <div class="inspector-actions">
-      <button id="use-template" class="primary" type="button">Use template</button>
+      <button id="use-template" class="primary" type="button">Use starting point</button>
       <button id="cancel-template" class="quiet" type="button">Cancel</button>
     </div>
   </section>
@@ -120,9 +120,9 @@
   </section>
   <!-- Every settings topic is its own section; the ones adjusted most come first. -->
   <section class="extras" aria-label="Settings">
-    <p class="note">Fixed in the firmware; starting values can change on the module.</p>
+    <p class="note">These are built into your update. A few are only starting values that you can change on the module.</p>
     <div class="extras-tools">
-      <input id="extras-filter" type="search" placeholder="Filter Extras" aria-label="Filter Extras" autocomplete="off">
+      <input id="extras-filter" type="search" placeholder="Filter extras" aria-label="Filter extras" autocomplete="off">
       <button id="extras-changed-only" class="chip" type="button" aria-pressed="false">Changed</button>
       <button id="extras-descriptions" class="chip" type="button" aria-pressed="false">Descriptions</button>
     </div>
@@ -133,7 +133,7 @@
     <details id="palette-panel" class="section">
       <summary><img class="module-logo" src="images/mi-logos/plaits.png" alt="" width="27" height="27"><span>Synths and banks</span> <span id="palette-summary" class="note"></span></summary>
       <div class="inner">
-        <p><a id="edit-content" href="editor.html" target="_blank" rel="noopener">Edit Beads wavetables and terrain grids</a></p>
+        <p><a id="edit-content" href="editor.html" target="_blank" rel="noopener">Edit Beads wavetables and terrains</a></p>
         <div id="palette-controls"></div>
       </div>
     </details>
@@ -156,9 +156,9 @@
       <a href="#install">How to install</a>
     </div>
     <p id="test-status"></p>
-    <p id="install-current">Installing keeps your stock settings and calibration. Drizzlet options saved by an earlier version reset to this profile’s starting values.</p>
+    <p id="install-current">Installing keeps your calibration and stock settings. Drizzlet options you saved with RC1 or later usually stay too, instead of this profile’s starting values. Options from Beta 3 or earlier reset to those values.</p>
     <p id="install-old" hidden>Installing keeps your calibration, but this release can lose it later. What carries over from other versions: see its <a id="install-old-notes">release notes</a>.</p>
-    <p>To go back, play another update the same way: Mutable Instruments’ firmware, or a Drizzlet release from the <a href="https://github.com/insolentconstruct/eurorack/releases">releases page</a>.</p>
+    <p>To go back, play another update the same way: Mutable Instruments’ firmware, or a Drizzlet release from the <a href="https://github.com/insolentconstruct/eurorack/releases">releases page</a>. Turn monophonic grains off before going back to Mutable Instruments’ firmware.</p>
   </section>
 
   <details id="advanced" class="section">
@@ -179,7 +179,7 @@
         <h3 id="combo-title">ST-Link combo</h3>
         <p>Bootloader and this firmware, for an ST-Link programmer instead of the WAV. Back up calibration first; see <a id="recovery" href="https://github.com/insolentconstruct/eurorack/blob/drizzlet/beads/build/docs/RECOVERY.md">recovery</a>.</p>
         <p class="warn">Never use a full-chip or mass erase: it wipes calibration and settings.</p>
-        <p>The combo writes bank 1 only; erase just the sectors it writes. The HEX carries its address; write the BIN at 0x08000000.</p>
+        <p>The combo writes flash bank 1 only (up to 0x08100000); erase just the sectors it writes. The HEX carries its address; write the BIN at 0x08000000.</p>
         <p id="combo-status">After building</p>
         <div id="combo-files" hidden><div class="result-actions"><a id="combo-hex" href="#">Combo HEX</a><a id="combo-bin" href="#">Combo BIN</a></div></div>
       </section>
@@ -195,7 +195,7 @@
       <li>When the file ends, Beads restarts by itself. If it doesn’t, start again.</li>
     </ol>
     <p class="note">All LEDs blinking red means the level was wrong: press <strong>FREEZE</strong> and play it again louder. Other problems: see the <a href="https://pichenettes.github.io/mutable-instruments-documentation/modules/beads/manual/#firmware">Beads manual</a>.</p>
-    <p class="note">Stuck at startup? Read the <a href="https://github.com/insolentconstruct/eurorack/releases/tag/storage-recovery-2026.10.27">storage recovery warnings</a>: recovery erases settings and may reset calibration.</p>
+    <p class="note">Stuck at start-up? Read the <a href="https://github.com/insolentconstruct/eurorack/releases/tag/storage-recovery-2026.11.24">storage recovery warnings</a>: recovery erases settings and may reset calibration.</p>
   </section>
 
   <section class="privacy" aria-label="Privacy">
@@ -205,7 +205,7 @@
 
   <footer>
     <div id="download-counts" aria-live="polite"></div>
-    <p>Made by Insolent Construct; <a href="https://github.com/insolentconstruct/hygrostat">source on GitHub</a>. The encoder is based on Mutable Instruments' (MIT), with sine and cosine from the GNU C Library (LGPL 2.1 or later).</p>
+    <p>Made by Insolent Construct; <a href="https://github.com/insolentconstruct/hygrostat">source on GitHub</a>. The encoder is based on Mutable Instruments’ (MIT), with sine and cosine from the GNU C Library (LGPL 2.1 or later).</p>
     <p>Inspired by <a href="https://rubato.audio/plaits-palette/">Plaits Palette</a>.</p>
     <p>The original Plaits model icons and the Beads, Plaits and Rings module logos from the <a href="https://github.com/pichenettes/mutable-instruments-documentation">Mutable Instruments documentation</a>, <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>; no endorsement implied. VA + VCF, Wave Terrain and Chiptune badges adapt <a href="https://github.com/phosphor-icons/core">Phosphor Icons</a> (MIT). The other new badges are Hygrostat drawings (MIT).</p>
     <p>Tried Drizzlet? <a href="https://github.com/insolentconstruct/eurorack/discussions">Tell us how it went</a>.</p>
@@ -235,6 +235,6 @@
   </div>
   <div id="library-body"></div>
 </dialog>
-<script type="module" src="js/app.js?v=433bd051ba0f0d67"></script>
+<script type="module" src="js/app.js?v=60b9a876d9f1fa04"></script>
 </body>
 </html>

@@ -47,12 +47,12 @@ for (const id of TOGGLES) {
   assert(fitsSlot(profile, byId(id), 'action', 1) && fitsSlot(profile, byId(id), 'action', 2) === (id !== 7));
   assert(!fitsSlot(profile, byId(id), 'action', 3));
   assert(ACTION_DOES[id]);
-  assert.match(actionHelp(byId(id), profile), id === 4 ? /Switch between Granular and Spectral/ : /two values/);
+  assert.match(actionHelp(byId(id), profile), id === 4 ? /Switch between Granular and Spectral/ : id === 7 ? /steps through the installed synths/ : /two values/);
   assert.equal(actionHelp(beta3.profile.features.find((f) => f.id === id)), '');
 }
 assert.match(actionHelp(byId(4)), /clears the recording/);
-assert.match(actionHelp(byId(7)), /\[A\] \+ SEED only/);
-assert.throws(() => place(defaults(profile), profile, 7, 'action', 2), /cannot go on \[A\] \+ FREEZE/);
+assert.match(actionHelp(byId(7)), /\[A\]\+SEED only/);
+assert.throws(() => place(defaults(profile), profile, 7, 'action', 2), /cannot go on \[A\]\+FREEZE/);
 
 // Manual gain: Off is FEEDBACK; a moved gain or another FEEDBACK amount needs the slot.
 const W = 11, D = 12;
@@ -71,7 +71,7 @@ assert.deepEqual(normalise([[GAIN, 2, 0, 0, 3, 0]], profile), []);
 assert.equal(slotCount('amount', profile), 3);
 assert.equal(slotCount('amount', beta3.profile), 2);
 assert.equal(KINDS.amount.count, 2);
-assert.equal(placeName('amount', 3), '[A] + FEEDBACK');
+assert.equal(placeName('amount', 3), '[A]+FEEDBACK');
 assert(GROUPS.some(([, ids]) => ids.includes(GAIN)));
 
 // Profiles without the new gestures encode as before and need no new firmware.
@@ -80,7 +80,7 @@ for (const entries of Object.values(templates(beta3.profile))) {
   assert.deepEqual(encodeProfile(entries, profile), encodeProfile(entries, beta3.profile));
   assert(!newGestures(entries) && !gestureFirmware(entries));
 }
-assert.match(gestureFirmware([[4, 2, 0, 7, 0, 1]]), /Beta 4/);
+assert.match(gestureFirmware([[4, 2, 0, 7, 0, 1]]), /RC1/);
 assert(newGestures([[GAIN, 1, 0, 0, 0, 0]]) && newGestures([[W, 2, 0, 0, 3, 0], [GAIN, 1, 0, 0, 0, 0]]));
 assert(!newGestures([[4, 2, 0, 7, 0, 0], [9, 2, 0, 9, 0, 1]]));
 

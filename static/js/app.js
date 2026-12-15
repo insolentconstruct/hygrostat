@@ -9,26 +9,26 @@
 // in the browser, check the .wav, offer it for download.
 
 import { defaults, decodeSettings, encodeProfile, equal, sha256, fingerprint, filenames, share, unshare, templates, validate, modes, GAIN,
-  pageLeds, gestureFirmware, exactPageRule, offeredValues, MANUAL_DELAY } from './profile.js?v=433bd051ba0f0d67';
-import { effectiveScales, validateScales } from './scales.js?v=433bd051ba0f0d67';
-import { scaleEditor } from './scale_editor.js?v=433bd051ba0f0d67';
-import { mountCounts, recordDownload, recordBuild, recordVisit, afterInteraction } from './downloads.js?v=433bd051ba0f0d67';
-import { featureHelp, actionHelp } from './help.js?v=433bd051ba0f0d67';
+  pageLeds, gestureFirmware, exactPageRule, offeredValues, MANUAL_DELAY } from './profile.js?v=60b9a876d9f1fa04';
+import { effectiveScales, validateScales } from './scales.js?v=60b9a876d9f1fa04';
+import { scaleEditor } from './scale_editor.js?v=60b9a876d9f1fa04';
+import { mountCounts, recordDownload, recordBuild, recordVisit, afterInteraction } from './downloads.js?v=60b9a876d9f1fa04';
+import { featureHelp, actionHelp } from './help.js?v=60b9a876d9f1fa04';
 import { KNOBS, KINDS, libraryGroups, EXTRA_GROUPS, extraGroup, extraControl, extraPlace, ACTION_DOES, placeName, pageOf, entryOf, occupant, places, valueLabel, stateLabel,
   summary, stateHint, edit, restore, place, adjust, unplace, afterUnplace, canSwap, freeSlot, changes, fitsSlot, placeable, bankWarning, slotCount,
-  usedPages, compaction, compact } from './layout.js?v=433bd051ba0f0d67';
-import { drawPanel, highlight } from './panel.js?v=433bd051ba0f0d67';
-import { comboImages } from './combo.js?v=433bd051ba0f0d67';
-import { DRAFT, BEFORE_LINK, REFUSED, readDraft, setAside, put, forgetDraft, keepAside, keeper, describe } from './draft.js?v=433bd051ba0f0d67';
+  usedPages, compaction, compact, DRIZZLET_ONLY } from './layout.js?v=60b9a876d9f1fa04';
+import { drawPanel, highlight } from './panel.js?v=60b9a876d9f1fa04';
+import { comboImages } from './combo.js?v=60b9a876d9f1fa04';
+import { DRAFT, BEFORE_LINK, REFUSED, readDraft, setAside, put, forgetDraft, keepAside, keeper, describe } from './draft.js?v=60b9a876d9f1fa04';
 
-import { regionSupport, SECTION_NAMES, SECTION_KINDS, MAX_SHARE } from './profile.js?v=433bd051ba0f0d67';
-import { regionImage } from './region.js?v=433bd051ba0f0d67';
-import { readContent, encodeContent, decodeContent, CONTENT } from './content.js?v=433bd051ba0f0d67';
-import { grids } from './terrain.js?v=433bd051ba0f0d67';
-import { factoryTable } from './wavetables.js?v=433bd051ba0f0d67';
-import { modelInfo, modelIcon, modelTag } from './model_info.js?v=433bd051ba0f0d67';
-import { starterBanksHash } from './starter_banks.js?v=433bd051ba0f0d67';
-import { stockBanks, offeredModels, addStarterBank, defaultSelection, validateSelection, removeModel, lockSynth, synthLock, flashMeter, refit, selectedRegion, fetchAsset } from './palette.js?v=433bd051ba0f0d67';
+import { regionSupport, SECTION_NAMES, SECTION_KINDS, MAX_SHARE } from './profile.js?v=60b9a876d9f1fa04';
+import { regionImage } from './region.js?v=60b9a876d9f1fa04';
+import { readContent, encodeContent, decodeContent, CONTENT } from './content.js?v=60b9a876d9f1fa04';
+import { grids } from './terrain.js?v=60b9a876d9f1fa04';
+import { factoryTable } from './wavetables.js?v=60b9a876d9f1fa04';
+import { modelInfo, modelIcon, modelTag } from './model_info.js?v=60b9a876d9f1fa04';
+import { starterBanksHash } from './starter_banks.js?v=60b9a876d9f1fa04';
+import { stockBanks, offeredModels, addStarterBank, defaultSelection, validateSelection, removeModel, lockSynth, synthLock, flashMeter, refit, selectedRegion, fetchAsset } from './palette.js?v=60b9a876d9f1fa04';
 
 const $ = (id) => document.getElementById(id);
 const cap = (text) => text.replace(/^./, (c) => c.toUpperCase());
@@ -51,7 +51,7 @@ function status(text, kind = '') {
 
 function encodeInWorker(app) {
   return new Promise((resolve, reject) => {
-    const worker = new Worker('js/worker.js?v=433bd051ba0f0d67', { type: 'module' });
+    const worker = new Worker('js/worker.js?v=60b9a876d9f1fa04', { type: 'module' });
     worker.onmessage = ({ data }) => {
       if (data.ready) return;
       if (data.progress !== undefined) {
@@ -98,7 +98,7 @@ const payloads = () => {
 
 let revision = 0;
 // The guide drawings are the largest module and only feed the guide downloads: fetched once the page is usable.
-const guideModule = () => import('./guide.js?v=433bd051ba0f0d67')
+const guideModule = () => import('./guide.js?v=60b9a876d9f1fa04')
   .catch((cause) => { throw new Error('Could not load the guide drawings. Reload the page.', { cause }); });
 const guideURLs = [];
 const comboURLs = [];
@@ -119,7 +119,7 @@ const startingPoints = [
     ['Cloud textures', 'Slow, evolving frozen textures.'],
     ['Pitched grains', 'Tonal grains with a minor-pentatonic scale.'],
     ['Drum grains', 'Keep attacks and follow a clock.'],
-    ['Delay & freeze', 'Smooth-filter delay and fresh captures.'],
+    ['Delay & freeze', 'Smooth-filter delay and fresh recordings.'],
     ['Spectral', 'Spectral processing, with a way back to granular.']
   ]],
   ['Play a voice', [['Plaits voice', 'A synth voice started by hand.']]],
@@ -153,11 +153,11 @@ async function build(release, app) {
   const chosenScales = validateScales(scales);
   validate(chosen, release.profile, palette?.banks.length);
   const built = await prepare(release);
-  if (!built.meter.fits) throw new Error(`Remove ${-built.meter.free} bytes before building.`);
+  if (!built.meter.fits) throw new Error(`remove ${-built.meter.free} bytes before building`);
   const block = built.block;
   const original = app.slice(release.profile.offset, release.profile.offset + release.profile.size);
   if (!equal(original, encodeProfile(defaults(release.profile), release.profile))) {
-    throw new Error('Release settings do not match the release list.');
+    throw new Error('release settings do not match the release list');
   }
   const isDefault = equal(block, original) && !palette && !portableContent;
   const base = app.slice();
@@ -166,7 +166,7 @@ async function build(release, app) {
   if (!equal(app.subarray(0, offset), base.subarray(0, offset)) ||
       !equal(app.subarray(offset + release.profile.size), base.subarray(offset + release.profile.size)) ||
       JSON.stringify(decodeSettings(app.subarray(offset, offset + release.profile.size), release.profile)) !== JSON.stringify({ entries: chosen, scales: chosenScales, ...built.plaits ? { plaits: built.plaits } : {} })) {
-    throw new Error('Updated firmware check failed.');
+    throw new Error('updated firmware check failed');
   }
   const appHash = await sha256(app);
   const fp = await fingerprint(block);
@@ -179,7 +179,7 @@ async function build(release, app) {
   $('wav-hash').textContent = wavHash;
   $('expected-hash').textContent = release.wav_sha256;
   if (isDefault && wavHash !== release.wav_sha256) {
-    throw new Error('the encoded .wav does not match the release: do not install it');
+    throw new Error('the encoded WAV does not match the release: do not install it');
   }
   download = URL.createObjectURL(new Blob([wav], { type: 'audio/wav' }));
   $('download').href = download;
@@ -194,7 +194,7 @@ async function build(release, app) {
   status(isDefault ? 'Ready. Matches the release; audio checked.' : `Ready. Profile ${fp}; audio checked.`, 'ok');
   await updateGuides(release, chosen, fp, names, chosenScales);
   if (!built.written) await updateCombo(release, app, isDefault, fp, names);
-  else $('combo-status').textContent = 'Use the WAV for this region image.';
+  else $('combo-status').textContent = 'Not offered for this setup: install it with the WAV.';
   $('download').onclick = () => recordDownload(release);
   recordBuild(release);
   $('result-title').focus({ preventScroll: true });
@@ -382,7 +382,7 @@ function chooseRelease() {
 // The draft Switch copies aside: the setup on screen or, after a link or an unsaved edit, the last saved one.
 const ownDraft = () => drafts.paused ? null : saved(DRAFT);
 function releaseHint() {
-  if (drafts.paused) return 'Saving is paused: nothing saved in this browser changes';
+  if (drafts.paused) return 'Saving is paused: nothing saved in this browser changes.';
   const own = ownDraft();
   const replaced = own !== null && ![null, own].includes(saved(BEFORE_LINK)) ? ', replacing the other saved setup' : '';
   return own === null ? 'This setup is not saved in this browser: copy the Share link first to keep it' :
@@ -604,9 +604,12 @@ function renderGrid() {
 function renderPages() {
   const used = usedPages(entries, profile());
   const moves = compaction(entries, profile());
+  const firstPage = entries.some((e) => e[0] === 38 && e[1] === 1 && e[2] === 1);
+  const opening = firstPage ? 'Holding [M] always opens' : 'After power-on, holding [M] opens';
   const parts = [used.length ?
-    `${used.length} of ${pageNumbers().length} pages used. After power-on, holding [M] opens page ${used[0]}; ` +
-      `taps go ${[...used, used[0]].join(' → ')}, skipping empty pages. Reopening returns to the last page shown.` :
+    `${used.length} of ${pageNumbers().length} pages used. ${opening} page ${used[0]}; ` +
+      `taps go ${[...used, used[0]].join(' → ')}, skipping empty pages.` +
+      (firstPage ? '' : ' Reopening returns to the last page shown.') :
     'Holding [M] opens nothing: no feature is on an options page.'];
   if (moves.length && !compactPreview) {
     parts.push(' ', el('button', { type: 'button', class: 'quiet', id: 'compact-pages',
@@ -847,7 +850,7 @@ function renderExtras() {
   }).filter(Boolean);
   const shown = [...$('extras').children];
   if (shown.length !== sections.length || shown.some((section, i) => section !== sections[i])) $('extras').replaceChildren(...sections);
-  $('extras-filter').placeholder = `Filter ${extras.length} Extras`;
+  $('extras-filter').placeholder = `Filter ${extras.length} extras`;
   // Your changes: only the Extras that differ from the release's defaults, each with its own reset.
   const mine = extras.filter((f) => changed.has(f.id));
   $('your-changes-title').textContent = `Your changes (${mine.length})`;
@@ -900,7 +903,7 @@ function showExtras() {
   $('extras-changed-only').textContent = `Changed (${changedCount})`;
   $('extras-changed-only').setAttribute('aria-pressed', String(extrasView.changedOnly));
   $('extras-descriptions').setAttribute('aria-pressed', String(extrasView.allAbout));
-  $('extras-empty').textContent = visible ? '' : query ? 'No Extra matches.' : 'Nothing changed: every Extra is at its default.';
+  $('extras-empty').textContent = visible ? '' : query ? 'No extra matches.' : 'Nothing changed: every extra is at its default.';
 }
 
 // One line drawing per topic, in the topic's accent; decorative, as the name says the same.
@@ -979,7 +982,12 @@ function extra(f) {
   }
   const select = el('select', { id: `extra-${f.id}`, 'aria-labelledby': `extra-${f.id}-name`, 'aria-describedby': described });
   const offered = offeredValues(f, profile());
-  f.values.forEach((v, i) => { if (offered.includes(i)) select.add(new Option(i === 0 && e[1] !== 2 && !/\b(stock|default)\b/i.test(valueLabel(f, i)) ? `${valueLabel(f, i)} (stock)` : valueLabel(f, i), i)); });
+  const suffix = DRIZZLET_ONLY.has(f.id) ? 'default' : 'stock';
+  f.values.forEach((_, i) => {
+    const label = valueLabel(f, i);
+    if (offered.includes(i)) select.add(new Option(i === 0 && e[1] !== 2 && !/\b(stock|default)\b/i.test(label) ?
+      `${label} (${suffix})` : label, i));
+  });
   select.value = e[1] ? e[2] : 0;
   select.onchange = () => {
     const v = Number(select.value);
@@ -1137,7 +1145,10 @@ function renderInspector() {
       };
       body.push(el('label', { class: 'field', for: 'value' }, `${label} (0–255)`, input));
     }
-    if (e[1] === 2) body.push(el('p', { class: 'note', text: 'Used after installing and after a settings reset.' }));
+    if (e[1] === 2) body.push(el('p', { class: 'note', text: regionSupport(selected().profile) ?
+      'Used until you change it on the module, and after a settings reset. ' + ([11, 12].includes(f.id) ?
+        'An amount you changed with RC1 or later stays.' : 'Values already saved by RC1 or later usually stay.') :
+      'Used until you change it on the module, and after a settings reset.' }));
   }
   for (const [where, allowed, title] of [['page', f.page && e[1] === 2, 'Options page position'],
     ['amount', f.amount && e[1] === 2, 'Hold [A] and turn'],
@@ -1344,7 +1355,7 @@ function readSetup(saved, imported = true) {
   if (next !== null) next = validateSelection(next);
   else if (saved.setup && regionSupport(saved.release.profile)) next = defaultSelection(saved.release);
   else if (saved.plaits) {
-    if (saved.plaits.directory.length) throw new Error('This older profile does not identify all installed models or custom content. Reopen its original setup and save a portable profile before importing it. Your current selection is kept.');
+    if (saved.plaits.directory.length) throw new Error('This profile file is from an older version and does not list its models. Open the setup it came from, save it again, then open the new file. Nothing was changed.');
     const stock = defaultSelection(saved.release);
     const banks = saved.plaits.banks.length ? saved.plaits.banks : stock.banks;
     next = validateSelection({ ...stock, banks, models: [...new Set([...stock.models, ...banks.flat()])] });
@@ -1395,7 +1406,7 @@ function renderMeter(meter) {
     ...meter.sections.map((s) => el('p', { text: `${s.kind}: ${s.bytes} B` })),
     el('p', { class: meter.fits ? 'note' : 'warn', text: meter.fits ? `Free to 0x08100000: ${meter.free} B.` :
       `${-meter.free} B too large. Choose which models or sections to remove; nothing is dropped automatically.` }),
-    el('p', { text: `Install audio: ${meter.seconds.toFixed(1)} s (estimated install time). Profile: ${meter.profile} / ${meter.profile + meter.profileFree} B.` }));
+    el('p', { text: `The update plays for about ${(meter.seconds / 60).toFixed(1)} minutes. Profile: ${meter.profile} / ${meter.profile + meter.profileFree} B.` }));
 }
 
 function changePalette(next) {
@@ -1427,8 +1438,10 @@ function renderPalette() {
   const rows = offeredModels(release);
   const controls = $('palette-controls');
   const missing = refit(current, release);
+  const models = missing.missing.length ? manifest.releases.flatMap((r) => r.content?.models ?? []) : [];
+  const modelName = (id) => models.findLast((m) => m.id === id)?.name ?? id;
   $('palette-status').textContent = [synthLock(current), missing.missing.length ?
-    `Refit required: models ${missing.missing.join(', ')} are unavailable. Replace their bank slots, then remove them.` : '',
+    `This release lacks these models: ${missing.missing.map(modelName).join(', ')}. Put other models in their bank slots, then remove them.` : '',
   missing.ringsMissing ? 'Rings is unavailable. Remove it to continue.' : ''].filter(Boolean).join(' ');
   const toggle = (label, on, change, disabled = false, icon = null) => {
     const input = el('input', { type: 'checkbox', disabled });
@@ -1439,11 +1452,10 @@ function renderPalette() {
   const children = [toggle('Beads wavetables (WAVE)', current.wave, (wave) => changePalette({ ...current, wave }), !current.models.length,
     modelBadge('wave')),
   toggle('Rings synth', current.rings, (rings) => changePalette({ ...current, rings }), !release.content?.rings && !current.rings, modelBadge('rings')),
-    el('p', { class: 'note', text: 'Bank colours follow FEEDBACK bank order. Each bank has eight slots.' })];
+    el('p', { class: 'note', text: 'While Plaits plays, [A]+FREEZE steps the banks, shown green, red and yellow in turn, and FEEDBACK picks one of the bank’s eight models.' })];
   const cpu = release.content?.model_cpu;
   if (cpu && current.banks.length) children.push(el('p', { class: 'note', text:
-    `CPU screening uses the highest observed six-voice Seed3 callback peak in each bank, multiplied by ${cpu.screening_ratio}.` +
-    ' These estimates use a historical margin. Beads transfer is unverified. Production Plaits uses 48 kHz. The 24 kHz limit is provisional.' }));
+    'CPU figures are estimates from a development board, not a Beads. A bank over the limit may crackle; you can still build it.' }));
   const starters = el('fieldset', {}, el('legend', { text: 'Starter banks' }),
     el('p', { class: 'note', text: 'Add eight models as a bank. Your models and banks stay installed. Flash fit is checked before applying.' }));
   for (const bank of starterBanks) {
@@ -1494,14 +1506,14 @@ function renderPalette() {
         const peak = peaks.length ? Math.max(...peaks) : null;
         const screened = peak === null ? null : peak * cpu.screening_ratio;
         const label = `${rate / 1000} kHz`;
-        const coverage = peaks.length < bank.length ? ' · incomplete screening (some slots unmeasured)' : '';
+        const coverage = peaks.length < bank.length ? ' · some slots unmeasured' : '';
         group.append(el('p', { class: 'note', text: screened === null ? `${label} · CPU unmeasured` :
-          `${label} · Seed3 peak ${peak.toFixed(1)}% · screened ${screened.toFixed(1)}% · limit ${limit.toFixed(1)}%` +
+          `${label} · estimated CPU ${screened.toFixed(1)}%, limit ${limit.toFixed(1)}%` +
           coverage }));
         if (screened > limit) {
           warnings.push(`cpu:${bank.join(',')}@${rate}`);
           group.append(el('p', { class: 'bank-cpu-warning', role: 'alert',
-            text: `CPU WARNING: Bank ${index + 1} may crackle at ${label}. The estimate exceeds the working limit. You can still export.` }));
+            text: `CPU warning: bank ${index + 1} may crackle at ${label}.` }));
         }
       }
     } else {
@@ -1532,7 +1544,7 @@ function renderPalette() {
   controls.replaceChildren(...children);
   if (missing.missing.length) warnings.push(`refit:${missing.missing.join(',')}`);
   if (missing.ringsMissing) warnings.push('rings-missing');
-  const attention = [warnings.some((key) => key.startsWith('cpu:')) && 'CPU warning', (missing.missing.length || missing.ringsMissing) && 'refit required'].filter(Boolean);
+  const attention = [warnings.some((key) => key.startsWith('cpu:')) && 'CPU warning', (missing.missing.length || missing.ringsMissing) && 'content unavailable'].filter(Boolean);
   const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
   $('palette-summary').textContent = [[current.wave && 'Beads wavetables', current.rings && 'Rings',
     current.models.length && `${count(current.models.length, 'model')} in ${count(current.banks.length, 'bank')}`].filter(Boolean).join(', '),
@@ -1745,7 +1757,7 @@ async function checkCapabilities() {
   }
   // A constructor alone does not establish support for module workers.
   await new Promise((resolve, reject) => {
-    const worker = new Worker('js/worker.js?v=433bd051ba0f0d67', { type: 'module' });
+    const worker = new Worker('js/worker.js?v=60b9a876d9f1fa04', { type: 'module' });
     const done = (error) => {
       clearTimeout(timer); worker.terminate();
       error ? reject(error) : resolve();
@@ -1781,7 +1793,7 @@ async function init() {
   }
   $('compatibility').hidden = true;
   try {
-    const response = await fetch('manifest.json?v=433bd051ba0f0d67', { cache: 'no-cache' });
+    const response = await fetch('manifest.json?v=60b9a876d9f1fa04', { cache: 'no-cache' });
     manifest = await response.json();
   } catch {
     status('Could not load the release list.', 'error');
@@ -1793,7 +1805,7 @@ async function init() {
     status('Unsupported release list.', 'error'); return;
   }
   try {
-    const response = await fetch('starter-banks.json?v=433bd051ba0f0d67');
+    const response = await fetch('starter-banks.json?v=60b9a876d9f1fa04');
     if (!response.ok) throw new Error('Could not load starter banks.');
     const bytes = new Uint8Array(await response.arrayBuffer());
     if (await sha256(bytes) !== starterBanksHash) throw new Error('Starter banks differ from this editor version. Reload to update.');

@@ -7,9 +7,20 @@ import { readFileSync } from 'node:fs';
 import { defaults, encodeProfile, decodeProfile, validate, templates, normalise, initialEntry, modes,
   share, unshare } from '../static/js/profile.js';
 import { KINDS, GROUPS, EXTRA_GROUPS, extraGroup, placeable, ACTION_DOES, edit, place, unplace, afterUnplace, canSwap, freeSlot, changes, restore, occupant,
-  entryOf, places, valueLabel, stateLabel, summary, placeName } from '../static/js/layout.js';
+  entryOf, places, valueLabel, stateLabel, stateHint, summary, placeName } from '../static/js/layout.js';
 const manifest = JSON.parse(readFileSync(new URL('../static/manifest.json', import.meta.url)));
 const profile = manifest.releases[0].profile;
+const latest = manifest.releases.at(-1).profile;
+const offLabels = (id) => {
+  const feature = latest.features.find((f) => f.id === id);
+  return [stateLabel(feature, 0), stateHint(feature, 0), summary(feature, [id, 0])];
+};
+assert.deepEqual(offLabels(38), ['Use the default', 'Not in Mutable Instruments’ firmware.', 'Last used']);
+assert.deepEqual(offLabels(45), ['Use the default', 'Not in Mutable Instruments’ firmware.', 'Not set']);
+assert.equal(afterUnplace([[43, 2, 0, 1, 0, 0]], latest, 43, 'page'), 'goes back to its default');
+for (const id of [39, 53]) {
+  assert.deepEqual(offLabels(id), ['Use stock behaviour', 'As in Mutable Instruments’ firmware.', 'Stock']);
+}
 const features = profile.features;
 const bytes = (entries) => encodeProfile(entries, profile).join();
 
@@ -169,11 +180,11 @@ for (const f of features.filter((f) => f.action)) assert(ACTION_DOES[f.id], f.na
 const extraIds = EXTRA_GROUPS.flatMap(([, ids]) => ids);
 assert.equal(new Set(extraIds).size, extraIds.length, 'extras occur in one group only');
 assert.deepEqual(EXTRA_GROUPS.map(([name]) => name), ['Grains and pitch', 'Delay', 'Mix and reverb', 'Levels', 'Synths',
-  'Resonator, exact values', 'Startup', 'LEDs', 'Options page behaviour', 'Other']);
+  'Resonator, exact values', 'Start-up', 'LEDs', 'Options page behaviour', 'Other']);
 for (const release of manifest.releases) {
   for (const f of release.profile.features.filter((f) => f.default_in_block === false || !placeable(f))) assert(extraIds.includes(f.id), f.name);
 }
-assert.deepEqual([15, 27, 29, 39].map((id) => extraGroup({ id })), Array(4).fill('Startup'));
+assert.deepEqual([15, 27, 29, 39].map((id) => extraGroup({ id })), Array(4).fill('Start-up'));
 assert.deepEqual([17, 19, 20, 22].map((id) => extraGroup({ id })), Array(4).fill('LEDs'));
 assert.deepEqual([25, 37, 38].map((id) => extraGroup({ id })), Array(3).fill('Options page behaviour'));
 assert.deepEqual([23, 55, 30, 28, 34, 51].map((id) => extraGroup({ id })), Array(6).fill('Grains and pitch'));

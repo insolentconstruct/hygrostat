@@ -40,8 +40,8 @@ for (const mobile of [false, true]) {
   const text = [...svg.matchAll(/<text\b[^>]*>(.*?)<\/text>/g)].map((m) => m[1]).join(' ');
   assert.match(text, /missing or damaged Beads waves force the Plaits fallback/);
   assert.match(text, /\[A\]\+FREEZE steps its bank while it plays/);
-  assert.match(text, /Synth start on Manual, \[A\] hold starts or stops it/);
-  assert.match(text, /both inputs unplugged and FREEZE off/);
+  assert.match(text, /Synth start on Manual, both audio inputs unpatched and FREEZE off, hold \[A\] about 1\.5 s and release to start or stop it/);
+  assert.match(text, /both audio inputs unpatched and FREEZE off/);
   assert.match(text, /Repairing the wave content restores your profile gestures/);
   assert.match(text, /profile and saved settings are kept/);
   const previous = structuredClone(release);

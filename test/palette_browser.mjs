@@ -86,7 +86,7 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     await page.goto(base + '#' + fragment);
     await until(async () => await page.locator('#build').isEnabled());
     assert.match(await page.textContent('#flash-meter'), /WAVE: 100396 B/);
-    assert.match(await page.locator('.bank-cpu-warning').textContent(), /CPU WARNING: Bank 1 may crackle at 48 kHz/);
+    assert.match(await page.locator('.bank-cpu-warning').textContent(), /CPU warning: bank 1 may crackle at 48 kHz/);
     // A CPU warning opens the collapsed section and shows in its summary.
     assert.equal(await page.getAttribute('#palette-panel', 'open'), '');
     assert.match(await page.textContent('#palette-summary'), /2 models in 1 bank · CPU warning/);
@@ -109,7 +109,7 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     await showExtra(page, 16);
     await page.click('#extra-16');
     await until(async () => await page.getAttribute('#share', 'href') === unchanged);
-    assert.match(await page.locator('#palette-controls').textContent(), /32 kHz · Seed3 peak 40.0% · screened 41.8% · limit 97.0% · incomplete screening/);
+    assert.match(await page.locator('#palette-controls').textContent(), /32 kHz · estimated CPU 41.8%, limit 97.0% · some slots unmeasured/);
     // Each synth and model checkbox sits on its own row.
     const rows = await page.$$eval('#palette-controls > label.field', (labels) => labels.map((label) => { const { top, bottom } = label.getBoundingClientRect(); return { top, bottom }; }));
     assert(rows.length > 2 && rows.every((row, i) => row.bottom > row.top && (!i || row.top >= rows[i - 1].bottom - 1)), `${name}: palette checkboxes share a row`);
@@ -150,7 +150,7 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     assert.equal(saved.v, 1);
     await openPalette(page);
     await page.getByLabel('Model 1', { exact: false }).uncheck();
-    await until(async () => (await page.textContent('#palette-status')).includes('locked to Beads'));
+    await until(async () => (await page.textContent('#palette-status')).includes('locked to the wavetable synth'));
     assert(await page.getByLabel('Beads wavetables (WAVE)', { exact: true }).isDisabled());
     await page.setInputFiles('#open-profile', { name: 'profile.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(saved)) });
     await until(async () => await page.locator('#build').isEnabled());
@@ -181,9 +181,9 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     assert(await page.getByLabel('Model 1', { exact: false }).isChecked());
     offered = { ...release, content: { ...release.content, models: release.content.models.slice(0, 1) } };
     await page.reload();
-    await until(async () => (await page.textContent('#palette-status')).includes('models 1 are unavailable'));
+    await until(async () => (await page.textContent('#palette-status')).includes('This release lacks these models: 1. Put other models in their bank slots, then remove them.'));
     assert.equal(await page.getAttribute('#palette-panel', 'open'), '', 'refit required opens the section');
-    assert.match(await page.textContent('#palette-summary'), /refit required/);
+    assert.match(await page.textContent('#palette-summary'), /content unavailable/);
     assert.equal(await page.getByLabel('Bank 1, slot 1', { exact: true }).inputValue(), '1');
     assert(await page.locator('#build').isDisabled());
     assert.deepEqual(errors, []);

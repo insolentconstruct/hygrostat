@@ -113,7 +113,7 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
       await page.getByLabel(/^Model 0 —/).uncheck();
       await page.getByLabel(/^Model 1 —/).uncheck();
       await until(async () => await page.locator('#build').isEnabled());
-      assert.match(await page.textContent('#palette-status'), /locked to Beads/);
+      assert.match(await page.textContent('#palette-status'), /locked to the wavetable synth/);
       assert.doesNotThrow(() => encodeProfile(lockSynth(defaults(release.profile), { wave: true, models: [] }), release.profile));
     });
     await check('null shared content ignores local terrains', async (page) => {
@@ -135,7 +135,7 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
       await page.goto(base + '#' + fragment);
       await until(async () => await page.locator('#build').isEnabled());
       await page.evaluate((hash) => { location.hash = hash; }, share(release, block));
-      await until(async () => (await page.textContent('#status')).includes('installed models'));
+      await until(async () => (await page.textContent('#status')).includes('does not list its models'));
       assert(await page.getByLabel(/^Model 1 —/).isChecked());
     });
     await check('portable editor content with default selection reopens', async (page) => {

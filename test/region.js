@@ -130,7 +130,7 @@ const refusals = [
   [{ release: RELEASE, blobs: [makeBlob(255, { ids: 2 })] }, /no valid model/]];
 for (const [input, message] of refusals) assert.throws(() => writeRegion(input), message);
 for (const bytes of [new Uint8Array(0), new Uint8Array(17 * 4096), new Uint8Array(4097), new Int8Array(4096)]) {
-  assert.throws(() => checkTerrains(bytes), { message: 'TERR must be 1 to 16 grids of 64 x 64.' });
+  assert.throws(() => checkTerrains(bytes), { message: 'TERR must be 1 to 16 grids of 64 × 64.' });
 }
 for (const count of [1, 16]) assert.doesNotThrow(() => checkTerrains(new Uint8Array(count * 4096)));
 const modelFlags = [[2, 2, 'ok'], [2, 3, 'ok'], [2, 4, 'header'], [2, 0x80000000, 'header'],
@@ -156,7 +156,7 @@ for (const [word, value, status] of [[8, 4353, 'ram'], [4, 4, 'kind'], [4, 2, 'h
 }
 for (const [row, offset] of [[0, 0], [7, 2 * 257], [192, 9]]) {
   const bad = waves.slice(); bad[(row * WAVE_ROW) * 2 + offset] ^= 1;
-  assert.throws(() => checkWaves(bad), row === 192 && offset === 9 ? /guard row/ : /samples 0-3/);
+  assert.throws(() => checkWaves(bad), row === 192 && offset === 9 ? /guard row/ : /samples 0–3/);
 }
 assert.deepEqual(blobInfo(blobs[1]), { kind: 1, first: 2, ids: 3, size: 320, crc: u32(blobs[1], 316) });
 

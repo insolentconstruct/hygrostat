@@ -22,7 +22,7 @@
 //
 // See http://creativecommons.org/licenses/MIT/ for more information.
 //
-import { effectiveScales, importScala, MAX_SCALES, PULSE_NAMES, scalaDescription, validateScales } from './scales.js?v=433bd051ba0f0d67';
+import { effectiveScales, importScala, MAX_SCALES, PULSE_NAMES, scalaDescription, validateScales } from './scales.js?v=60b9a876d9f1fa04';
 
 const node = (tag, text = '') => {
   const value = document.createElement(tag);
@@ -60,7 +60,7 @@ export function scaleEditor(root, { get, set, error, releaseKey, getLeds }) {
     const bank = effectiveScales(scales, getLeds());
     if (!bank.some((s) => s.id === chosen)) chosen = bank[0]?.id ?? null;
     const head = node('div'); head.className = 'section-head';
-    head.append(node('p', 'Choose the scales available in the Scale position, in SEED-tap order. Off and Chromatic remain separate knob choices.'),
+    head.append(node('p', 'Pitch scale has three knob zones: Off, Chromatic and Scale. These are the scales in the Scale zone, in the order SEED taps step through them.'),
       button('Restore default scales', () => { chosen = null; apply(null, 'Default scales restored.'); }));
     const list = node('ol'); list.className = 'scale-list';
     bank.forEach((scale, index) => {
@@ -132,7 +132,7 @@ export function scaleEditor(root, { get, set, error, releaseKey, getLeds }) {
     const notes = field('Notes (cents, separated by spaces or commas)', 'notes', shownNotes);
     notes.required = true;
     const color = field('LED colour', 'color', hex(scale.color), 'color');
-    const label = node('label', 'LED flash pattern');
+    const label = node('label', 'LED blink pattern');
     const pulses = node('select'); pulses.name = 'pulses'; pulses.id = 'scale-pulses';
     PULSE_NAMES.forEach((text, i) => pulses.add(new Option(text, i))); pulses.value = scale.pulses;
     label.append(pulses); form.append(label);

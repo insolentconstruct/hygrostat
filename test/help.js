@@ -25,22 +25,22 @@ for (const release of manifest.releases) {
     assert(!featureHelp(feature, { ...tagged, source_commit: development.source_commit }).url.includes(development.source_commit));
   }
 }
-assert.match(actionHelp({ id: 13 }), /gesture switches it.*no page knob/);
-assert.match(actionHelp({ id: 13 }), /Always.*no gesture/);
-assert.match(actionHelp({ id: 14 }), /Always On or Change on the module.*gesture/);
+assert.match(actionHelp({ id: 13 }), /no page knob.*gesture to switch it/);
+assert.match(actionHelp({ id: 13 }), /or fix it on or off with no gesture/);
+assert.match(actionHelp({ id: 14 }), /only through its \[A\] gesture.*On, as Always use this value or Change on the module.*give it one/);
 assert.match(actionHelp({ id: 9 }), /Manual.*gesture/);
 assert.equal(actionHelp({ id: 18 }), '');
 assert.match(featureHelp({ id: 16 }, manifest.releases[0]).description, /automatic gain unchanged/);
 assert.match(featureHelp({ id: 22 }, manifest.releases[0]).description, /ignoring CV/);
-assert.match(featureHelp({ id: 23 }, manifest.releases[0]).description, /granular.*TIME CV is unplugged/);
+assert.match(featureHelp({ id: 23 }, manifest.releases[0]).description, /In Granular, scan the recording buffer with TIME CV unpatched/);
 assert.match(featureHelp({ id: 1 }, manifest.releases[0]).description, /final pitch.*PITCH, CV and randomness/);
 const pitchSteps = featureHelp({ id: 10 }, manifest.releases[0]);
 assert.match(featureHelp({ id: 2 }, manifest.releases[0]).description, /reverb character; REVERB.*amount during play/);
-assert.match(featureHelp({ id: 3 }, manifest.releases[0]).description, /automatic delay, disable it, or widen/);
+assert.match(featureHelp({ id: 3 }, manifest.releases[0]).description, /Auto: delay at SIZE fully CW, as stock\. Disabled: stay granular.*neutral middle and no resonant boost/);
 assert.match(featureHelp({ id: 6 }, manifest.releases[0]).description, /FEEDBACK.*wet feedback loop.*recording stays unchanged/);
-assert.match(pitchSteps.description, /CCW.*relative.*CW.*before Pitch scale/);
+assert.match(pitchSteps.description, /Fifths and octaves: .*CCW, random pitch moves in steps from the PITCH setting\. Turned CW it stays free/);
 assert.match(pitchSteps.details, /C and G.*G below C \(a fourth down\).*afterwards/);
-assert.match(pitchSteps.details, /granular and Beads wavetable grains, not the continuous oscillator, Plaits or Spectral/);
+assert.match(pitchSteps.details, /grains in Granular and the wavetable synth, not the continuous oscillator, Plaits or Spectral/);
 assert.equal(manifest.releases[0].profile.features.find((f) => f.id === 10).name, 'Random pitch steps');
 const beta4 = JSON.parse(read('../static/images/beta4-catalogue/index.json'));
 const processor = beta4.profile.features.find((f) => f.id === 4);
@@ -58,7 +58,7 @@ for (const capability of [undefined, false, 'true', true]) {
     assert.match(help, /After booting into Spectral, return to Granular. Each selection saves/);
     assert.match(help, /Switching between Granular and Spectral clears the recording/);
     assert.match(help, /steady yellow, Granular green, Oliverb red and Abyss slow blinking red/);
-    assert.match(help, /flashes red twice.*FREEZE is held or active, options are open or saving, calibration or service is active, or an engine change is settling/);
+    assert.match(help, /flashes red twice.*FREEZE is engaged \(button or gate\), options are open or saving, calibration or service is active, or an engine change is settling/);
     assert.doesNotMatch(help, /page slot/);
   } else {
     assert.match(help, /With a Processor page slot, Granular switches to Spectral and any other engine switches to Granular/);
@@ -82,6 +82,28 @@ for (const capability of [undefined, false, 'true', true]) {
 assert(manifest.releases.slice(0, 2).every((release) => release.profile.processor_spectral_toggle !== true));
 // Only a release that declares it says Oliverb runs at 32 kHz; RC1 ran it at the quality's rate.
 const rc2 = manifest.releases.find((release) => release.slug === 'rc2');
+const toggles = rc2.profile.features;
+const synth = toggles.find((f) => f.id === 7);
+const reverb = toggles.find((f) => f.id === 2);
+const withoutRings = { ...rc2.profile, features: toggles.filter((f) => f.id !== 42) };
+assert.equal(actionHelp(synth, rc2.profile),
+  'The gesture steps through the installed synths; [A] shows the new colour. ' +
+  'Synth goes on [A]+SEED only: [A]+FREEZE steps the Plaits bank or Rings polyphony.');
+assert.equal(actionHelp(synth, withoutRings),
+  'The gesture steps through the installed synths; [A] shows the new colour. ' +
+  'Synth goes on [A]+SEED only: [A]+FREEZE steps the Plaits bank.');
+assert.equal(actionHelp(reverb, rc2.profile),
+  'The gesture switches Stock and Clouds-style; from Plate or Bloom it returns to Stock. [A] shows the new colour. ' +
+  'While Plaits or Rings plays, [A]+FREEZE steps the bank or polyphony instead.');
+assert.equal(actionHelp({ ...reverb, values: reverb.values.slice(0, 2) }, withoutRings),
+  'On [A]+SEED or [A]+FREEZE, the gesture switches between its two values and [A] shows the new colour. ' +
+  'In Plaits synth play [A]+FREEZE steps the bank instead.');
+for (const [id, sentence] of [[7, 'Step through the installed synths; [A] shows the new colour.'],
+  [2, 'The gesture switches Stock and Clouds-style; from Plate or Bloom it returns to Stock. [A] shows the new colour.']]) {
+  const svg = guide([[id, 2, 0, 0, 0, 1]], rc2, 'toggle');
+  const text = [...svg.matchAll(/<text\b[^>]*>(.*?)<\/text>/g)].map((m) => m[1]).join(' ');
+  assert(text.includes(sentence));
+}
 const oliverbHelp = (release) => featureHelp(release.profile.features.find((f) => f.id === 4), release).details;
 assert.equal(rc2.profile.oliverb_32k, true);
 assert.match(oliverbHelp(rc2), /Oliverb always runs at Parasites’ 32 kHz\. In Oliverb the quality sets input clipping and the quality to return to; \[A\] shows it, and changing it keeps the tail\./);

@@ -65,7 +65,7 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
       assert.equal(await page.getAttribute('#test-status a', 'href'),
         'https://github.com/insolentconstruct/eurorack/releases/tag/drizzlet-2026.12.03');
       await until(async () => await page.textContent('#combo-status') !== 'After building', 'the combo status');
-      assert.equal(await page.textContent('#combo-status'), 'Use the WAV for this region image.');
+      assert.equal(await page.textContent('#combo-status'), 'Not offered for this setup: install it with the WAV.');
       assert(await page.isHidden('#combo-files'), 'no combo downloads for a region image');
       const download = page.waitForEvent('download');
       await page.click('#download');
@@ -92,7 +92,7 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
         await page.click('#confirm-replace');
         assert.equal(await page.textContent('#inspector-title'), 'Manual delay toggle');
         assert.equal(await page.inputValue('#where-action'), '2');
-        assert.match(await page.textContent('label[for="state-1"]'), /Granular with synth mode off/);
+        assert.match(await page.textContent('label[for="state-1"]'), /Granular only, and not while a synth plays/);
         await until(async () => {
           const fingerprint = await page.getAttribute('#summary', 'data-fingerprint');
           return fingerprint && fingerprint !== before;
