@@ -6,9 +6,9 @@
 //
 // Runs the encoder off the page's main thread.
 
-import { encode } from './encoder.js?v=a9fdf812d6bad06b';
-import { decode } from './decoder.js?v=a9fdf812d6bad06b';
-import { equal } from './profile.js?v=a9fdf812d6bad06b';
+import { encode } from './encoder.js?v=e0d8671c3b2a7147';
+import { decode } from './decoder.js?v=e0d8671c3b2a7147';
+import { equal } from './profile.js?v=e0d8671c3b2a7147';
 
 self.onmessage = (event) => {
   try {

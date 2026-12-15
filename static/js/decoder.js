@@ -24,8 +24,8 @@
 //
 // Decode the generated PCM, independently demodulating and checking each packet.
 // Timing is the encoder's fixed framing, not a decoder for recorded audio.
-import { crc32 } from './profile.js?v=a9fdf812d6bad06b';
-import { sampleCount, MAX_APP_SIZE } from './encoder.js?v=a9fdf812d6bad06b';
+import { crc32 } from './profile.js?v=e0d8671c3b2a7147';
+import { sampleCount, MAX_APP_SIZE } from './encoder.js?v=e0d8671c3b2a7147';
 
 export function decode(wav, size) {
   if (!Number.isInteger(size) || size < 1 || size > MAX_APP_SIZE) {
