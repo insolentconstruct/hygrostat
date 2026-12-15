@@ -109,7 +109,6 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     await showExtra(page, 16);
     await page.click('#extra-16');
     await until(async () => await page.getAttribute('#share', 'href') === unchanged);
-    assert.match(await page.locator('#palette-controls').textContent(), /32 kHz · estimated CPU 41.8%, limit 97.0% · some slots unmeasured/);
     // Each synth and model checkbox sits on its own row.
     const rows = await page.$$eval('#palette-controls > label.field', (labels) => labels.map((label) => { const { top, bottom } = label.getBoundingClientRect(); return { top, bottom }; }));
     assert(rows.length > 2 && rows.every((row, i) => row.bottom > row.top && (!i || row.top >= rows[i - 1].bottom - 1)), `${name}: palette checkboxes share a row`);
@@ -138,7 +137,6 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     await page.getByLabel('Model 0', { exact: false }).uncheck();
     await until(async () => await page.locator('#build').isEnabled());
     assert.equal(await page.locator('.bank-cpu-warning').count(), 0);
-    assert.match(await page.locator('#palette-controls').textContent(), /32 kHz · CPU unmeasured/);
     const link = await page.getAttribute('#share', 'href');
     await page.goto(base + link);
     await until(async () => await page.locator('#build').isEnabled());

@@ -9,26 +9,26 @@
 // in the browser, check the .wav, offer it for download.
 
 import { defaults, decodeSettings, encodeProfile, equal, sha256, fingerprint, filenames, share, unshare, templates, validate, modes, GAIN,
-  pageLeds, gestureFirmware, exactPageRule, offeredValues, MANUAL_DELAY } from './profile.js?v=60b9a876d9f1fa04';
-import { effectiveScales, validateScales } from './scales.js?v=60b9a876d9f1fa04';
-import { scaleEditor } from './scale_editor.js?v=60b9a876d9f1fa04';
-import { mountCounts, recordDownload, recordBuild, recordVisit, afterInteraction } from './downloads.js?v=60b9a876d9f1fa04';
-import { featureHelp, actionHelp } from './help.js?v=60b9a876d9f1fa04';
+  pageLeds, gestureFirmware, exactPageRule, offeredValues, MANUAL_DELAY } from './profile.js?v=e97ec89d4a25160b';
+import { effectiveScales, validateScales } from './scales.js?v=e97ec89d4a25160b';
+import { scaleEditor } from './scale_editor.js?v=e97ec89d4a25160b';
+import { mountCounts, recordDownload, recordBuild, recordVisit, afterInteraction } from './downloads.js?v=e97ec89d4a25160b';
+import { featureHelp, actionHelp } from './help.js?v=e97ec89d4a25160b';
 import { KNOBS, KINDS, libraryGroups, EXTRA_GROUPS, extraGroup, extraControl, extraPlace, ACTION_DOES, placeName, pageOf, entryOf, occupant, places, valueLabel, stateLabel,
   summary, stateHint, edit, restore, place, adjust, unplace, afterUnplace, canSwap, freeSlot, changes, fitsSlot, placeable, bankWarning, slotCount,
-  usedPages, compaction, compact, DRIZZLET_ONLY } from './layout.js?v=60b9a876d9f1fa04';
-import { drawPanel, highlight } from './panel.js?v=60b9a876d9f1fa04';
-import { comboImages } from './combo.js?v=60b9a876d9f1fa04';
-import { DRAFT, BEFORE_LINK, REFUSED, readDraft, setAside, put, forgetDraft, keepAside, keeper, describe } from './draft.js?v=60b9a876d9f1fa04';
+  usedPages, compaction, compact, DRIZZLET_ONLY } from './layout.js?v=e97ec89d4a25160b';
+import { drawPanel, highlight } from './panel.js?v=e97ec89d4a25160b';
+import { comboImages } from './combo.js?v=e97ec89d4a25160b';
+import { DRAFT, BEFORE_LINK, REFUSED, readDraft, setAside, put, forgetDraft, keepAside, keeper, describe } from './draft.js?v=e97ec89d4a25160b';
 
-import { regionSupport, SECTION_NAMES, SECTION_KINDS, MAX_SHARE } from './profile.js?v=60b9a876d9f1fa04';
-import { regionImage } from './region.js?v=60b9a876d9f1fa04';
-import { readContent, encodeContent, decodeContent, CONTENT } from './content.js?v=60b9a876d9f1fa04';
-import { grids } from './terrain.js?v=60b9a876d9f1fa04';
-import { factoryTable } from './wavetables.js?v=60b9a876d9f1fa04';
-import { modelInfo, modelIcon, modelTag } from './model_info.js?v=60b9a876d9f1fa04';
-import { starterBanksHash } from './starter_banks.js?v=60b9a876d9f1fa04';
-import { stockBanks, offeredModels, addStarterBank, defaultSelection, validateSelection, removeModel, lockSynth, synthLock, flashMeter, refit, selectedRegion, fetchAsset } from './palette.js?v=60b9a876d9f1fa04';
+import { regionSupport, SECTION_NAMES, SECTION_KINDS, MAX_SHARE } from './profile.js?v=e97ec89d4a25160b';
+import { regionImage } from './region.js?v=e97ec89d4a25160b';
+import { readContent, encodeContent, decodeContent, CONTENT } from './content.js?v=e97ec89d4a25160b';
+import { grids } from './terrain.js?v=e97ec89d4a25160b';
+import { factoryTable } from './wavetables.js?v=e97ec89d4a25160b';
+import { modelInfo, modelIcon, modelTag } from './model_info.js?v=e97ec89d4a25160b';
+import { starterBanksHash } from './starter_banks.js?v=e97ec89d4a25160b';
+import { stockBanks, offeredModels, addStarterBank, defaultSelection, validateSelection, removeModel, lockSynth, synthLock, flashMeter, refit, selectedRegion, fetchAsset } from './palette.js?v=e97ec89d4a25160b';
 
 const $ = (id) => document.getElementById(id);
 const cap = (text) => text.replace(/^./, (c) => c.toUpperCase());
@@ -51,7 +51,7 @@ function status(text, kind = '') {
 
 function encodeInWorker(app) {
   return new Promise((resolve, reject) => {
-    const worker = new Worker('js/worker.js?v=60b9a876d9f1fa04', { type: 'module' });
+    const worker = new Worker('js/worker.js?v=e97ec89d4a25160b', { type: 'module' });
     worker.onmessage = ({ data }) => {
       if (data.ready) return;
       if (data.progress !== undefined) {
@@ -98,7 +98,7 @@ const payloads = () => {
 
 let revision = 0;
 // The guide drawings are the largest module and only feed the guide downloads: fetched once the page is usable.
-const guideModule = () => import('./guide.js?v=60b9a876d9f1fa04')
+const guideModule = () => import('./guide.js?v=e97ec89d4a25160b')
   .catch((cause) => { throw new Error('Could not load the guide drawings. Reload the page.', { cause }); });
 const guideURLs = [];
 const comboURLs = [];
@@ -1454,8 +1454,6 @@ function renderPalette() {
   toggle('Rings synth', current.rings, (rings) => changePalette({ ...current, rings }), !release.content?.rings && !current.rings, modelBadge('rings')),
     el('p', { class: 'note', text: 'While Plaits plays, [A]+FREEZE steps the banks, shown green, red and yellow in turn, and FEEDBACK picks one of the bank’s eight models.' })];
   const cpu = release.content?.model_cpu;
-  if (cpu && current.banks.length) children.push(el('p', { class: 'note', text:
-    'CPU figures are estimates from a development board, not a Beads. A bank over the limit may crackle; you can still build it.' }));
   const starters = el('fieldset', {}, el('legend', { text: 'Starter banks' }),
     el('p', { class: 'note', text: 'Add eight models as a bank. Your models and banks stay installed. Flash fit is checked before applying.' }));
   for (const bank of starterBanks) {
@@ -1505,19 +1503,13 @@ function renderPalette() {
         const limit = cpu.working_limits[rate];
         const peak = peaks.length ? Math.max(...peaks) : null;
         const screened = peak === null ? null : peak * cpu.screening_ratio;
-        const label = `${rate / 1000} kHz`;
-        const coverage = peaks.length < bank.length ? ' · some slots unmeasured' : '';
-        group.append(el('p', { class: 'note', text: screened === null ? `${label} · CPU unmeasured` :
-          `${label} · estimated CPU ${screened.toFixed(1)}%, limit ${limit.toFixed(1)}%` +
-          coverage }));
         if (screened > limit) {
+          const label = `${rate / 1000} kHz`;
           warnings.push(`cpu:${bank.join(',')}@${rate}`);
           group.append(el('p', { class: 'bank-cpu-warning', role: 'alert',
             text: `CPU warning: bank ${index + 1} may crackle at ${label}.` }));
         }
       }
-    } else {
-      group.append(el('p', { class: 'note', text: 'CPU unmeasured for this release.' }));
     }
     bank.forEach((id, slot) => {
       const select = el('select', { 'aria-label': `Bank ${index + 1}, slot ${slot + 1}` });
@@ -1757,7 +1749,7 @@ async function checkCapabilities() {
   }
   // A constructor alone does not establish support for module workers.
   await new Promise((resolve, reject) => {
-    const worker = new Worker('js/worker.js?v=60b9a876d9f1fa04', { type: 'module' });
+    const worker = new Worker('js/worker.js?v=e97ec89d4a25160b', { type: 'module' });
     const done = (error) => {
       clearTimeout(timer); worker.terminate();
       error ? reject(error) : resolve();
@@ -1793,7 +1785,7 @@ async function init() {
   }
   $('compatibility').hidden = true;
   try {
-    const response = await fetch('manifest.json?v=60b9a876d9f1fa04', { cache: 'no-cache' });
+    const response = await fetch('manifest.json?v=e97ec89d4a25160b', { cache: 'no-cache' });
     manifest = await response.json();
   } catch {
     status('Could not load the release list.', 'error');
@@ -1805,7 +1797,7 @@ async function init() {
     status('Unsupported release list.', 'error'); return;
   }
   try {
-    const response = await fetch('starter-banks.json?v=60b9a876d9f1fa04');
+    const response = await fetch('starter-banks.json?v=e97ec89d4a25160b');
     if (!response.ok) throw new Error('Could not load starter banks.');
     const bytes = new Uint8Array(await response.arrayBuffer());
     if (await sha256(bytes) !== starterBanksHash) throw new Error('Starter banks differ from this editor version. Reload to update.');

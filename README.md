@@ -147,10 +147,9 @@ hand. The selected release supplies the available values and controls; help
 and customized guides follow it. Keep release image and WAV pins tied to the
 actual build and run the complete agreement suites before offering it.
 
-RC1 Palette bank CPU figures use the largest matching six-voice Seed3
-callback peak per rate. The 1.044× historical screening margin is an estimate
-with unverified transfer to Beads. The limits are 96.5% at 48 kHz, 97.0% at
-32 kHz and a provisional 90.0% at 24 kHz. Over-limit banks can still export.
+The Palette warns when a Plaits bank may crackle at a given sample rate.
+The warning uses the largest matching six-voice Seed3 callback peak per rate
+and the historical screening margin. Banks with warnings can still export.
 The import in `costs/hygrostat-model-costs.json` includes 282 primary and six
 supplemental measurements. It joins them by model ID and blob SHA-256,
 including Chiptune under its measured blob hash. Model availability still
