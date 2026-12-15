@@ -1,7 +1,7 @@
 // Copyright 2026 Insolent Construct.
 // MIT licence: see encoder.js.
 // Links follow the selected release, including its source revision during development.
-import { TOGGLES, MANUAL_DELAY } from './profile.js?v=a0a14d69942d4a34';
+import { TOGGLES, MANUAL_DELAY } from './profile.js?v=89c74c9cd1dd54e9';
 const docs = 'https://github.com/insolentconstruct/eurorack/blob/{TAG}/beads/build/docs/FEATURES.md';
 const descriptions = {
   1: ['Snap final pitch, including PITCH, CV and randomness, to a scale.', 'drizzlet-options'],
@@ -48,10 +48,10 @@ const descriptions = {
   42: ['How many voices the Rings synth starts with: 1, 2 or 4. While Rings plays, [A]+FREEZE steps them; the count is saved.', 'synth-and-rings-polyphony'],
   43: ['The resonator material: Wood, String, Glass or Bell, or Marimba, Drum, Bowl or Gong with their own modes.', 'resonator'],
   44: ['How long the resonator rings: Short, Medium, Long or Very long, which sets its damping.', 'resonator'],
-  45: ['Resonator structure as a number from 0 to 255, instead of Material’s. Leave empty to use the page.', 'resonator'],
-  46: ['Resonator brightness as a number from 0 to 255, instead of Material’s. Leave empty to use the page.', 'resonator'],
-  47: ['Resonator damping as a number from 0 to 255, instead of Ring time’s. Leave empty to use the page.', 'resonator'],
-  48: ['Resonator pickup position from 0 to 255. Leave empty to use the built-in value.', 'resonator'],
+  45: ['Resonator structure as a number from 0 to 255 (128 is 0.5), instead of Material’s. Leave empty to use the page.', 'resonator'],
+  46: ['Resonator brightness as a number from 0 to 255 (128 is 0.5), instead of Material’s. Leave empty to use the page.', 'resonator'],
+  47: ['Resonator damping as a number from 0 to 255 (128 is 0.5), instead of Ring time’s. Leave empty to use the page.', 'resonator'],
+  48: ['Resonator pickup position from 0 to 255 (128 is 0.5). Leave empty to use the built-in value.', 'resonator'],
   49: ['Resonator amount from 0 to 255; 128 is unity. Leave empty to use the built-in value.', 'resonator'],
   50: ['Trim both synth audio outputs to Stock, Half, Quarter or Eighth after effects and limiting. OUT R triggers keep their level; granular, delay and spectral audio stay unchanged.', 'synth-output-level'],
   51: ['When OUT R carries grain triggers, pass the first and then every 2nd, 4th, 8th or 16th.', 'grain-trigger-output'],

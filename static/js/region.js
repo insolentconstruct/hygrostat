@@ -24,8 +24,8 @@
 //
 // The region after the app (firmware beads/blob/plaits_region.h): WAVE, TERR,
 // PLTS and RNGS sections, written as beads/build/tools/blob_sections.py does.
-import { crc32, sha256, SECTION_KINDS, SECTION_NAMES, MIN_SECTION_SIZE } from './profile.js?v=a0a14d69942d4a34';
-import { sampleCount } from './encoder.js?v=a0a14d69942d4a34';
+import { crc32, sha256, SECTION_KINDS, SECTION_NAMES, MIN_SECTION_SIZE } from './profile.js?v=89c74c9cd1dd54e9';
+import { sampleCount } from './encoder.js?v=89c74c9cd1dd54e9';
 
 export const APP_START = 0x08020000;
 export const REGION_END = 0x08100000;
