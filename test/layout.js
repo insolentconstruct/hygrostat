@@ -210,5 +210,16 @@ for (const release of manifest.releases) {
     assert.deepEqual(encodeProfile(restore(moved, release.profile, f, start), release.profile), encodeProfile(start, release.profile), `${release.tag} ${f.name}: default bytes`);
   }
 }
+// Reset another Extra while a custom starting bank stays selected.
+const customProfile = manifest.releases.at(-1).profile;
+const customStart = defaults(customProfile);
+const customBank = customProfile.features.find((f) => f.id === 31);
+const customExtra = customProfile.features.find((f) => f.id === 26);
+const customEntries = edit(customStart, customProfile, customExtra, 1, 0)
+  .filter((e) => e[0] !== 31).concat([[31, 2, 14, 0, 0, 0]]);
+assert.notDeepEqual(entryOf(customEntries, customExtra), entryOf(customStart, customExtra));
+const customReset = restore(customEntries, customProfile, customExtra, customStart, 15);
+assert.equal(entryOf(customReset, customBank)[2], 14);
+assert.deepEqual(entryOf(customReset, customExtra), entryOf(customStart, customExtra));
 assert(restores >= 60, `Extras restored (${restores})`);
 console.log(`PASS layout: ${edits} edits match the previous editor, ${placements} placements and swaps valid and local, removals keep values`);

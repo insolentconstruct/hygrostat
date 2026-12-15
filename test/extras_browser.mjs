@@ -164,7 +164,7 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
       // Your changes lists it with its default, and the Changed filter keeps only it.
       await until(async () => await page.locator('#your-changes-list li').count() === 1);
       assert.match(await page.textContent(`#extras-changed-${swGroup}`), new RegExp(`^\\d+ changed: .*${sw.name}`), 'the flag names the change');
-      assert.match(await page.textContent('#your-changes-list li'), new RegExp(`^${sw.name} On \\(default Off\\)Reset$`));
+      assert.match(await page.textContent('#your-changes-list li'), new RegExp(`^${sw.name} On \\(default Off\\)Reset to default$`));
       assert.equal(await page.textContent('#your-changes-title'), 'Your changes (1)');
       assert(await page.isVisible('#your-changes-list li'), 'the opened list shows it');
       assert(await page.isHidden('#your-changes-none'));
@@ -189,7 +189,7 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
       assert.equal(await page.inputValue('#extras-filter'), '', 'the filter is cleared');
       assert(await page.isVisible(`#extra-${sw.id}`));
       // Reset in Your changes gives back the default bytes; the last one moves focus to the Extra's own control.
-      await page.getByRole('button', { name: `Reset ${sw.name} to Off`, exact: true }).click();
+      await page.getByRole('button', { name: `Reset ${sw.name} to firmware default (Off)`, exact: true }).click();
       await until(async () => await page.textContent('#fingerprint') === fp);
       assert.equal(await page.isChecked(`#extra-${sw.id}`), false);
       assert.equal(await page.evaluate(() => document.activeElement.id), `extra-${sw.id}`);
@@ -315,11 +315,12 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
       const choice = await page.$eval(`#extra-${below.id}`, (select) => [...select.options].find((o) => !o.selected && !o.disabled).value);
       await page.selectOption(`#extra-${below.id}`, choice);
       await until(async () => await page.isVisible(`#extra-${below.id}-reset`));
+      await until(async () => await page.textContent('#fingerprint') !== fp);
       const one = await page.textContent('#fingerprint');
       await page.fill(`#extra-${number.id}`, '6');
       await page.click(`#extra-${below.id}-reset`);
       await until(async () => await page.inputValue(`#extra-${number.id}`) === '6' && await page.isHidden(`#extra-${below.id}-reset`));
-      assert.notEqual(await page.textContent('#fingerprint'), one);
+      await until(async () => await page.textContent('#fingerprint') !== one);
       await page.fill(`#extra-${number.id}`, '');
       await page.keyboard.press('Enter');
       await until(async () => await page.textContent('#fingerprint') === fp);

@@ -7,7 +7,7 @@
 // Editor rules for the layout view: where each feature sits on the module and
 // how a placement, swap or removal changes the six-byte entries. Every result
 // goes through normalise(), so the validator stays the final gate.
-import { normalise, initialEntry, pageLeds, pageSlots, amountSlots, GAIN, FEEDBACK_SLOT, SYNTH, MANUAL_DELAY } from './profile.js?v=b3ccfce9b1acc248';
+import { normalise, initialEntry, pageLeds, pageSlots, amountSlots, GAIN, FEEDBACK_SLOT, SYNTH, MANUAL_DELAY } from './profile.js?v=c27c8db4fc77b7b7';
 
 export const KNOBS = ['FEEDBACK', 'DRY/WET', 'REVERB'];
 // Entry byte for each kind of destination, and how many there are; a
@@ -265,11 +265,11 @@ export function compact(entries, profile) {
   }), profile);
 }
 // Put one feature back as a starting point has it; the others keep their entries.
-export function restore(entries, profile, f, start) {
+export function restore(entries, profile, f, start, banks = 0) {
   const candidate = explicit(entries, profile);
   const at = candidate.findIndex((e) => e[0] === f.id);
   if (at < 0) candidate.push(entryOf(start, f).slice()); else candidate[at] = entryOf(start, f).slice();
-  return normalise(candidate, profile);
+  return normalise(candidate, profile, banks);
 }
 // Features that differ from a starting point; omitted entries are Off.
 export function changes(entries, start, profile) {

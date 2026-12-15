@@ -86,6 +86,19 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     finally { await context.close(); }
   };
   try {
+    await check('Your changes shows custom starting banks and resets to Bank 1', async (page) => {
+      const chosen = { ...selection, banks: Array.from({ length: 15 }, () => Array(8).fill(0)) };
+      for (const index of [3, 14]) {
+        const entries = defaults(release.profile).filter((e) => e[0] !== 31).concat([[31, 2, index, 0, 0, 0]]);
+        const custom = encodeProfile(entries, release.profile, null, { banks: chosen.banks, directory: written.directory });
+        await page.goto(base + '#' + share(release, custom, { selection: chosen, content: null }));
+        await until(async () => (await page.locator('#your-changes-list').textContent()).includes('Starting bank'));
+        if (await page.getAttribute('#your-changes-toggle', 'aria-expanded') === 'false') await page.click('#your-changes-toggle');
+        assert.match(await page.locator('#extra-31-goto').locator('..').textContent(), new RegExp(`Starting bank Bank ${index + 1} `));
+        await page.click('#extra-31-reset');
+        assert.equal(await page.locator('#extra-31-reset').count(), 0);
+      }
+    });
     await check('Beads-only selection encodes', async (page) => {
       await page.goto(base + '#' + fragment);
       await until(async () => await page.locator('#build').isEnabled());
