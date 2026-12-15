@@ -164,7 +164,7 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
       // Your changes lists it with its default, and the Changed filter keeps only it.
       await until(async () => await page.locator('#your-changes-list li').count() === 1);
       assert.match(await page.textContent(`#extras-changed-${swGroup}`), new RegExp(`^\\d+ changed: .*${sw.name}`), 'the flag names the change');
-      assert.match(await page.textContent('#your-changes-list li'), new RegExp(`^${sw.name} On \\(default Off\\)Reset to default$`));
+      assert.match(await page.textContent('#your-changes-list li'), new RegExp(`^${sw.name} On \\(default Off\\)Reset$`));
       assert.equal(await page.textContent('#your-changes-title'), 'Your changes (1)');
       assert(await page.isVisible('#your-changes-list li'), 'the opened list shows it');
       assert(await page.isHidden('#your-changes-none'));
