@@ -28,6 +28,8 @@ import { readFileSync } from 'node:fs';
 import { validateSelection, removeModel, lockSynth, synthLock, flashMeter, refit, stockBanks } from '../static/js/palette.js';
 import { defaults, encodeProfile, decodeSettings, share, unshare } from '../static/js/profile.js';
 import { draftText, readDraft, DRAFT } from '../static/js/draft.js';
+import { modelIcon, modelTag } from '../static/js/model_info.js';
+import { existsSync } from 'node:fs';
 const manifest = JSON.parse(readFileSync(new URL('../static/manifest.json', import.meta.url)));
 const release = structuredClone(manifest.releases.at(-1));
 release.profile.region = { profile_version: 3, release: 20261121, services_version: 2 };
@@ -66,4 +68,23 @@ assert(meter.seconds > 0 && meter.fits);
 assert.equal(flashMeter(917505, null, block).fits, false);
 assert.deepEqual(refit(selection, { content: { models: [{ id: 1 }] } }, { free: -42 }),
   { missing: [0], ringsMissing: false, deficit: 42 });
-console.log('PASS palette: synth locks, explicit replacement, profile/link/draft banks, flash and refit');
+// The 24 Plaits models carry icons: the documentation's sixteen in the manual's order, then Hygrostat's own eight.
+const iconRelease = JSON.parse(readFileSync(new URL('../static/manifest.json', import.meta.url))).releases.at(-1);
+const iconed = iconRelease.content.models.filter((m) => modelIcon(m.palette));
+const own = (key) => `images/model-icons/${key}.svg`;
+assert.deepEqual(iconed.map((m) => [m.name, modelIcon(m.palette)]), [
+  ...[['VA + VCF', 'virtual-analog-vcf'], ['Phase Distortion', 'phase-distortion'], ['6-Op FM Bank A', 'dx7-bank-a'], ['6-Op FM Bank B', 'dx7-bank-b'],
+    ['6-Op FM Bank C', 'dx7-bank-c'], ['Wave Terrain', 'wave-terrain'], ['String Machine', 'string-machine'], ['Chiptune', 'chiptune']].map(([name, key]) => [name, own(key)]),
+  ...['Virtual Analog', 'Waveshaping', 'Two-op FM', 'Granular Formant', 'Harmonic Oscillator', 'Wavetable', 'Chords', 'Speech', 'Swarm', 'Filtered Noise',
+    'Particle Noise', 'Inharmonic String', 'Modal Resonator', 'Analog Bass Drum', 'Analog Snare', 'Analog Hi-hat']
+    .map((name, i) => [name, `images/plaits-icons/model_${String(i + 1).padStart(2, '0')}.png`])]);
+assert.deepEqual([modelIcon('wave'), modelIcon('rings')], ['images/mi-logos/beads.png', 'images/mi-logos/rings.png']);
+for (const path of [...iconed.map((m) => modelIcon(m.palette)), modelIcon('wave'), modelIcon('rings'), 'images/mi-logos/plaits.png']) {
+  assert(existsSync(new URL(`../static/${path}`, import.meta.url)), path);
+}
+// Every other model gets a distinct tag of at most four characters; Braids ports keep Braids' own names.
+const tags = iconRelease.content.models.filter((m) => !modelIcon(m.palette)).map((m) => modelTag(m.palette, m.name));
+assert(tags.length > 0 && tags.every((t) => t.length >= 2 && t.length <= 4) && new Set(tags).size === tags.length, tags.join(' '));
+assert.deepEqual(['csaw', 'struck-drum', 'digital-modulation'].map((key) => modelTag(key, '')), ['CSAW', 'DRUM', 'QPSK']);
+assert.deepEqual([modelIcon('constructor'), modelTag('constructor', 'Constructor')], [null, 'CONS']);
+console.log('PASS palette: synth locks, explicit replacement, profile/link/draft banks, flash, refit, model icons and tags');

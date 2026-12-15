@@ -30,3 +30,35 @@ export function modelInfo(id) {
   if (id === 59) return 'Starts fresh when reselected, with about 4 ms of silence.';
   return fresh.has(id) ? 'Starts fresh when reselected.' : '';
 }
+
+// The original sixteen Plaits models, numbered as in the Plaits manual, by catalogue palette key.
+const PLAITS_ICONS = ['virtual-analog', 'waveshaping', 'two-op-fm', 'granular-formant', 'harmonic', 'wavetable', 'chords', 'speech',
+  'swarm', 'filtered-noise', 'particle-noise', 'inharmonic-string', 'modal-resonator', 'analog-bass-drum', 'analog-snare', 'analog-hi-hat'];
+
+// Badges in the same style for the eight newer Plaits models, which have no official icons.
+const OWN_ICONS = ['virtual-analog-vcf', 'phase-distortion', 'dx7-bank-a', 'dx7-bank-b', 'dx7-bank-c', 'wave-terrain',
+  'string-machine', 'chiptune'];
+// The module logos from the Mutable Instruments documentation (CC BY-SA 3.0) for the Beads wavetables and Rings.
+const LOGOS = { wave: 'beads', rings: 'rings' };
+
+// Its icon: from the Mutable Instruments documentation (CC BY-SA 3.0), one of the badges above, or null.
+export function modelIcon(palette) {
+  const n = PLAITS_ICONS.indexOf(palette) + 1;
+  if (n) return `images/plaits-icons/model_${String(n).padStart(2, '0')}.png`;
+  if (Object.hasOwn(LOGOS, palette)) return `images/mi-logos/${LOGOS[palette]}.png`;
+  return OWN_ICONS.includes(palette) ? `images/model-icons/${palette}.svg` : null;
+}
+
+// Braids' display names for the ports of its models (braids/settings.cc algo_values).
+const BRAIDS_NAMES = { 'csaw': 'CSAW', 'fold': 'FOLD', 'ring-mod': 'RING', 'toy': 'TOY*', 'vosim': 'VOSM', 'vowel': 'VOWL',
+  'vowel-fof': 'VFOF', 'harmonics': 'HARM', 'raw-fm': 'FM', 'plucked': 'PLUK', 'bowed': 'BOWD', 'blown': 'BLOW', 'fluted': 'FLUT',
+  'struck-bell': 'BELL', 'struck-drum': 'DRUM', 'kick': 'KICK', 'cymbal': 'CYMB', 'snare': 'SNAR', 'wave-paraphonic': 'WTx4',
+  'granular-cloud': 'CLOU', 'particle-burst': 'PRTC', 'digital-modulation': 'QPSK' };
+
+// The four-character badge of a model without an icon: its Braids name, else a code from its name.
+export function modelTag(palette, name) {
+  if (Object.hasOwn(BRAIDS_NAMES, palette)) return BRAIDS_NAMES[palette];
+  const words = name.split(/[\s-]+/).filter(Boolean);
+  if (words.length > 2) return words.map((w) => w[0]).join('').slice(0, 4).toUpperCase();
+  return (words.length > 1 ? words[0].slice(0, 2) + words[1].slice(0, 2) : name.slice(0, 4)).toUpperCase();
+}

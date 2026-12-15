@@ -7,7 +7,7 @@
 // Editor rules for the layout view: where each feature sits on the module and
 // how a placement, swap or removal changes the six-byte entries. Every result
 // goes through normalise(), so the validator stays the final gate.
-import { normalise, initialEntry, pageLeds, pageSlots, amountSlots, GAIN, FEEDBACK_SLOT, SYNTH, MANUAL_DELAY } from './profile.js?v=ec24fe7ac83345d7';
+import { normalise, initialEntry, pageLeds, pageSlots, amountSlots, GAIN, FEEDBACK_SLOT, SYNTH, MANUAL_DELAY } from './profile.js?v=433bd051ba0f0d67';
 
 export const KNOBS = ['FEEDBACK', 'DRY/WET', 'REVERB'];
 // Entry byte for each kind of destination, and how many there are; a
@@ -38,13 +38,31 @@ export function libraryGroups(profile) {
   const ungrouped = profile.features.filter(({ id }) => !known.has(id)).map(({ id }) => id);
   return GROUPS.map(([name, ids]) => [name, name === 'Sound' ? [...ids, ...ungrouped] : ids]);
 }
-// Extras by what they change; an unlisted ID shows under Sound.
+// Extras by topic, with a line on what each covers; an unlisted ID shows under Other.
 export const EXTRA_GROUPS = [
-  ['Sound', [16, 23, 24, 26, 28, 30, 31, 32, 33, 34, 35, 36, 40, 42, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55]],
-  ['Startup', [15, 27, 29, 39]],
-  ['Indicators and interface', [17, 19, 20, 22, 25, 37, 38]]
+  ['Grains and pitch', [23, 55, 30, 28, 34, 51], 'TIME, PITCH, attacks and grains'],
+  ['Delay', [26, 35, 36, 53], 'Delay mode timing and repeats'],
+  ['Mix and reverb', [32, 33, 54, 24], 'DRY/WET and REVERB'],
+  ['Levels', [16, 52, 50, 40], 'Input gain and output levels'],
+  ['Synths', [31, 42], 'Plaits and Rings start-up choices'],
+  ['Resonator, exact values', [45, 46, 47, 48, 49], 'Exact bytes in place of the page knobs'],
+  ['Startup', [27, 29, 39, 15], 'How the module powers on'],
+  ['LEDs', [17, 19, 20, 22], 'Light cues'],
+  ['Options page behaviour', [25, 37, 38], 'Opening, preview and closing'],
+  ['Other', [], 'Settings new to this release']
 ];
-export const extraGroup = (f) => EXTRA_GROUPS.find(([, ids]) => ids.includes(f.id))?.[0] ?? 'Sound';
+// Where an Extra acts on the module, for its glyph: a knob, button, LED, jack or the inside.
+export const EXTRA_PLACES = {
+  15: ['led', 'the LEDs'], 16: ['jack', 'IN L/R'], 17: ['led', 'the LEDs'], 19: ['led', 'the assignment LEDs'], 20: ['button', 'FREEZE'],
+  22: ['led', 'the PITCH LEDs'], 23: ['jack', 'TIME CV'], 24: ['knob', 'REVERB'], 25: ['button', '[M]'], 26: ['button', 'SEED'],
+  27: ['jack', 'IN L/R'], 28: ['jack', 'IN L/R'], 29: ['button', 'SEED'], 30: ['knob', 'PITCH'], 31: ['button', '[A] + FREEZE'],
+  32: ['knob', 'DRY/WET'], 33: ['knob', 'REVERB'], 34: ['chip', 'the grain engine'], 35: ['knob', 'FEEDBACK'], 36: ['knob', 'DENSITY'],
+  37: ['button', '[M]'], 38: ['button', '[M]'], 39: ['chip', 'start-up'], 42: ['button', '[A] + FREEZE'], 45: ['chip', 'the resonator'],
+  46: ['chip', 'the resonator'], 47: ['chip', 'the resonator'], 48: ['chip', 'the resonator'], 49: ['chip', 'the resonator'],
+  50: ['jack', 'OUT L/R'], 51: ['jack', 'OUT R'], 52: ['jack', 'IN L/R'], 53: ['button', '[A] gesture'], 54: ['knob', 'REVERB'], 55: ['jack', 'TIME CV']
+};
+export const extraPlace = (f) => EXTRA_PLACES[f.id] ?? ['chip', 'the module'];
+export const extraGroup = (f) => EXTRA_GROUPS.find(([, ids]) => ids.includes(f.id))?.[0] ?? 'Other';
 // An extra's control: a switch for Off/On, a 0-255 number for a one-byte value, else a list.
 export const extraControl = (f) => !f.values ? 'number' :
   f.values.length === 2 && f.values[0] === 'Off' && !f.page ? 'switch' : 'select';
@@ -245,6 +263,13 @@ export function compact(entries, profile) {
     const to = e[3] && moves.get(pageOf(e[3]));
     return to ? [...e.slice(0, 3), e[3] - (pageOf(e[3]) - to) * 3, ...e.slice(4)] : e.slice();
   }), profile);
+}
+// Put one feature back as a starting point has it; the others keep their entries.
+export function restore(entries, profile, f, start, banks = 0) {
+  const candidate = explicit(entries, profile);
+  const at = candidate.findIndex((e) => e[0] === f.id);
+  if (at < 0) candidate.push(entryOf(start, f).slice()); else candidate[at] = entryOf(start, f).slice();
+  return normalise(candidate, profile, banks);
 }
 // Features that differ from a starting point; omitted entries are Off.
 export function changes(entries, start, profile) {

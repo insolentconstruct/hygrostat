@@ -43,10 +43,10 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     assert.equal(await page.getAttribute('#scale-panel', 'open'), null);
     assert.equal(await page.isVisible('.scale-list'), false);
     assert.equal(await page.isVisible('#scale-panel > summary'), true);
-    assert.equal(await page.textContent('#scale-panel > summary'), 'Pitch scales');
-    const gap = await page.evaluate(() => document.querySelector('#advanced > summary').getBoundingClientRect().top -
-      document.querySelector('#scale-panel > summary').getBoundingClientRect().bottom);
-    assert(gap > -1 && gap < 8, `Pitch scales and Advanced sit ${gap}px apart`);
+    assert.equal((await page.textContent('#scale-panel > summary')).trim(), 'Pitch scales');
+    // A top-level section, first after the options pages: above every settings topic.
+    assert(await page.evaluate(() => document.querySelector('#scale-panel').compareDocumentPosition(document.getElementById('extras-toggle-0')) & Node.DOCUMENT_POSITION_FOLLOWING),
+      'Pitch scales come before the topics');
     const startingFP = await page.textContent('#fingerprint');
     assert.equal(await page.inputValue('#extra-24'), '0');
     assert.deepEqual(await page.locator('#extra-24 option').allTextContents(), ['Keep (stock)', 'Clear']);

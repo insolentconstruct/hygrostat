@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { defaults, encodeProfile, decodeProfile, validate, templates, normalise, initialEntry, modes,
   share, unshare } from '../static/js/profile.js';
-import { KINDS, GROUPS, EXTRA_GROUPS, extraGroup, placeable, ACTION_DOES, edit, place, unplace, afterUnplace, canSwap, freeSlot, changes, occupant,
+import { KINDS, GROUPS, EXTRA_GROUPS, extraGroup, placeable, ACTION_DOES, edit, place, unplace, afterUnplace, canSwap, freeSlot, changes, restore, occupant,
   entryOf, places, valueLabel, stateLabel, summary, placeName } from '../static/js/layout.js';
 const manifest = JSON.parse(readFileSync(new URL('../static/manifest.json', import.meta.url)));
 const profile = manifest.releases[0].profile;
@@ -165,14 +165,61 @@ assert.equal(new Set(grouped).size, grouped.length, 'features occur in one group
 assert(grouped.every((id) => features.some((f) => f.id === id) || (id >= 24 && id <= 33) || id === 37 || id === 38 || id === 39 || id === 40 || (id >= 41 && id <= 49)), 'only the known later profile-only features may be absent from an older release');
 assert.deepEqual(grouped.filter((id) => features.some((f) => f.id === id)).sort((a, b) => a - b), features.map((f) => f.id));
 for (const f of features.filter((f) => f.action)) assert(ACTION_DOES[f.id], f.name);
-// Extras groups: every release's extras listed once by ID; an unknown ID shows under Sound.
+// Extras topics: every release's extras listed once by ID; an unknown ID shows under Other.
 const extraIds = EXTRA_GROUPS.flatMap(([, ids]) => ids);
 assert.equal(new Set(extraIds).size, extraIds.length, 'extras occur in one group only');
-assert.deepEqual(EXTRA_GROUPS.map(([name]) => name), ['Sound', 'Startup', 'Indicators and interface']);
+assert.deepEqual(EXTRA_GROUPS.map(([name]) => name), ['Grains and pitch', 'Delay', 'Mix and reverb', 'Levels', 'Synths',
+  'Resonator, exact values', 'Startup', 'LEDs', 'Options page behaviour', 'Other']);
 for (const release of manifest.releases) {
   for (const f of release.profile.features.filter((f) => f.default_in_block === false || !placeable(f))) assert(extraIds.includes(f.id), f.name);
 }
 assert.deepEqual([15, 27, 29, 39].map((id) => extraGroup({ id })), Array(4).fill('Startup'));
-assert.deepEqual([17, 19, 20, 22, 25, 37, 38].map((id) => extraGroup({ id })), Array(7).fill('Indicators and interface'));
-assert.deepEqual([16, 23, 24, 26, 28, 30, 31, 32, 33, 99].map((id) => extraGroup({ id })), Array(10).fill('Sound'));
+assert.deepEqual([17, 19, 20, 22].map((id) => extraGroup({ id })), Array(4).fill('LEDs'));
+assert.deepEqual([25, 37, 38].map((id) => extraGroup({ id })), Array(3).fill('Options page behaviour'));
+assert.deepEqual([23, 55, 30, 28, 34, 51].map((id) => extraGroup({ id })), Array(6).fill('Grains and pitch'));
+assert.deepEqual([26, 35, 36, 53].map((id) => extraGroup({ id })), Array(4).fill('Delay'));
+assert.deepEqual([32, 33, 54, 24].map((id) => extraGroup({ id })), Array(4).fill('Mix and reverb'));
+assert.deepEqual([16, 52, 50].map((id) => extraGroup({ id })), Array(3).fill('Levels'));
+assert.deepEqual([31, 42].map((id) => extraGroup({ id })), Array(2).fill('Synths'));
+assert.deepEqual([45, 46, 47, 48, 49].map((id) => extraGroup({ id })), Array(5).fill('Resonator, exact values'));
+assert.equal(extraGroup({ id: 99 }), 'Other');
+// Restoring one feature puts back its starting entry and leaves every other entry as it was.
+let restores = 0;
+for (const release of manifest.releases) {
+  const start = defaults(release.profile);
+  const stock = templates(release.profile)['Stock plus fixes'];
+  if (!stock) continue;
+  const extras = changes(stock, start, release.profile).filter((f) => (f.default_in_block === false && !f.amount) || !placeable(f));
+  for (const f of extras) {
+    ++restores;
+    const restored = restore(stock, release.profile, f, start);
+    assert.deepEqual(entryOf(restored, f), entryOf(start, f), `${release.tag} ${f.name}: restored`);
+    for (const g of release.profile.features.filter((g) => g !== f)) assert.deepEqual(entryOf(restored, g), entryOf(stock, g), `${release.tag} ${f.name}: ${g.name} kept`);
+  }
+}
+// Every Extra moved off its default and restored gives the default profile bytes again.
+for (const release of manifest.releases) {
+  const start = defaults(release.profile);
+  for (const f of release.profile.features.filter((f) => (f.default_in_block === false && !f.amount) || !placeable(f))) {
+    const value = f.values ? f.values.length - 1 : 7;
+    let moved;
+    // A setting that needs a free gesture (Manual delay toggle) cannot move off its default in the full factory layout.
+    try { moved = entryOf(start, f)[1] === 2 ? edit(start, release.profile, f, 2, value) : edit(edit(start, release.profile, f, 1, 1), release.profile, f, 2, value); } catch { continue; }
+    if (changes(moved, start, release.profile).length === 0) continue;
+    ++restores;
+    assert.deepEqual(encodeProfile(restore(moved, release.profile, f, start), release.profile), encodeProfile(start, release.profile), `${release.tag} ${f.name}: default bytes`);
+  }
+}
+// Reset another Extra while a custom starting bank stays selected.
+const customProfile = manifest.releases.at(-1).profile;
+const customStart = defaults(customProfile);
+const customBank = customProfile.features.find((f) => f.id === 31);
+const customExtra = customProfile.features.find((f) => f.id === 26);
+const customEntries = edit(customStart, customProfile, customExtra, 1, 0)
+  .filter((e) => e[0] !== 31).concat([[31, 2, 14, 0, 0, 0]]);
+assert.notDeepEqual(entryOf(customEntries, customExtra), entryOf(customStart, customExtra));
+const customReset = restore(customEntries, customProfile, customExtra, customStart, 15);
+assert.equal(entryOf(customReset, customBank)[2], 14);
+assert.deepEqual(entryOf(customReset, customExtra), entryOf(customStart, customExtra));
+assert(restores >= 60, `Extras restored (${restores})`);
 console.log(`PASS layout: ${edits} edits match the previous editor, ${placements} placements and swaps valid and local, removals keep values`);

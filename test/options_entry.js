@@ -42,7 +42,7 @@ for (const f of additions) {
   assert.throws(() => validate([entry(f.id, 1, 1)], beta3.profile), /Unknown/);
   assert.equal(stateLabel(f, 0), 'Use stock behaviour');
   assert.equal(summary(f, entry(f.id, 1, 1)), 'Always ' + f.values[1]);
-  assert.equal(extraGroup(f), 'Indicators and interface');
+  assert.equal(extraGroup(f), 'Options page behaviour');
   assert(GROUPS.find(([name]) => name === 'Controls')[1].includes(f.id));
   const help = featureHelp(f, release);
   assert(help.description.length > 15 && help.description.length < 180);

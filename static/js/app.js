@@ -9,26 +9,26 @@
 // in the browser, check the .wav, offer it for download.
 
 import { defaults, decodeSettings, encodeProfile, equal, sha256, fingerprint, filenames, share, unshare, templates, validate, modes, GAIN,
-  pageLeds, gestureFirmware, exactPageRule, offeredValues, MANUAL_DELAY } from './profile.js?v=ec24fe7ac83345d7';
-import { effectiveScales, validateScales } from './scales.js?v=ec24fe7ac83345d7';
-import { scaleEditor } from './scale_editor.js?v=ec24fe7ac83345d7';
-import { mountCounts, recordDownload, recordBuild, recordVisit, afterInteraction } from './downloads.js?v=ec24fe7ac83345d7';
-import { featureHelp, actionHelp } from './help.js?v=ec24fe7ac83345d7';
-import { KNOBS, KINDS, libraryGroups, EXTRA_GROUPS, extraGroup, extraControl, ACTION_DOES, placeName, pageOf, entryOf, occupant, places, valueLabel, stateLabel,
-  summary, stateHint, edit, place, adjust, unplace, afterUnplace, canSwap, freeSlot, changes, fitsSlot, placeable, bankWarning, slotCount,
-  usedPages, compaction, compact } from './layout.js?v=ec24fe7ac83345d7';
-import { drawPanel, highlight } from './panel.js?v=ec24fe7ac83345d7';
-import { comboImages } from './combo.js?v=ec24fe7ac83345d7';
-import { DRAFT, BEFORE_LINK, REFUSED, readDraft, setAside, put, forgetDraft, keepAside, keeper, describe } from './draft.js?v=ec24fe7ac83345d7';
+  pageLeds, gestureFirmware, exactPageRule, offeredValues, MANUAL_DELAY } from './profile.js?v=433bd051ba0f0d67';
+import { effectiveScales, validateScales } from './scales.js?v=433bd051ba0f0d67';
+import { scaleEditor } from './scale_editor.js?v=433bd051ba0f0d67';
+import { mountCounts, recordDownload, recordBuild, recordVisit, afterInteraction } from './downloads.js?v=433bd051ba0f0d67';
+import { featureHelp, actionHelp } from './help.js?v=433bd051ba0f0d67';
+import { KNOBS, KINDS, libraryGroups, EXTRA_GROUPS, extraGroup, extraControl, extraPlace, ACTION_DOES, placeName, pageOf, entryOf, occupant, places, valueLabel, stateLabel,
+  summary, stateHint, edit, restore, place, adjust, unplace, afterUnplace, canSwap, freeSlot, changes, fitsSlot, placeable, bankWarning, slotCount,
+  usedPages, compaction, compact } from './layout.js?v=433bd051ba0f0d67';
+import { drawPanel, highlight } from './panel.js?v=433bd051ba0f0d67';
+import { comboImages } from './combo.js?v=433bd051ba0f0d67';
+import { DRAFT, BEFORE_LINK, REFUSED, readDraft, setAside, put, forgetDraft, keepAside, keeper, describe } from './draft.js?v=433bd051ba0f0d67';
 
-import { regionSupport, SECTION_NAMES, SECTION_KINDS, MAX_SHARE } from './profile.js?v=ec24fe7ac83345d7';
-import { regionImage } from './region.js?v=ec24fe7ac83345d7';
-import { readContent, encodeContent, decodeContent, CONTENT } from './content.js?v=ec24fe7ac83345d7';
-import { grids } from './terrain.js?v=ec24fe7ac83345d7';
-import { factoryTable } from './wavetables.js?v=ec24fe7ac83345d7';
-import { modelInfo } from './model_info.js?v=ec24fe7ac83345d7';
-import { starterBanksHash } from './starter_banks.js?v=ec24fe7ac83345d7';
-import { stockBanks, offeredModels, addStarterBank, defaultSelection, validateSelection, removeModel, lockSynth, synthLock, flashMeter, refit, selectedRegion, fetchAsset } from './palette.js?v=ec24fe7ac83345d7';
+import { regionSupport, SECTION_NAMES, SECTION_KINDS, MAX_SHARE } from './profile.js?v=433bd051ba0f0d67';
+import { regionImage } from './region.js?v=433bd051ba0f0d67';
+import { readContent, encodeContent, decodeContent, CONTENT } from './content.js?v=433bd051ba0f0d67';
+import { grids } from './terrain.js?v=433bd051ba0f0d67';
+import { factoryTable } from './wavetables.js?v=433bd051ba0f0d67';
+import { modelInfo, modelIcon, modelTag } from './model_info.js?v=433bd051ba0f0d67';
+import { starterBanksHash } from './starter_banks.js?v=433bd051ba0f0d67';
+import { stockBanks, offeredModels, addStarterBank, defaultSelection, validateSelection, removeModel, lockSynth, synthLock, flashMeter, refit, selectedRegion, fetchAsset } from './palette.js?v=433bd051ba0f0d67';
 
 const $ = (id) => document.getElementById(id);
 const cap = (text) => text.replace(/^./, (c) => c.toUpperCase());
@@ -51,7 +51,7 @@ function status(text, kind = '') {
 
 function encodeInWorker(app) {
   return new Promise((resolve, reject) => {
-    const worker = new Worker('js/worker.js?v=ec24fe7ac83345d7', { type: 'module' });
+    const worker = new Worker('js/worker.js?v=433bd051ba0f0d67', { type: 'module' });
     worker.onmessage = ({ data }) => {
       if (data.ready) return;
       if (data.progress !== undefined) {
@@ -98,7 +98,7 @@ const payloads = () => {
 
 let revision = 0;
 // The guide drawings are the largest module and only feed the guide downloads: fetched once the page is usable.
-const guideModule = () => import('./guide.js?v=ec24fe7ac83345d7')
+const guideModule = () => import('./guide.js?v=433bd051ba0f0d67')
   .catch((cause) => { throw new Error('Could not load the guide drawings. Reload the page.', { cause }); });
 const guideURLs = [];
 const comboURLs = [];
@@ -322,6 +322,14 @@ async function updateGuides(release, chosen, fp, names, chosenScales = scales, c
   }
 }
 
+// While a pointer is down on Your changes the page stays put: a pending edit commits on that press.
+let changesHeld = false, renderHeld = false, heldPointer = null;
+// The press is over: show what it committed.
+function releaseChanges() {
+  changesHeld = false;
+  if (renderHeld) { renderHeld = false; render(); }
+}
+
 // Apply an edit; errors leave the profile as it was.
 function commit(change, message = '') {
   templatePreview = presetPending = null;
@@ -334,7 +342,8 @@ function commit(change, message = '') {
     status(error.message, 'error');
   }
   pending = null;
-  render();
+  // A press on Your changes keeps the page still until it ends, so the press lands where it began.
+  if (changesHeld) renderHeld = true; else render();
 }
 
 function matchingTemplate() {
@@ -719,24 +728,29 @@ function renderSlots() {
 // Extras that read better under another name here.
 const EXTRA_NAMES = { 31: 'Starting bank' };
 
-// Extras groups start closed; the ones opened here stay open across renders.
+// Extras topics start closed, one line each; the view state survives renders.
 const openExtras = new Set();
+// about: rows whose description is flipped from the Descriptions setting.
+const extrasView = { query: '', changedOnly: false, allAbout: false, shut: new Set(), about: new Set() };
+const extrasShown = { members: new Map(), text: new Map(), changed: new Set() };
 
-// A group's heading and list, built once per release: a render that a blur starts
+// A topic's heading and list, built once per release: a render that a blur starts
 // during a header click must not replace the button that click lands on.
 function extraGroupSection(group, n) {
   const existing = $(`extras-section-${n}`);
   if (existing) return existing;
+  const caption = EXTRA_GROUPS[n][2];
   // Toggled in place, so focus and other open details stay put.
   const toggle = el('button', { type: 'button', id: `extras-toggle-${n}`, 'aria-controls': `extras-list-${n}`, onclick: () => {
-    const opening = !openExtras.has(group);
-    if (opening) openExtras.add(group); else openExtras.delete(group);
-    toggle.setAttribute('aria-expanded', String(opening));
-    $(`extras-list-${n}`).hidden = !opening;
-  } }, el('span', { id: `extras-group-${n}`, text: group }),
+    const shown = extrasFiltering() ? extrasView.shut : openExtras;
+    if (shown.has(group)) shown.delete(group); else shown.add(group);
+    showExtras();
+  }, 'aria-describedby': `extras-caption-${n}` }, topicIcon(n),
+  el('span', { class: 'topic-name' }, el('span', { id: `extras-group-${n}`, text: group }), el('span', { class: 'topic-count', id: `extras-count-${n}`, 'aria-hidden': 'true' })),
+  el('span', { class: 'topic-caption', id: `extras-caption-${n}`, text: caption }),
   el('span', { class: 'extra-changed', id: `extras-changed-${n}` }));
-  return el('section', { class: 'extra-group', id: `extras-section-${n}`, 'aria-labelledby': `extras-group-${n}` },
-    el('h3', {}, toggle), el('div', { class: 'extra-list', id: `extras-list-${n}` }));
+  return el('section', { class: 'extra-group', id: `extras-section-${n}`, 'data-topic': String(n), 'aria-labelledby': `extras-group-${n}` },
+    el('h2', {}, toggle), el('div', { class: 'extra-list', id: `extras-list-${n}` }));
 }
 
 // An unchanged Extra keeps its element, so a click or Tab that a blur's render
@@ -759,43 +773,166 @@ function extraNode(f) {
 }
 
 // Replace only the children that changed; moving a kept one would cancel a click on it.
+// Your changes rows, kept across renders so a click that follows an edit still lands on its button.
+const changeNodes = new Map();
+function changeNode(f, value, was) {
+  let row = changeNodes.get(f.id);
+  if (!row) {
+    row = { value: document.createTextNode(''), was: el('span', { class: 'was' }) };
+    row.goto = el('button', { type: 'button', class: 'goto', id: `extra-${f.id}-goto`, onclick: () => { releaseChanges(); revealExtra(row.f); } });
+    row.reset = el('button', { type: 'button', class: 'reset', id: `extra-${f.id}-reset`, onclick: () => {
+      releaseChanges();
+      commit(() => restore(entries, profile(), row.f, defaults(profile()), palette?.banks.length));
+      const next = $('your-changes-list').querySelector('.reset');
+      (next ?? ($(`extra-${f.id}`).offsetParent ? $(`extra-${f.id}`) : $('extras-filter'))).focus();
+    } }, 'Reset');
+    row.node = el('li', { class: 'changed' }, el('span', { class: 'dot', 'aria-hidden': 'true' }), row.goto, row.value, row.was, row.reset);
+    changeNodes.set(f.id, row);
+  }
+  row.f = f;
+  row.goto.textContent = extraTitle(f);
+  row.goto.setAttribute('aria-label', `Show ${extraTitle(f)}`);
+  row.value.data = ` ${value} `;
+  row.was.textContent = `(default ${was})`;
+  row.reset.setAttribute('aria-label', `Reset ${extraTitle(f)} to firmware default (${was})`);
+  return row.node;
+}
+
 function keepChildren(parent, nodes) {
   const keep = new Set(nodes);
   for (const child of [...parent.children]) if (!keep.has(child)) child.remove();
   nodes.forEach((node, i) => { if (parent.children[i] !== node) parent.insertBefore(node, parent.children[i] ?? null); });
 }
 
+const extrasFiltering = () => Boolean(extrasView.query.trim()) || extrasView.changedOnly;
+const extraTitle = (f) => EXTRA_NAMES[f.id] ?? f.name;
+// What an Extra is set to, in words, and where it sits when it is on a page.
+function extraValue(f, e) {
+  const control = extraControl(f);
+  const text = control === 'switch' ? (e[1] === 1 && e[2] === 1 ? 'On' : 'Off') :
+    control === 'number' ? (e[1] ? String(e[2]) : 'Not set') : valueLabel(f, e[1] ? e[2] : 0);
+  const on = places(e).map((p) => placeName(p.kind, p.slot));
+  return on.length ? `${text}, on ${on.join(' and ')}` : text;
+}
+
 function renderExtras() {
   const current = profile();
   const extras = current.features.filter((f) => (f.default_in_block === false && !f.amount) || !placeable(f));
-  const changed = new Set(changes(entries, defaults(current), current).map((f) => f.id));
+  const start = defaults(current);
+  const changed = new Set(changes(entries, start, current).map((f) => f.id));
+  extrasShown.changed = changed;
+  extrasShown.members = new Map();
+  extrasShown.text = new Map(extras.map((f) => {
+    const help = featureHelp(f, selected());
+    const values = f.values ? f.values.map((v, i) => valueLabel(f, i)).join(' ') : '';
+    return [f.id, `${extraTitle(f)} ${f.name} ${help.description} ${help.details ?? ''} ${values}`.toLowerCase()];
+  }));
   const sections = EXTRA_GROUPS.map(([group], n) => {
     const members = extras.filter((f) => extraGroup(f) === group);
     if (!members.length) return null;
     const section = extraGroupSection(group, n);
+    extrasShown.members.set(section, members);
     const toggle = section.querySelector('button');
-    const count = members.filter((f) => changed.has(f.id)).length;
-    const flag = count ? `${count} changed from default` : '';
+    const altered = members.filter((f) => changed.has(f.id));
+    const count = altered.length;
+    const flag = count ? `${count} changed: ${altered.map(extraTitle).join(', ')}` : '';
+    section.querySelector('.topic-count').textContent = String(members.length);
     // The label gives every browser one name; block children would join with or without a space.
-    if (count) toggle.setAttribute('aria-label', `${group}, ${flag}`); else toggle.removeAttribute('aria-label');
-    toggle.setAttribute('aria-expanded', String(openExtras.has(group)));
+    toggle.setAttribute('aria-label', count ? `${group}, ${flag}` : group);
     const badge = section.querySelector('.extra-changed');
     badge.textContent = flag;
     badge.hidden = !count;
-    const list = section.querySelector('.extra-list');
-    list.hidden = !openExtras.has(group);
-    keepChildren(list, members.map(extraNode));
+    keepChildren(section.querySelector('.extra-list'), members.map(extraNode));
     return section;
   }).filter(Boolean);
   const shown = [...$('extras').children];
   if (shown.length !== sections.length || shown.some((section, i) => section !== sections[i])) $('extras').replaceChildren(...sections);
+  $('extras-filter').placeholder = `Filter ${extras.length} Extras`;
+  // Your changes: only the Extras that differ from the release's defaults, each with its own reset.
+  const mine = extras.filter((f) => changed.has(f.id));
+  $('your-changes-title').textContent = `Your changes (${mine.length})`;
+  $('your-changes-none').hidden = mine.length > 0;
+  keepChildren($('your-changes-list'), mine.map((f) => changeNode(f, extraValue(f, entryOf(entries, f)), extraValue(f, entryOf(start, f)))));
+  showExtras();
+}
+
+// Open an Extra's topic, past any filter that hides it, and focus its control.
+function revealExtra(f) {
+  const row = extraNodes.get(f.id)?.node;
+  if (!row) return;
+  if (row.hidden) {
+    extrasView.query = $('extras-filter').value = '';
+    extrasView.changedOnly = false;
+  }
+  const group = extraGroup(f);
+  openExtras.add(group);
+  extrasView.shut.delete(group);
+  showExtras();
+  $(`extra-${f.id}`).focus();
+}
+
+// Topics open or closed, rows the filter keeps, and which descriptions show; no rows are rebuilt.
+function showExtras() {
+  const query = extrasView.query.trim().toLowerCase();
+  const filtering = extrasFiltering();
+  let visible = 0;
+  for (const [section, members] of extrasShown.members) {
+    const group = section.querySelector('[id^=extras-group-]').textContent;
+    let rows = 0;
+    for (const f of members) {
+      const node = extraNodes.get(f.id).node;
+      const changed = extrasShown.changed.has(f.id);
+      const kept = !filtering || ((!query || extrasShown.text.get(f.id).includes(query)) && (!extrasView.changedOnly || changed));
+      node.hidden = !kept;
+      node.classList.toggle('changed', changed);
+      rows += kept;
+      const about = extrasView.allAbout !== extrasView.about.has(f.id);
+      node.querySelector('.extra-info').setAttribute('aria-expanded', String(about));
+      node.querySelector('.extra-about').hidden = !about;
+    }
+    visible += rows;
+    section.hidden = !rows;
+    const open = filtering ? !extrasView.shut.has(group) : openExtras.has(group);
+    section.querySelector('h2 button').setAttribute('aria-expanded', String(open));
+    section.querySelector('.extra-list').hidden = !open;
+  }
+  const changedCount = [...extrasShown.members.values()].flat().filter((f) => extrasShown.changed.has(f.id)).length;
+  $('extras-changed-only').textContent = `Changed (${changedCount})`;
+  $('extras-changed-only').setAttribute('aria-pressed', String(extrasView.changedOnly));
+  $('extras-descriptions').setAttribute('aria-pressed', String(extrasView.allAbout));
+  $('extras-empty').textContent = visible ? '' : query ? 'No Extra matches.' : 'Nothing changed: every Extra is at its default.';
+}
+
+// One line drawing per topic, in the topic's accent; decorative, as the name says the same.
+const SVG = 'http://www.w3.org/2000/svg';
+const TOPIC_ICONS = [
+  'M4 14l.01 0M8 9l.01 0M12 13l.01 0M15 7l.01 0M7 16l.01 0M3 6c3-3 11-3 14 0', // grains under a pitch arc
+  'M4 4v12M9 6v8M13 8v4M16.5 9.5v1', // repeats fading
+  'M8 10a4.5 4.5 0 1 0 0.01 0M12 10a4.5 4.5 0 1 0 0.01 0', // two signals mixed
+  'M4 16v-3M8 16v-6M12 16v-9M16 16v-12', // level meter
+  'M2 10c2-6 4-6 6 0s4 6 6 0 3-4 4-2', // a synth's wave
+  'M3 4v12M17 4v12M3 10c3-5 5 5 7 0s4 5 7 0', // a struck string between posts
+  'M10 3v6M6 5.5a6 6 0 1 0 8 0', // power
+  'M10 6a3 3 0 1 0 .01 0M10 1.5v1.5M10 13v1.5M4 9h1.5M14.5 9H16M5.8 4.8l1 1M13.2 4.8l-1 1', // a lit LED
+  'M5 3h8l3 3v11H5zM8 9h5M8 12h5', // a page
+  'M10 4v12M4 10h12' // anything else
+];
+function topicIcon(n) {
+  const svg = document.createElementNS(SVG, 'svg');
+  svg.setAttribute('viewBox', '0 0 20 20');
+  svg.setAttribute('class', 'topic-icon');
+  svg.setAttribute('aria-hidden', 'true');
+  const path = document.createElementNS(SVG, 'path');
+  path.setAttribute('d', TOPIC_ICONS[n] ?? TOPIC_ICONS.at(-1));
+  svg.append(path);
+  return svg;
 }
 
 function extra(f) {
   const e = entryOf(entries, f);
   const help = featureHelp(f, selected());
   const control = extraControl(f);
-  const title = EXTRA_NAMES[f.id] ?? f.name;
+  const title = extraTitle(f);
   // With documentation the title is its link, outside any label so it never toggles a control.
   const name = el('span', { class: 'extra-name', id: `extra-${f.id}-name`, text: title });
   const heading = help.url ? el('a', { class: 'extra-title', id: `extra-${f.id}-link`, href: help.url, 'aria-label': `${title} documentation` }, name) :
@@ -806,12 +943,22 @@ function extra(f) {
   const described = [about, start].filter(Boolean).map((part) => part.id).join(' ');
   const more = help.details ? el('details', { class: 'extra-more', id: `extra-${f.id}-more` }, el('summary', {}, 'More', el('span', { class: 'sr-only', text: ` about ${title}` })),
     el('p', { id: `extra-${f.id}-details`, text: help.details })) : null;
+  // One line: name and value; what it does opens under it.
+  const showAbout = extrasView.allAbout !== extrasView.about.has(f.id);
+  const [, where] = extraPlace(f);
+  const head = el('div', { class: 'extra-head' }, el('span', { class: 'dot', 'aria-hidden': 'true' }), heading,
+    el('button', { type: 'button', class: 'extra-info', id: `extra-${f.id}-info`, 'aria-controls': `extra-${f.id}-desc`, 'aria-expanded': String(showAbout),
+      'aria-label': `What ${title} does`, onclick: () => {
+        if (extrasView.about.has(f.id)) extrasView.about.delete(f.id); else extrasView.about.add(f.id);
+        showExtras();
+      } }));
+  const row = (control, ...rest) => el('div', { class: 'extra' }, head, control,
+    el('div', { class: 'extra-about', id: `extra-${f.id}-desc`, hidden: !showAbout }, el('small', { class: 'extra-where', text: `Acts on ${where}.` }), ...rest));
   if (control === 'switch') {
     const input = el('input', { type: 'checkbox', role: 'switch', id: `extra-${f.id}`, 'aria-labelledby': `extra-${f.id}-name`,
       'aria-describedby': described, onchange: (event) => commit(() => edit(entries, profile(), f, 1, event.target.checked ? 1 : 0)) });
     input.checked = e[1] === 1 && e[2] === 1;
-    return el('div', { class: 'extra' }, heading,
-      el('label', { class: 'switch' }, input, el('span')), about, start, more);
+    return row(el('label', { class: 'switch' }, input, el('span')), about, start, more);
   }
   if (control === 'number') {
     // Empty is Off; a whole number from 0 to 255 is Fixed at that byte.
@@ -828,7 +975,7 @@ function extra(f) {
       const v = input.valueAsNumber;
       commit(() => e[1] ? edit(entries, profile(), f, 2, v) : edit(edit(entries, profile(), f, 1, 1), profile(), f, 2, v));
     };
-    return el('div', { class: 'extra' }, heading, input, about, start, more);
+    return row(input, about, start, more);
   }
   const select = el('select', { id: `extra-${f.id}`, 'aria-labelledby': `extra-${f.id}-name`, 'aria-describedby': described });
   const offered = offeredValues(f, profile());
@@ -845,7 +992,7 @@ function extra(f) {
   const on = places(e).find((p) => p.kind === 'page');
   const placement = f.page ? el('span', { class: 'placement' }, on ? `On ${placeName('page', on.slot)}, starting value shown.` : '',
     el('button', { type: 'button', id: `extra-${f.id}-place`, onclick: () => putOnPage(f) }, on ? 'Show' : 'Put on an options page')) : null;
-  return el('div', { class: 'extra' }, heading, select, about, start, placement, more);
+  return row(select, about, start, placement, more);
 }
 
 function putOnPage(f) {
@@ -1262,6 +1409,15 @@ function changePalette(next) {
   render();
 }
 
+// A model's 27 px badge: its icon, else a square showing its tag. The name is always beside it, so it is decorative.
+function modelBadge(palette, name, credit) {
+  const icon = modelIcon(palette);
+  if (icon) return el('img', { class: icon.includes('mi-logos') ? 'model-icon module-logo' : 'model-icon', src: icon, alt: '', width: 27, height: 27, 'aria-hidden': 'true' });
+  // CSS draws the tag from data-tag, so it never joins the row's accessible name.
+  return el('span', { class: `model-icon model-tag${credit?.startsWith('Mutable Instruments') ? '' : ' community'}`,
+    'data-tag': modelTag(palette, name), 'aria-hidden': 'true' });
+}
+
 function renderPalette() {
   const box = $('palette-editor');
   const release = selected();
@@ -1274,14 +1430,15 @@ function renderPalette() {
   $('palette-status').textContent = [synthLock(current), missing.missing.length ?
     `Refit required: models ${missing.missing.join(', ')} are unavailable. Replace their bank slots, then remove them.` : '',
   missing.ringsMissing ? 'Rings is unavailable. Remove it to continue.' : ''].filter(Boolean).join(' ');
-  const toggle = (label, on, change, disabled = false) => {
+  const toggle = (label, on, change, disabled = false, icon = null) => {
     const input = el('input', { type: 'checkbox', disabled });
     input.checked = on;
     input.onchange = () => { try { change(input.checked); } catch (error) { status(error.message, 'error'); renderPalette(); } };
-    return el('label', { class: 'field' }, input, label);
+    return el('label', { class: 'field' }, input, icon, label);
   };
-  const children = [toggle('Beads wavetables (WAVE)', current.wave, (wave) => changePalette({ ...current, wave }), !current.models.length),
-    toggle('Rings synth', current.rings, (rings) => changePalette({ ...current, rings }), !release.content?.rings && !current.rings),
+  const children = [toggle('Beads wavetables (WAVE)', current.wave, (wave) => changePalette({ ...current, wave }), !current.models.length,
+    modelBadge('wave')),
+  toggle('Rings synth', current.rings, (rings) => changePalette({ ...current, rings }), !release.content?.rings && !current.rings, modelBadge('rings')),
     el('p', { class: 'note', text: 'Bank colours follow FEEDBACK bank order. Each bank has eight slots.' })];
   const cpu = release.content?.model_cpu;
   if (cpu && current.banks.length) children.push(el('p', { class: 'note', text:
@@ -1321,7 +1478,7 @@ function renderPalette() {
         const models = [...current.models, row.id];
         changePalette({ ...current, models, banks: current.banks.length ? current.banks : [Array(8).fill(row.id)] });
       } else changePalette(removeModel(current, row.id));
-    }));
+    }, false, modelBadge(row.palette, row.name, row.credit)));
   }
   // Unavailable IDs remain visible and removable after their bank slots are explicitly replaced.
   for (const id of missing.missing) children.push(el('button', { type: 'button', text: `Remove unavailable model ${id}`, onclick: () => {
@@ -1359,7 +1516,9 @@ function renderPalette() {
         banks[index][slot] = Number(select.value);
         changePalette({ ...current, banks });
       };
-      group.append(select);
+      // The badge follows the slot; renderPalette redraws it after each change.
+      const model = rows.find((m) => m.id === id);
+      group.append(el('span', { class: 'bank-slot' }, model ? modelBadge(model.palette, model.name, model.credit) : modelBadge('', '?'), select));
     });
     group.append(el('button', { type: 'button', text: 'Remove bank', disabled: current.banks.length === 1, onclick: () => {
       changePalette({ ...current, banks: current.banks.filter((_, i) => i !== index) });
@@ -1586,7 +1745,7 @@ async function checkCapabilities() {
   }
   // A constructor alone does not establish support for module workers.
   await new Promise((resolve, reject) => {
-    const worker = new Worker('js/worker.js?v=ec24fe7ac83345d7', { type: 'module' });
+    const worker = new Worker('js/worker.js?v=433bd051ba0f0d67', { type: 'module' });
     const done = (error) => {
       clearTimeout(timer); worker.terminate();
       error ? reject(error) : resolve();
@@ -1607,6 +1766,13 @@ function knownPages(releaseProfile) {
   }
 }
 
+// Wired before init, so the section opens even when the page cannot load a release.
+$('your-changes-toggle').onclick = () => {
+  const open = $('your-changes-panel').hidden;
+  $('your-changes-panel').hidden = !open;
+  $('your-changes-toggle').setAttribute('aria-expanded', String(open));
+};
+
 async function init() {
   try {
     await checkCapabilities();
@@ -1615,7 +1781,7 @@ async function init() {
   }
   $('compatibility').hidden = true;
   try {
-    const response = await fetch('manifest.json?v=ec24fe7ac83345d7', { cache: 'no-cache' });
+    const response = await fetch('manifest.json?v=433bd051ba0f0d67', { cache: 'no-cache' });
     manifest = await response.json();
   } catch {
     status('Could not load the release list.', 'error');
@@ -1627,7 +1793,7 @@ async function init() {
     status('Unsupported release list.', 'error'); return;
   }
   try {
-    const response = await fetch('starter-banks.json?v=ec24fe7ac83345d7');
+    const response = await fetch('starter-banks.json?v=433bd051ba0f0d67');
     if (!response.ok) throw new Error('Could not load starter banks.');
     const bytes = new Uint8Array(await response.arrayBuffer());
     if (await sha256(bytes) !== starterBanksHash) throw new Error('Starter banks differ from this editor version. Reload to update.');
@@ -1651,6 +1817,17 @@ async function init() {
   document.querySelector('.page-tabs').addEventListener('keydown', tabKeys);
   gridDrag();
   $('browse').onclick = () => openLibrary(null);
+  $('your-changes-list').addEventListener('pointerdown', (event) => {
+    if (!changesHeld) { changesHeld = true; heldPointer = event.pointerId; }
+  });
+  for (const type of ['pointerup', 'pointercancel']) addEventListener(type, (event) => {
+    if (changesHeld && event.pointerId === heldPointer) setTimeout(releaseChanges);
+  });
+  // A release in another window never arrives here.
+  addEventListener('blur', () => { if (changesHeld) releaseChanges(); });
+  $('extras-filter').oninput = (event) => { extrasView.query = event.target.value; extrasView.shut.clear(); showExtras(); };
+  $('extras-changed-only').onclick = () => { extrasView.changedOnly = !extrasView.changedOnly; extrasView.shut.clear(); showExtras(); };
+  $('extras-descriptions').onclick = () => { extrasView.allAbout = !extrasView.allAbout; extrasView.about.clear(); showExtras(); };
   $('templates-close').onclick = $('cancel-template').onclick = closeTemplates;
   $('library-close').onclick = () => $('library').close();
   $('library-search').oninput = () => renderLibrary();

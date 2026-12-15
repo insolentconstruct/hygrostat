@@ -42,13 +42,15 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     const startingFP = await page.textContent('#fingerprint');
     // Extras: labelled groups from the ID table; each title links its documentation, and More holds only real details.
     const extras = release.profile.features.filter((f) => f.default_in_block === false || !placeable(f));
-    assert.deepEqual(await page.locator('#extras [id^=extras-group-]').allTextContents(), ['Sound', 'Startup', 'Indicators and interface']);
-    const groups = { Sound: [16, 23, 24, 26, 28, 30, 31, 32, 33], Startup: [15, 27, 29], 'Indicators and interface': [17, 19, 20, 22, 25] };
-    // Later releases' IDs (Beta 4's 37–39) may join the table; Beta 3 shows only its own.
-    const listed = (ids) => ids.filter((id) => release.profile.features.some((f) => f.id === id));
+    assert.deepEqual(await page.locator('#extras [id^=extras-group-]').allTextContents(),
+      ['Grains and pitch', 'Delay', 'Mix and reverb', 'Levels', 'Synths', 'Startup', 'LEDs', 'Options page behaviour']);
+    const groups = { 'Grains and pitch': [23, 28, 30], Delay: [26], 'Mix and reverb': [24, 32, 33], Levels: [16], Synths: [31],
+      'Resonator, exact values': [], Startup: [15, 27, 29], LEDs: [17, 19, 20, 22], 'Options page behaviour': [25], Other: [] };
+    // Later releases' IDs (Beta 4's 34–55) may join the table; Beta 3 shows only its own.
+    const listed = (ids) => ids.filter((id) => release.profile.features.some((f) => f.id === id)).sort((x, y) => x - y);
     assert.deepEqual(Object.fromEntries(EXTRA_GROUPS.map(([group, ids]) => [group, listed(ids)])), groups);
-    for (const [group, ids] of Object.entries(groups)) {
-      const shown = page.locator('#extras .extra-group').filter({ has: page.locator('h3', { hasText: group }) });
+    for (const [group, ids] of Object.entries(groups).filter(([, ids]) => ids.length)) {
+      const shown = page.locator('#extras .extra-group').filter({ has: page.locator('h2', { hasText: group }) });
       const controls = await shown.locator('.extra > select, .extra input[role=switch]').evaluateAll((list) => list.map((c) => Number(c.id.slice(6))));
       assert.deepEqual(controls.sort((x, y) => x - y), ids, group);
       assert(ids.every((id) => extraGroup({ id }) === group));
