@@ -430,7 +430,7 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
       }
     }
     await page.emulateMedia({ media: 'print' });
-    assert.equal(await page.locator('#workspace').isVisible(), false);
+    for (const hidden of ['#workspace > .layout', '#your-changes', '#workspace > .extras']) assert.equal(await page.locator(hidden).isVisible(), false, `${hidden} is not printed`);
     assert.equal(await page.locator('.buildbar').isVisible(), false);
     assert.equal(await page.locator('.print-note').isVisible(), true);
     assert.equal(await page.locator('#install').isVisible(), true);

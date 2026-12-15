@@ -215,7 +215,9 @@ fieldset.choices legend { font-weight: 600; padding: 0; margin-bottom: .3rem; }
 .changed .dot { border-color: var(--led-yellow); background: var(--led-yellow); box-shadow: 0 0 0 3px color-mix(in srgb, var(--led-yellow) 30%, transparent); }
 /* Your changes: a closed section at the top, listing what differs from the starting point. */
 /* A fixed height: a change made lower down must not move the page under the next click. */
-#your-changes > .inner { box-sizing: border-box; height: min(14rem, 40vh); overflow: auto; }
+#your-changes-panel { box-sizing: border-box; height: min(14rem, 40vh); overflow: auto; padding: .5rem 1rem; }
+#your-changes-panel[hidden] { display: none; }
+#your-changes { margin: .5rem 0 0; }
 #your-changes-none[hidden] { display: none; }
 #your-changes-list { margin: 0; padding: 0; list-style: none; }
 #your-changes-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .5rem; margin: 0; }
@@ -250,13 +252,16 @@ fieldset.choices legend { font-weight: 600; padding: 0; margin-bottom: .3rem; }
   .extra-group h2 button::before, details.section > summary::before { transition: none; }
 }
 details.section { --accent: #a26f00; margin: 1rem 0 0; border: 1px solid var(--rule); border-left: 4px solid var(--accent); border-radius: 8px;
-  background: var(--plate); overflow: hidden; box-shadow: 0 1px 0 var(--rule); }
+  background: var(--plate); box-shadow: 0 1px 0 var(--rule); }
+/* Not clipped, so wide content scrolls: the header rounds its own corners. */
 details.section > summary { display: flex; align-items: center; gap: .6rem; min-height: 56px; padding: .55rem 1rem; list-style: none;
-  background: color-mix(in srgb, var(--accent) 10%, var(--sunk)); font: 700 1.2rem var(--heading); letter-spacing: .02em; white-space: nowrap; }
+  background: color-mix(in srgb, var(--accent) 10%, var(--sunk)); font: 700 1.2rem var(--heading); letter-spacing: .02em; overflow-wrap: anywhere; border-radius: 4px 7px 7px 4px; }
 details.section > summary:hover { background: color-mix(in srgb, var(--accent) 18%, var(--sunk)); }
 details.section > summary::-webkit-details-marker { display: none; }
-details.section[open] > summary { border-bottom: 1px solid color-mix(in srgb, var(--accent) 35%, var(--rule)); }
-details.section > .inner { padding: .5rem 1rem 1rem; }
+details.section[open] > summary { border-radius: 4px 7px 0 0; border-bottom: 1px solid color-mix(in srgb, var(--accent) 35%, var(--rule)); }
+details.section > .inner { padding: .5rem 1rem 1rem; overflow-x: auto; }
+/* Inside a clipped box the focus ring sits inside the header. */
+details.section > summary:focus-visible, .extra-group h2 button:focus-visible { outline-offset: -3px; }
 #scale-panel { --accent: #2c8a50; }
 #advanced, #your-changes { --accent: #1c5f94; }
 :root[data-theme="dark"] details.section { --accent: #e2b33c; }
@@ -264,7 +269,8 @@ details.section > .inner { padding: .5rem 1rem 1rem; }
 :root[data-theme="dark"] #advanced, :root[data-theme="dark"] #your-changes { --accent: #7ab8ec; }
 .extra-group h2 button[aria-expanded=true] { border-bottom: 1px solid color-mix(in srgb, var(--accent) 35%, var(--rule)); }
 .topic-icon { width: 1.75rem; height: 1.75rem; fill: none; stroke: var(--accent); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-.topic-name { font-family: var(--heading); font-weight: 700; letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* A title may wrap at large text sizes: it never changes with an edit, unlike the caption. */
+.topic-name { font-family: var(--heading); font-weight: 700; letter-spacing: .02em; overflow-wrap: anywhere; }
 .topic-count { margin-left: .45rem; padding: 0 .4rem; border: 1px solid var(--rule); border-radius: 4px; color: var(--muted);
   font: 500 .75rem/1.4 var(--body); }
 /* The summary never wraps: a taller header would move rows under a click. */
@@ -335,9 +341,10 @@ details > summary { cursor: pointer; padding: .65rem 0; font-family: var(--headi
 .scale-form { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); padding: 1rem 0; }
 .scale-form label { display: grid; gap: .3rem; }
 .scale-form textarea { min-height: 5rem; }
-/* One line, as the topic headers: the summary gives way first. */
-#palette-summary { flex: 1 1 0; min-width: 0; margin-left: .5rem; overflow: hidden; text-overflow: ellipsis; font: 400 .85rem/1.4 var(--body); }
-#advanced .inner { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 1rem 2rem; }
+/* The title stays on one line; the summary, with its warnings, wraps below it when narrow. */
+#palette-panel > summary { flex-wrap: wrap; }
+#palette-summary { flex: 1 1 12rem; margin-left: .5rem; white-space: normal; font: 400 .85rem/1.4 var(--body); }
+#advanced .inner { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr)); gap: 1rem 2rem; }
 dl { margin: 0; font-size: .85rem; }
 dt { color: var(--muted); margin-top: .5rem; }
 dd { margin: 0; font-family: ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
@@ -416,10 +423,20 @@ dialog::backdrop { background: rgba(10, 15, 18, .45); }
   .bar-actions { width: 100%; justify-content: space-between; }
 }
 
+/* Small phones: the longest titles still fit on their one line. */
+@media (max-width: 420px) {
+  .extra-group h2, details.section > summary { font-size: 1rem; }
+  .extra-group h2 button, details.section > summary { gap: .4rem; padding-inline: .55rem; }
+  .topic-count { margin-left: .3rem; }
+}
+@media (max-width: 340px) {
+  .extra-group h2, details.section > summary { font-size: .92rem; }
+}
+
 @media print {
   #template-gallery { display: none; }
   :root { --paper: #fff; --plate: #fff; --ink: #000; --muted: #333; --rule: #888; --link: #000; }
-  .masthead, #draft-notice, #workspace, .buildbar, #result, #advanced, dialog, noscript, .privacy { display: none !important; }
+  .masthead, #draft-notice, #workspace > :not(#scale-editor, #palette-editor), .buildbar, #result, #advanced, dialog, noscript, .privacy { display: none !important; }
   .print-note { display: block !important; }
   section, li { break-inside: avoid; }
   a { color: #000; text-decoration: underline; }

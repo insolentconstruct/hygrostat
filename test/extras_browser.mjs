@@ -83,9 +83,9 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
       assert.equal(await page.getAttribute(`#extra-${sw.id}`, 'aria-describedby'), `extra-${sw.id}-about`);
       assert.equal(await page.locator('#your-changes-list li').count(), 0);
       assert.equal(await page.textContent('#your-changes-title'), 'Your changes (0)', 'a closed summary at the top, empty at the defaults');
-      assert.equal(await page.getAttribute('#your-changes', 'open'), null);
+      assert.equal(await page.getAttribute('#your-changes-toggle', 'aria-expanded'), 'false');
       assert(await page.isHidden('#your-changes-list'));
-      await page.click('#your-changes > summary');
+      await page.click('#your-changes-toggle');
       assert(await page.isVisible('#your-changes-none'), 'opened, it says nothing differs');
       // A firmware switch relinks a kept Extra's title to that release's documentation.
       const other = manifest.releases.findLast((r) => r.tag !== release.tag && r.profile.features.some((f) => f.id === sw.id));
