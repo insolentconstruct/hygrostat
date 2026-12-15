@@ -265,7 +265,7 @@ const workflow = readFileSync('.github/workflows/pages.yml', 'utf8');
 assert(workflow.includes('  pull_request:'));
 assert(workflow.includes("github.event_name != 'pull_request' && github.ref == 'refs/heads/main'"));
 const html = read('index.html');
-for (const text of ['How to install', 'storage-recovery-2026.10.27', 'Made by Insolent Construct']) assert(html.includes(text));
+for (const text of ['How to install', 'storage-recovery-2026.11.24', 'Made by Insolent Construct']) assert(html.includes(text));
 for (const text of [':focus-visible', 'min-height: 44px']) assert(read('css/index.css').includes(text));
 // The guide drawings stay out of the page's static imports: only a dynamic import reaches them.
 assert(!/^import [^\n]*guide\.js/m.test(read('js/app.js')) && read('js/app.js').includes("import('./guide.js?v="));
