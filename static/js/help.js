@@ -1,7 +1,7 @@
 // Copyright 2026 Insolent Construct.
 // MIT licence: see encoder.js.
 // Links follow the selected release, including its source revision during development.
-import { TOGGLES, MANUAL_DELAY } from './profile.js?v=e0d8671c3b2a7147';
+import { TOGGLES, MANUAL_DELAY } from './profile.js?v=a44371fa9a46a440';
 const docs = 'https://github.com/insolentconstruct/eurorack/blob/{TAG}/beads/build/docs/FEATURES.md';
 const descriptions = {
   1: ['Snap final pitch, including PITCH, CV and randomness, to a scale.', 'drizzlet-options'],
@@ -89,7 +89,7 @@ export function featureHelp(feature, release) {
     feature.id === 10 ? 'Around C, the steps are C and G across octaves, including G below C (a fourth down). Pitch scale applies afterwards and can change these intervals. Works on grains in Granular and the wavetable synth, not the continuous oscillator, Plaits or Spectral.' + recent :
     rings(feature) ? 'Rings is Mutable Instruments’ Rings (MIT), a removable part of the update. A Synth gesture skips synths that are not installed.' :
     feature.id === 18 && feature.values?.includes('15%') ? 'At 15%, [A] blinks slowly red on the options page.' :
-    feature.id === 31 ? 'While the Plaits synth plays, hold [A] and press FREEZE to step the banks, shown green, red and yellow in turn; the bank is saved. Synth start on [A]+FREEZE takes that gesture instead.' :
+    feature.id === 31 ? 'While the Plaits synth plays, hold [A] and press FREEZE to step the banks, shown green, red and yellow, then green again from bank 4; the bank is saved. Synth start on [A]+FREEZE takes that gesture instead.' :
     feature.id === 32 && send ? 'Send keeps dry at full level; DRY/WET sets each new grain’s level. At zero, existing grains and reverb finish. Granular only.' :
     feature.id === 32 ? 'The dry level and both ends of the knob stay stock; DRY/WET CV follows the same law. Granular, delay and spectral; the synths keep their own DRY/WET.' :
     feature.id === 51 ? 'Gate widths and grain timing stay unchanged; delay, spectral and synths keep stock output.' :
