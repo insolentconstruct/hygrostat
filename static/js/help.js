@@ -1,7 +1,7 @@
 // Copyright 2026 Insolent Construct.
 // MIT licence: see encoder.js.
 // Links follow the selected release, including its source revision during development.
-import { TOGGLES, MANUAL_DELAY } from './profile.js?v=a44371fa9a46a440';
+import { TOGGLES, MANUAL_DELAY } from './profile.js?v=1ff86eea268e6930';
 const docs = 'https://github.com/insolentconstruct/eurorack/blob/{TAG}/beads/build/docs/FEATURES.md';
 const descriptions = {
   1: ['Snap final pitch, including PITCH, CV and randomness, to a scale.', 'drizzlet-options'],
@@ -24,7 +24,7 @@ const descriptions = {
   18: ['Set LED brightness, including warnings. Dimmed colours follow curves measured on one module; colour and brightness can vary from unit to unit and with temperature.', 'small-beta-2-profile-options'],
   19: ['Show CV strength on assignment LEDs.', 'small-beta-2-profile-options'],
   20: ['Keep FREEZE lit while saving.', 'small-beta-2-profile-options'],
-  21: ['With SEED latched and a cable patched: divide the clock (stock), ignore it, sync to it, or add a grain per pulse.', 'small-beta-2-profile-options'],
+  21: ['With SEED latched and a cable patched: divide the clock (stock), ignore it, sync to it, or add a grain per pulse. Sync and Add only work in Granular.', 'small-beta-2-profile-options'],
   22: ['Show PITCH unison/octaves, ignoring CV and random pitch.', 'small-beta-2-profile-options'],
   23: ['In Granular, scan the recording buffer with TIME CV unpatched.', 'small-beta-2-profile-options'],
   24: ['Keep the synth reverb tail as stock does, or clear it when synth playback stops.', 'synth-reverb-tail'],
