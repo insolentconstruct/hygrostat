@@ -60,7 +60,7 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
       assert.equal(await page.getAttribute('#test-status a', 'href'),
         'https://github.com/insolentconstruct/eurorack/releases/tag/drizzlet-2026.12.12');
       await until(async () => await page.textContent('#combo-status') !== 'After building', 'the combo status');
-      assert.equal(await page.textContent('#combo-status'), 'Use the WAV for this region image.');
+      assert.equal(await page.textContent('#combo-status'), 'Not offered for this setup: install it with the WAV.');
       assert(await page.isHidden('#combo-files'), 'no combo downloads for a region image');
       const download = page.waitForEvent('download');
       await page.click('#download');

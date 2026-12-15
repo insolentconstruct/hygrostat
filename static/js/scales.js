@@ -26,7 +26,7 @@
 export const SCALE_RECORD_SIZE = 144;
 export const MAX_SCALES = 14;
 export const MAX_DEGREES = 24;
-export const PULSE_NAMES = ['Steady', 'Slow blink', 'Fast blink', 'Double pulse'];
+export const PULSE_NAMES = ['Steady', 'Slow blink', 'Fast blink', 'Two pulses'];
 const factory = [
   [2, 'Fifths', [255, 64, 32], 0, [0, 7]],
   [3, 'Major', [255, 160, 0], 0, [0, 2.0004, 3.9996, 5.0004, 6.9996, 9, 11.0004]],
@@ -59,7 +59,7 @@ export function validateScales(scales) {
     if (!Array.isArray(scale.color) || scale.color.length !== 3 ||
         scale.color.some((v) => !Number.isInteger(v) || v < 0 || v > 255) ||
         !Number.isInteger(scale.pulses) || scale.pulses < 0 || scale.pulses > 3) {
-      throw new Error('Invalid scale colour or flash pattern.');
+      throw new Error('Invalid scale colour or blink pattern.');
     }
     const repeat = Math.fround(scale.repeat);
     if (typeof scale.repeat !== 'number' || !Number.isFinite(repeat) || repeat < Math.fround(0.01) || repeat > 128 ||

@@ -189,7 +189,9 @@ for (const candidate of [warning, heavy]) {
 for (const mobile of [false, true]) {
   for (const id of [9, 13, 14]) {
     const svg = guide([[id, 2, 1, 0, 0, 3]], release, 'test', mobile);
-    assert(text(svg).includes('Both inputs unplugged.'));
+    assert(text(svg).includes(id === 9 ? 'In Granular, with Synth start on Manual, both audio inputs unpatched and FREEZE off, hold [A] about 1.5 s.' :
+      id === 13 ? 'Hold [A]: Monophonic grains. Toggle monophonic grains.' : 'Hold [A]: Buffer trim. Start a fresh recording window in Granular.'));
+    assert.equal(text(svg).includes('audio inputs unpatched'), id === 9, 'only Synth start needs unpatched inputs');
   }
   const empty = guide([], release, 'test', mobile);
   assert(text(empty).includes('no options pages'));

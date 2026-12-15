@@ -24,8 +24,8 @@
 //
 // The region after the app (firmware beads/blob/plaits_region.h): WAVE, TERR,
 // PLTS and RNGS sections, written as beads/build/tools/blob_sections.py does.
-import { crc32, sha256, SECTION_KINDS, SECTION_NAMES, MIN_SECTION_SIZE } from './profile.js?v=433bd051ba0f0d67';
-import { sampleCount } from './encoder.js?v=433bd051ba0f0d67';
+import { crc32, sha256, SECTION_KINDS, SECTION_NAMES, MIN_SECTION_SIZE } from './profile.js?v=4b68cdb4fe26df26';
+import { sampleCount } from './encoder.js?v=4b68cdb4fe26df26';
 
 export const APP_START = 0x08020000;
 export const REGION_END = 0x08100000;
@@ -85,7 +85,7 @@ export function checkWaves(waves) {
   }
   for (let i = 0; i < WAVE_ROWS; ++i) {
     if (!equalBytes(waves.subarray(i * row, i * row + 8), waves.subarray((i + 1) * row - 8, (i + 1) * row))) {
-      throw new Error(`WAVE row ${i}: samples 0-3 differ from 256-259.`);
+      throw new Error(`WAVE row ${i}: samples 0–3 differ from 256–259.`);
     }
   }
   if (!equalBytes(waves.subarray(-row), waves.subarray(-2 * row, -row))) {
@@ -238,7 +238,7 @@ function rings(release, blob) {
 export function checkTerrains(bytes) {
   const count = bytes.length / TERRAIN_SIZE;
   if (!(bytes instanceof Uint8Array) || !Number.isInteger(count) || count < 1 || count > MAX_TERRAINS) {
-    throw new Error('TERR must be 1 to 16 grids of 64 x 64.');
+    throw new Error('TERR must be 1 to 16 grids of 64 × 64.');
   }
 }
 
@@ -292,7 +292,7 @@ export function writeRegion({ release, wave = null, terrain = null, blobs = [] }
 }
 
 // Picker rows: what each section holds, its credit, the region bytes and install seconds removing it saves.
-export const SECTION_ITEMS = { WAVE: { name: 'Beads wavetables' }, TERR: { name: 'Wave terrain grids' },
+export const SECTION_ITEMS = { WAVE: { name: 'Beads wavetables' }, TERR: { name: 'Terrains' },
   PLTS: { name: 'Plaits models' }, RNGS: { name: 'Rings synth', credit: 'Mutable Instruments (MIT)' } };
 const installSeconds = (appSize, regionSize) =>
   sampleCount(regionSize ? regionStart(appSize) - APP_START + regionSize : appSize) / 48000;

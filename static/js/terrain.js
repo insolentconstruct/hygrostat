@@ -25,7 +25,7 @@
 //
 // Wave terrain grids (TERR) sampled as Mutable Instruments' Plaits editor does; equations
 // are parsed by a fixed grammar and evaluated as a tree, never as JavaScript.
-import { checkTerrains } from './region.js?v=433bd051ba0f0d67';
+import { checkTerrains } from './region.js?v=4b68cdb4fe26df26';
 
 export const GRID = 64;
 export const GRID_SIZE = GRID * GRID;
@@ -173,7 +173,7 @@ export function point(i, j) {
 
 // Samples values (rows of x) and normalizes them to -127..127 as the Plaits editor does; a flat grid is -127.
 export function quantize(values) {
-  if (values.length !== GRID_SIZE) throw new Error('A grid is 64 x 64.');
+  if (values.length !== GRID_SIZE) throw new Error('A grid is 64 × 64.');
   let low = Infinity;
   let high = -Infinity;
   values.forEach((z, k) => {
@@ -211,7 +211,7 @@ export function grids(list) {
 
 // A TERR payload back to its grids; refuses what the writer refuses.
 export function readGrids(bytes) {
-  if (!(bytes instanceof Uint8Array)) throw new Error('TERR must be 1 to 16 grids of 64 x 64.');
+  if (!(bytes instanceof Uint8Array)) throw new Error('TERR must be 1 to 16 grids of 64 × 64.');
   checkTerrains(bytes);
   const count = bytes.length / GRID_SIZE;
   return Array.from({ length: count }, (_, i) => Int8Array.from(bytes.subarray(i * GRID_SIZE, (i + 1) * GRID_SIZE), (v) => (v << 24) >> 24));
@@ -219,7 +219,7 @@ export function readGrids(bytes) {
 
 // A grid from image luminance (rows from the top, 0-255), as the Plaits editor reads images.
 export function fromLuminance(luminance) {
-  if (luminance.length !== GRID_SIZE) throw new Error('A grid is 64 x 64.');
+  if (luminance.length !== GRID_SIZE) throw new Error('A grid is 64 × 64.');
   const values = new Float64Array(GRID_SIZE);
   for (let i = 0; i < GRID; ++i) for (let j = 0; j < GRID; ++j) values[(GRID - 1 - i) * GRID + j] = luminance[i * GRID + j];
   return quantize(values);

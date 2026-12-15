@@ -22,7 +22,7 @@
 //
 // See http://creativecommons.org/licenses/MIT/ for more information.
 //
-import { SCALE_RECORD_SIZE, validateScales, readScales, writeScales, effectiveScales } from './scales.js?v=433bd051ba0f0d67';
+import { SCALE_RECORD_SIZE, validateScales, readScales, writeScales, effectiveScales } from './scales.js?v=4b68cdb4fe26df26';
 
 // Six-byte entries are kept in wire order: id, state, value, page, amount, action.
 const STATES = ['Off', 'Fixed', 'Adjustable'];
@@ -149,19 +149,19 @@ export function validate(entries, profile, banks = 0) {
       throw new Error(`${f.name}: this setting or placement is not allowed.`);
     }
     [page, amount, action].forEach((slot, k) => {
-      if (slot && used[k].has(slot)) throw new Error(`${f.name}: control already used.`);
+      if (slot && used[k].has(slot)) throw new Error(`${f.name}: that position or gesture is already used.`);
       if (slot) used[k].add(slot);
     });
   }
   if (profile.feedback_slot === true && used[1].has(FEEDBACK_SLOT) && !gainMoved(entries)) {
-    throw new Error('[A] + FEEDBACK has manual gain: move it or take it off the knobs first.');
+    throw new Error('[A]+FEEDBACK has manual gain: move it or take it off the knobs first.');
   }
   // Synth start must leave the bank and polyphony gesture free during synth play.
   const synth = entries.find((e) => e[0] === SYNTH);
   if (profile.reachability_rules === true && synth &&
       (synth[1] === 2 || (synth[1] === 1 && synth[2])) &&
       entries.some((e) => e[0] === 9 && e[5] === 2)) {
-    throw new Error('Synth start on [A] + FREEZE prevents changing the synth bank or polyphony.');
+    throw new Error('Synth start on [A]+FREEZE prevents changing the synth bank or polyphony.');
   }
   return entries;
 }
@@ -208,7 +208,7 @@ export function checkSynths(entries, playable) {
 export const newGestures = (entries) => entries.some((e) => e[4] === FEEDBACK_SLOT ||
   (e[0] === GAIN && e[1]) || (e[5] && TOGGLES.includes(e[0])));
 export const gestureFirmware = (entries) => newGestures(entries) ?
-  'These [A] gestures need Drizzlet Beta 4 or later; earlier firmware refuses them.' : '';
+  'These [A] gestures need Drizzlet RC1 or later; earlier firmware refuses them.' : '';
 
 function validatePitchDefault(entries, scales) {
   const pitch = entries.find((e) => e[0] === 1);

@@ -23,9 +23,9 @@
 // See http://creativecommons.org/licenses/MIT/ for more information.
 //
 // Selection, banks and physical flash accounting; no DOM.
-import { knownModel, validatePlaits, SECTION_NAMES, SECTION_KINDS, SYNTH, sha256 } from './profile.js?v=433bd051ba0f0d67';
-import { writeRegion, resolveBlobs, blobInfo, checkInstallable, regionStart, REGION_END, APP_START } from './region.js?v=433bd051ba0f0d67';
-import { sampleCount } from './encoder.js?v=433bd051ba0f0d67';
+import { knownModel, validatePlaits, SECTION_NAMES, SECTION_KINDS, SYNTH, sha256 } from './profile.js?v=4b68cdb4fe26df26';
+import { writeRegion, resolveBlobs, blobInfo, checkInstallable, regionStart, REGION_END, APP_START } from './region.js?v=4b68cdb4fe26df26';
+import { sampleCount } from './encoder.js?v=4b68cdb4fe26df26';
 
 export const stockBanks = () => Array.from({ length: 3 }, (_, b) => Array.from({ length: 8 }, (_, i) => [8, 16, 0][b] + i));
 
@@ -75,7 +75,7 @@ export function lockSynth(entries, selection) {
   return entries.map((e) => e[0] === SYNTH && locked !== null ? [SYNTH, 1, locked, 0, 0, 0] :
     e[0] === 31 && !selection.models.length ? [31, 2, 0, 0, 0, 0] : e.slice());
 }
-export const synthLock = (selection) => !selection.models.length ? 'Synth locked to Beads: no Plaits models installed.' :
+export const synthLock = (selection) => !selection.models.length ? 'Synth locked to the wavetable synth: no Plaits models installed.' :
   !selection.wave ? 'Synth locked to Plaits: Beads wavetables removed.' : '';
 
 export function flashMeter(appSize, written, block) {

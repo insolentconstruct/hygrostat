@@ -102,9 +102,9 @@ for (const feature of [synthRow, polyphony].map((c) => profile.features.find((f)
   assert(headings.includes(new URL(help.url).hash.slice(1)), feature.name);
   assert(help.description.length > 15 && help.description.length < 180);
 }
-assert.match(featureHelp(profile.features.find((f) => f.id === SYNTH), release).description, /Beads, Plaits or Rings/);
+assert.match(featureHelp(profile.features.find((f) => f.id === SYNTH), release).description, /the wavetable synth, Plaits or Rings/);
 assert.match(featureHelp(profile.features.find((f) => f.id === SYNTH), release).details, /Mutable Instruments’ Rings \(MIT\)/);
-assert.equal(featureHelp(beta3.profile.features.find((f) => f.id === SYNTH), beta3).description, 'Beads or Plaits synth.');
+assert.equal(featureHelp(beta3.profile.features.find((f) => f.id === SYNTH), beta3).description, 'Choose the wavetable synth or Plaits.');
 
 // The editor's synth table: 8 WAVE / PLTS / RNGS combinations x 3 selections, against synth_choice.h.
 const scratch = mkdtempSync(join(tmpdir(), 'hygrostat-rings-'));

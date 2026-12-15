@@ -218,7 +218,7 @@ const bankHelp = featureHelp(bankFeature, { development: true, source_commit: re
 assert(bankHelp.description.length > 15 && bankHelp.description.length < 180 && !bankHelp.description.includes('\n'));
 assert.equal(new URL(bankHelp.url).hash, '#plaits-bank');
 assert(headings.includes('plaits-bank'), 'real FEATURES.md section');
-assert.match(bankHelp.details, /hold \[A\] and press FREEZE.*green, red, yellow/);
+assert.match(bankHelp.details, /hold \[A\] and press FREEZE.*green, red and yellow/);
 assert.equal(GROUPS.flatMap(([, group]) => group).filter((id) => id === 31).length, 1, 'Plaits bank is in one library group');
 
 const bank = structuredClone(release);
@@ -268,7 +268,7 @@ for (let value = 0; value < 3; ++value) {
   for (const mobile of [false, true]) {
     const drawn = text(guide(chosen, bank, 'abcd1234', mobile));
     assert(drawn.includes(`Plaits bank: starts ${bankFeature.values[value]}.`));
-    assert(drawn.includes('hold [A] and press FREEZE to step green, red, yellow'));
+    assert(drawn.includes('hold [A] and press FREEZE to step the banks'));
     assert(!drawn.includes('Plaits bank: Green · set on the page'), 'no placement line');
   }
 }
@@ -277,7 +277,7 @@ for (let value = 0; value < 3; ++value) {
 assert.equal(bankWarning(bankBase, bank.profile), '', 'factory layout: no warning');
 const startOnFreeze = place(bankBase, bank.profile, 9, 'action', 2);
 assert.deepEqual(startOnFreeze.find((e) => e[0] === 9)?.[5], 2);
-assert.match(bankWarning(startOnFreeze, bank.profile), /^Synth start is on \[A\] \+ FREEZE, so the Plaits bank can’t be changed .*another gesture/);
+assert.match(bankWarning(startOnFreeze, bank.profile), /^Synth start is on \[A\]\+FREEZE, so the Plaits bank can’t be changed .*another gesture/);
 encodeProfile(startOnFreeze, bank.profile);
 assert.equal(bankWarning(place(base, release.profile, 9, 'action', 2), release.profile), '', 'no bank, no warning');
 assert.equal(bankWarning(place(startOnFreeze, bank.profile, 9, 'action', 1), bank.profile), '', 'moved away: no warning');

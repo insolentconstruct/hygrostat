@@ -36,7 +36,7 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     const entries = async () => unshare(await page.getAttribute('#share', 'href'), [release]).entries;
     // Three amount slots; the factory gain is on FEEDBACK and needs no new firmware.
     assert.equal(await page.locator('#amounts .slot').count(), 3);
-    assert.equal(await page.getAttribute('#amount-3', 'aria-label'), '[A] + FEEDBACK: Manual gain knob, input gain');
+    assert.equal(await page.getAttribute('#amount-3', 'aria-label'), '[A]+FEEDBACK: Manual gain knob, input gain');
     assert.equal(await page.isHidden('#gesture-firmware'), true);
     assert.equal(await page.locator('#extra-40').count(), 0, 'the gain knob is not an Extra');
     // Off the knobs: FEEDBACK empties, and the profile needs Beta 4.
@@ -47,7 +47,7 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     await page.click('#state-1');
     await until(async () => (await entries()).some((e) => e.join() === '40,1,0,0,0,0'));
     await until(async () => await page.isVisible('#gesture-firmware'));
-    assert.match(await page.textContent('#gesture-firmware'), /Beta 4/);
+    assert.match(await page.textContent('#gesture-firmware'), /RC1/);
     assert.match(await page.getAttribute('#amount-3', 'class'), /empty/);
     // Width onto FEEDBACK, then the gain back onto DRY/WET.
     await page.click('#amount-1');

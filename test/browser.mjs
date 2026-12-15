@@ -306,7 +306,10 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     // The grid matches the module: page rows, knob columns.
     assert.equal(await page.getAttribute('#cell-1', 'aria-label'), 'Page 1, FEEDBACK: Pitch scale, starts off');
     assert.equal(await page.getAttribute('#cell-10', 'aria-label'), 'Page 4, FEEDBACK: LED brightness, starts 100%');
-    assert.equal(await page.getAttribute('#amount-2', 'aria-label'), '[A] + REVERB: Diffusion, starts 0');
+    assert.equal(await page.getAttribute('#amount-2', 'aria-label'), '[A]+REVERB: Diffusion, starts 0');
+    await page.click('#cell-1');
+    assert.equal(await page.locator('#inspector .note').filter({ hasText: 'Used until you change' }).textContent(),
+      'Used until you change it on the module, and after a settings reset.');
     // Keyboard: arrows move within the grid, Enter selects, Delete empties.
     await page.focus('#cell-1');
     for (const [key, cell] of [['ArrowRight', 'cell-2'], ['ArrowDown', 'cell-5'], ['End', 'cell-6'], ['Home', 'cell-4'], ['ArrowUp', 'cell-1'], ['ArrowLeft', 'cell-1']]) {
@@ -317,7 +320,7 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     await page.keyboard.press('Enter');
     assert.equal(await page.getAttribute('#cell-2', 'aria-pressed'), 'true');
     assert.equal(await page.textContent('#inspector-title'), 'Random pitch steps');
-    assert.match(await page.textContent('#inspector .description'), /CCW.*relative.*CW.*before Pitch scale/);
+    assert.match(await page.textContent('#inspector .description'), /Fifths and octaves: .*CCW, random pitch moves in steps from the PITCH setting\. Turned CW it stays free/);
     assert.match(await page.textContent('#feature-details'), /G below C \(a fourth down\).*afterwards.*not the continuous oscillator, Plaits or Spectral/);
     assert((await page.textContent('#panel-caption')).includes('page 1'));
     assert.equal(await page.evaluate(() => document.activeElement.id), 'cell-2');

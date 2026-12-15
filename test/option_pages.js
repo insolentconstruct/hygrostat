@@ -102,18 +102,18 @@ const refusedDraft = readDraft(kept(sevenDraft), [beta2]);
 assert(refusedDraft.refused);
 assert.equal(refusedDraft.raw, sevenDraft);
 
-// Guides: Beta 2 output is byte-identical to the previous editor; seven-page
+// Guides: Beta 2 output is pinned byte for byte; seven-page
 // releases name every cue and the profile's own page order.
 const BETA2_GUIDES = {
   'Drizzlet/false': 'f3fed34c133232ff', 'Drizzlet/true': 'c5e2e6c61629c8f4',
-  'Stock plus fixes/false': '34707a42a6378e50', 'Stock plus fixes/true': 'dfb821524fc96ad5',
-  'Cloud textures/false': '638febdf6b423aca', 'Cloud textures/true': '6a09b8eed7c723c7',
-  'Pitched grains/false': '1d6d6be34e217d87', 'Pitched grains/true': '5b8b4dd78b0f5bd4',
-  'Drum grains/false': '44568fccf65cf6f1', 'Drum grains/true': '7f3bf7b41e5e23f7',
-  'Delay & freeze/false': 'c7e19fb6983554a6', 'Delay & freeze/true': '9f18f20061921254',
-  'Spectral/false': 'f94cd9611174c202', 'Spectral/true': '20714f0e37fd9dc8',
-  'Plaits voice/false': 'fd9a1e103722eb6f', 'Plaits voice/true': '5601b386f0102268',
-  'Live essentials/false': 'feb911de7681ead1', 'Live essentials/true': 'bdb80f97990a8abe'
+  'Stock plus fixes/false': 'a9cd3968cc1dc424', 'Stock plus fixes/true': 'd81dea57e6f8f741',
+  'Cloud textures/false': '334de0abe2f2d995', 'Cloud textures/true': 'c3ba4206701da0b8',
+  'Pitched grains/false': '1274ca14b5b7a7e4', 'Pitched grains/true': '9f843ed5082c0e94',
+  'Drum grains/false': '2dd661b0c612b513', 'Drum grains/true': '93c6c2ee0ceee601',
+  'Delay & freeze/false': 'e39f557444180684', 'Delay & freeze/true': '59304bb1ac7cb1dd',
+  'Spectral/false': 'c09f4e5b4c9c389a', 'Spectral/true': 'aeb74bb90785be6e',
+  'Plaits voice/false': '8b284c56a6faa9c0', 'Plaits voice/true': '2f4c05d16950c5be',
+  'Live essentials/false': '17fd7f3beb6709be', 'Live essentials/true': 'e9bc99d9a61700b9'
 };
 for (const [name, entries] of Object.entries(templates(p2))) {
   for (const mobile of [false, true]) {

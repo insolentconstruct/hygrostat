@@ -64,6 +64,9 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
       }));
 
       // Every topic starts closed, labelled by its name, with nothing flagged at the defaults.
+      const section = page.getByRole('region', { name: 'Extras', exact: true });
+      assert(await section.getByRole('heading', { name: 'Extras', level: 2 }).isVisible());
+      assert.equal(await section.getByRole('heading', { level: 3 }).count(), groups.length);
       assert.deepEqual(await page.locator('#extras [id^=extras-group-]').allTextContents(), groups);
       for (const group of groups) {
         const n = groupId(group);
@@ -71,7 +74,7 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
         assert.equal(await toggle.getAttribute('aria-expanded'), 'false', `${group} starts closed`);
         assert.equal(await toggle.getAttribute('aria-controls'), `extras-list-${n}`);
         assert(await page.isHidden(`#extras-list-${n}`));
-        assert.equal(await page.getByRole('heading', { level: 2, name: group, exact: true }).count(), 1, 'the toggle sits in its heading');
+        assert.equal(await page.getByRole('heading', { level: 3, name: group, exact: true }).count(), 1, 'the toggle sits in its heading');
         const box = await toggle.boundingBox();
         assert(box.height >= 43.99, `${group}: 44px target`);
       }
@@ -96,6 +99,23 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
         await until(async () => await docs() === featureHelp(sw, shown).url);
       }
       await until(async () => await page.textContent('#fingerprint') === fp);
+
+      // Opening the first page is fixed only when that extra is set.
+      const pageOrder = await page.textContent('#page-order');
+      assert.match(pageOrder, /Reopening returns to the last page shown\./);
+      const openingGroup = `#extras-toggle-${groupId('Options page behaviour')}`;
+      await page.click(openingGroup);
+      assert.equal(await page.textContent('#extra-38 option[value="0"]'), 'Last used (default)');
+      await page.selectOption('#extra-38', '1');
+      assert.match(await page.textContent('#page-order'), /Holding \[M\] always opens page 1; taps go .*skipping empty pages\.$/);
+      await page.selectOption('#extra-38', '0');
+      assert.equal(await page.textContent('#page-order'), pageOrder);
+      await page.click(openingGroup);
+      await until(async () => await page.textContent('#fingerprint') === fp);
+
+      await page.click('#cell-1');
+      assert.equal(await page.locator('#inspector .note').filter({ hasText: 'Used until you change' }).textContent(),
+        'Used until you change it on the module, and after a settings reset. Values already saved by RC1 or later usually stay.');
 
       // The keyboard opens and closes a group; focus stays on its toggle.
       const toggle = `#extras-toggle-${swGroup}`;
@@ -203,7 +223,7 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
       assert(await page.isVisible(`#extra-${sw.id}`), 'the match shows, its topic open');
       assert.equal(await page.locator('#extras .extra-group:visible').count(), await page.locator('#extras .extra-group:has(.extra:not([hidden]))').count());
       await page.fill('#extras-filter', 'no such extra zzz');
-      await until(async () => await page.textContent('#extras-empty') === 'No Extra matches.');
+      await until(async () => await page.textContent('#extras-empty') === 'No extra matches.');
       assert.equal(await page.locator('#extras .extra-group:visible').count(), 0);
       await page.fill('#extras-filter', '');
       await until(async () => await page.textContent('#extras-empty') === '');

@@ -24,10 +24,10 @@
 //
 // The wavetable and terrain editor page (editor.html).
 import { FACTORY, WAVES_PER_BANK, WAVE_SIZE, TABLE_BYTES, MAX_IMPORT, factoryRows, integrate, table, rows,
-  shape, parseWav, resample, cycles, preview as wavePreview } from './wavetables.js?v=433bd051ba0f0d67';
-import { terrain, fromLuminance, preview as terrainPreview, GRID, MAX_GRIDS } from './terrain.js?v=433bd051ba0f0d67';
-import { readContent, saveContent, decodeContent, MAX_CONTENT } from './content.js?v=433bd051ba0f0d67';
-import { checkImageSize } from './image_size.js?v=433bd051ba0f0d67';
+  shape, parseWav, resample, cycles, preview as wavePreview } from './wavetables.js?v=4b68cdb4fe26df26';
+import { terrain, fromLuminance, preview as terrainPreview, GRID, MAX_GRIDS } from './terrain.js?v=4b68cdb4fe26df26';
+import { readContent, saveContent, decodeContent, MAX_CONTENT } from './content.js?v=4b68cdb4fe26df26';
+import { checkImageSize } from './image_size.js?v=4b68cdb4fe26df26';
 
 const $ = (id) => document.getElementById(id);
 const SAMPLE_RATE = 48000;
@@ -49,7 +49,7 @@ const edited = (i) => !sameRow(state.rows[i], factory[i]);
 function save(id) {
   const custom = state.rows.some((_, i) => edited(i));
   try {
-    if (!storage) throw new Error('this browser blocks storage.');
+    if (!storage) throw new Error('this browser blocks storage');
     saveContent(storage, { wave: custom ? table(state.rows) : null, terrains: state.terrains });
     if (location.hash) history.replaceState(null, '', location.pathname + location.search);
     return true;

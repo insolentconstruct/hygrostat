@@ -86,7 +86,7 @@ assert.throws(() => table([...factory.slice(1), new Int16Array(259)]), /malforme
 const broken = factory.slice();
 broken[5] = Int16Array.from(factory[5]);
 broken[5][257] += 1;
-assert.throws(() => table(broken), /samples 0-3/);
+assert.throws(() => table(broken), /samples 0–3/);
 assert.deepEqual(rows(factoryBytes), factory);
 assert.throws(() => rows(factoryBytes.subarray(2)), /193 rows/);
 const badGuard = Uint8Array.from(factoryBytes);

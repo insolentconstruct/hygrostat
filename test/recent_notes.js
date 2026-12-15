@@ -79,7 +79,7 @@ for (const mobile of [false, true]) {
   assert(!text(guide(base, beta2, 'abcd1234', mobile)).includes('Recent notes'));
 }
 assert(text(guide(fixed, release, 'abcd1234', false)).includes('Random pitch steps: Fixed · Recent notes'));
-assert.match(featureHelp(feature, release).details, /Recent notes: with PITCH patched.*last 1-8 notes.*unpatched it plays as Free/);
+assert.match(featureHelp(feature, release).details, /Recent notes: with PITCH patched.*last 1–8 notes.*unpatched, or in the wavetable synth, it plays as Free/);
 assert(!featureHelp(stock, beta2).details.includes('Recent notes'));
 
 // The default keeps the baseline; every Fixed value is measured and costs no more than Adjustable.

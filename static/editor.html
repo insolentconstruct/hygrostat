@@ -7,11 +7,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
-<meta name="description" content="Draw, import and preview wavetables for the Beads synth and terrains for Plaits' Wave terrain.">
+<meta name="description" content="Draw, import and preview wavetables for the wavetable synth and terrains for Plaits’ Wave Terrain.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <title>Hygrostat wavetables and terrains</title>
-<script src="js/theme.js?v=433bd051ba0f0d67"></script>
-<link rel="stylesheet" href="css/editor.css?v=433bd051ba0f0d67">
+<script src="js/theme.js?v=4b68cdb4fe26df26"></script>
+<link rel="stylesheet" href="css/editor.css?v=4b68cdb4fe26df26">
 </head>
 <body>
 <main class="wrap">
@@ -23,13 +23,13 @@
     <p class="note"><label for="theme">Theme</label>
       <select id="theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></p>
   </header>
-  <p>Your wavetables and terrains are kept in this browser. No release takes them yet: Hygrostat will add them to
-    updates once a release supports custom content.</p>
+  <p>Your wavetables and terrains are kept in this browser. Updates for Drizzlet RC1 and later can include them.
+    Keep Hygrostat open in another tab while you edit; otherwise a saved setup keeps the content it had.</p>
   <noscript><p>This page needs JavaScript.</p></noscript>
 
   <section aria-labelledby="waves-title">
     <h2 id="waves-title">Beads wavetables</h2>
-    <p class="note">12 banks of 16 waves; FEEDBACK picks the bank in the Beads synth. Draw on the large wave, or import.
+    <p class="note">12 banks of 16 waves; FEEDBACK picks the bank in the wavetable synth. Draw on the large wave, or import.
       Keys: left and right pick 16 samples (Shift: one), up and down move them.</p>
     <div class="row">
       <label for="bank">Bank</label>
@@ -60,8 +60,8 @@
   </section>
 
   <section aria-labelledby="terrains-title">
-    <h2 id="terrains-title">Wave terrain grids</h2>
-    <p class="note">Up to 16 terrains of 64 × 64 for Plaits' Wave terrain. Use x and y (−1 to 1), r, theta, mu, pi,
+    <h2 id="terrains-title">Terrains</h2>
+    <p class="note">Up to 16 terrains of 64 × 64 for Plaits’ Wave Terrain. Use x and y (−1 to 1), r, theta, mu, pi,
       + − * / %, sin cos tan atan atan2 tanh sqrt exp log pow(a, b) abs sign floor ceil round min max and ball(x, y, size).</p>
     <div class="row">
       <label for="equation" class="sr-only">Equation</label>
@@ -87,9 +87,9 @@
     </div>
   </section>
 
-  <p class="note">Import, drawing and preview follow Mutable Instruments'
-    <a href="https://github.com/pichenettes/plaits-editor">Plaits editor</a> (MIT). The factory waves are Mutable Instruments' Beads tables (MIT).</p>
+  <p class="note">Import, drawing and preview follow Mutable Instruments’
+    <a href="https://github.com/pichenettes/plaits-editor">Plaits editor</a> (MIT). The factory waves are Mutable Instruments’ Beads tables (MIT).</p>
 </main>
-<script type="module" src="js/editor.js?v=433bd051ba0f0d67"></script>
+<script type="module" src="js/editor.js?v=4b68cdb4fe26df26"></script>
 </body>
 </html>
