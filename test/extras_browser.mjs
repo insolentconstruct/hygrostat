@@ -64,6 +64,9 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
       }));
 
       // Every topic starts closed, labelled by its name, with nothing flagged at the defaults.
+      const section = page.getByRole('region', { name: 'Extras', exact: true });
+      assert(await section.getByRole('heading', { name: 'Extras', level: 2 }).isVisible());
+      assert.equal(await section.getByRole('heading', { level: 3 }).count(), groups.length);
       assert.deepEqual(await page.locator('#extras [id^=extras-group-]').allTextContents(), groups);
       for (const group of groups) {
         const n = groupId(group);
@@ -71,7 +74,7 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
         assert.equal(await toggle.getAttribute('aria-expanded'), 'false', `${group} starts closed`);
         assert.equal(await toggle.getAttribute('aria-controls'), `extras-list-${n}`);
         assert(await page.isHidden(`#extras-list-${n}`));
-        assert.equal(await page.getByRole('heading', { level: 2, name: group, exact: true }).count(), 1, 'the toggle sits in its heading');
+        assert.equal(await page.getByRole('heading', { level: 3, name: group, exact: true }).count(), 1, 'the toggle sits in its heading');
         const box = await toggle.boundingBox();
         assert(box.height >= 43.99, `${group}: 44px target`);
       }

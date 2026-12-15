@@ -50,7 +50,7 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     const listed = (ids) => ids.filter((id) => release.profile.features.some((f) => f.id === id)).sort((x, y) => x - y);
     assert.deepEqual(Object.fromEntries(EXTRA_GROUPS.map(([group, ids]) => [group, listed(ids)])), groups);
     for (const [group, ids] of Object.entries(groups).filter(([, ids]) => ids.length)) {
-      const shown = page.locator('#extras .extra-group').filter({ has: page.locator('h2', { hasText: group }) });
+      const shown = page.locator('#extras .extra-group').filter({ has: page.getByRole('heading', { level: 3 }).filter({ hasText: group }) });
       const controls = await shown.locator('.extra > select, .extra input[role=switch]').evaluateAll((list) => list.map((c) => Number(c.id.slice(6))));
       assert.deepEqual(controls.sort((x, y) => x - y), ids, group);
       assert(ids.every((id) => extraGroup({ id }) === group));
