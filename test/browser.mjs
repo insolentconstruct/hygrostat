@@ -7,7 +7,6 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium, firefox, webkit } from 'playwright';
 import { showExtra } from './extras_helper.mjs';
-import { guideRef } from '../static/js/help.js';
 const base = process.env.BASE || 'http://127.0.0.1:8080/';
 const site = process.env.SITE || '/site';
 // The page opens the newest release; these checks select Beta 3 by tag (RC1 has test/rc1_release_browser.mjs).
@@ -299,7 +298,8 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
       const link = page.locator('.inspector').getByRole('link', { name: `${f.name} documentation`, exact: true });
       assert.equal(await link.count(), 1);
       const href = await link.getAttribute('href');
-      assert(href.includes(`/blob/${guideRef(release)}/beads/build/docs/FEATURES.md#`));
+      const guide = release.tag === 'drizzlet-2026.12.12' ? '75f9403fd6f3bbc27a90217f2b76296cf099101a' : release.development ? release.source_commit : release.tag;
+      assert(href.includes(`/blob/${guide}/beads/build/docs/FEATURES.md#`));
       assert((await link.locator('..').innerText()).length > 'Documentation'.length);
       if (f.id === 13) assert((await page.textContent('#action-help')).includes('no page knob'));
     }
