@@ -1,8 +1,11 @@
 // Copyright 2026 Insolent Construct.
 // MIT licence: see encoder.js.
 // Links follow the selected release, including its source revision during development.
-import { TOGGLES, MANUAL_DELAY } from './profile.js?v=4b68cdb4fe26df26';
+import { TOGGLES, MANUAL_DELAY } from './profile.js?v=4888d31c046dbb62';
 const docs = 'https://github.com/insolentconstruct/eurorack/blob/{TAG}/beads/build/docs/FEATURES.md';
+// RC2 links open the shorter guide written after its release, pinned to a commit.
+const guides = { 'drizzlet-2026.12.12': '75f9403fd6f3bbc27a90217f2b76296cf099101a' };
+export const guideRef = (release) => release.development ? release.source_commit : guides[release.tag] ?? release.tag;
 const descriptions = {
   1: ['Snap final pitch, including PITCH, CV and randomness, to a scale.', 'drizzlet-options'],
   2: ['Choose Stock or Clouds-style reverb character; REVERB still sets its amount during play.', 'decisions'],
@@ -94,7 +97,7 @@ export function featureHelp(feature, release) {
     feature.id === 32 ? 'The dry level and both ends of the knob stay stock; DRY/WET CV follows the same law. Granular, delay and spectral; the synths keep their own DRY/WET.' :
     feature.id === 51 ? 'Gate widths and grain timing stay unchanged; delay, spectral and synths keep stock output.' :
     feature.id === 33 ? 'Turning DRY/WET down cuts the tail too. In Scorched cassette the wow and flutter comes after the reverb. Granular, delay and spectral; the synths keep the stock routing.' : '';
-  return { description, details, url: docs.replace('{TAG}', encodeURIComponent(release.development ? release.source_commit : release.tag)) + '#' + section };
+  return { description, details, url: docs.replace('{TAG}', encodeURIComponent(guideRef(release))) + '#' + section };
 }
 
 export function processorActionHelp(feature, profile) {

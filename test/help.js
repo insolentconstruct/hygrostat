@@ -2,13 +2,16 @@
 import assert from 'node:assert/strict';
 import { firmwareRef, firmwareShow } from './firmware.js';
 import { readFileSync } from 'node:fs';
-import { featureHelp, actionHelp } from '../static/js/help.js';
+import { featureHelp, actionHelp, guideRef } from '../static/js/help.js';
 import { guide } from '../static/js/guide.js';
 const read = (file) => readFileSync(new URL(file, import.meta.url), 'utf8');
 const manifest = JSON.parse(read('../static/manifest.json'));
 for (const release of manifest.releases) {
-  const docs = firmwareShow(firmwareRef(release), 'beads/build/docs/FEATURES.md', { encoding: 'utf8' });
+  const rc2 = release.tag === 'drizzlet-2026.12.12';
+  assert.equal(guideRef(release), rc2 ? '75f9403fd6f3bbc27a90217f2b76296cf099101a' : release.development ? release.source_commit : release.tag);
+  const docs = firmwareShow(rc2 ? guideRef(release) : firmwareRef(release), 'beads/build/docs/FEATURES.md', { encoding: 'utf8' });
   const headings = [...docs.matchAll(/^#{2,3} (.+)$/gm)].map((m) => m[1].toLowerCase().replace(/[^\w\s-]/g, '').replace(/\s/g, '-'));
+  headings.push(...[...docs.matchAll(/<a name="([^"]+)">/g)].map((m) => m[1]));
 
   for (const feature of release.profile.features) {
     const help = featureHelp(feature, release);
@@ -16,7 +19,7 @@ for (const release of manifest.releases) {
     assert(!help.description.includes('\n'), 'one line of plain language');
     const url = new URL(help.url);
     assert.equal(url.origin, 'https://github.com');
-    assert.equal(url.pathname, `/insolentconstruct/eurorack/blob/${release.development ? release.source_commit : release.tag}/beads/build/docs/FEATURES.md`);
+    assert.equal(url.pathname, `/insolentconstruct/eurorack/blob/${guideRef(release)}/beads/build/docs/FEATURES.md`);
     assert(headings.includes(url.hash.slice(1)), `${feature.name}: real FEATURES.md section`);
     const tagged = { ...release, development: false, tag: 'drizzlet-2026.11.05' };
     const development = { ...release, development: true, source_commit: '6729648eb582351c548cab343f6cefdf21a14c6b' };
