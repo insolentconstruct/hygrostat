@@ -298,7 +298,8 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
       const link = page.locator('.inspector').getByRole('link', { name: `${f.name} documentation`, exact: true });
       assert.equal(await link.count(), 1);
       const href = await link.getAttribute('href');
-      assert(href.includes(`/blob/${release.development ? release.source_commit : release.tag}/beads/build/docs/FEATURES.md#`));
+      const guide = release.tag === 'drizzlet-2026.12.12' ? '75f9403fd6f3bbc27a90217f2b76296cf099101a' : release.development ? release.source_commit : release.tag;
+      assert(href.includes(`/blob/${guide}/beads/build/docs/FEATURES.md#`));
       assert((await link.locator('..').innerText()).length > 'Documentation'.length);
       if (f.id === 13) assert((await page.textContent('#action-help')).includes('no page knob'));
     }
