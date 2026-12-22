@@ -168,7 +168,8 @@ region and original profile bytes to retain release WAV identity.
 The content editor opens in another tab. A portable setup passes its content
 in the URL fragment, so opening it does not replace the browser's saved content.
 A link, draft or profile file never takes that saved content either; without
-setup data an untouched region stays the release's.
+setup data an untouched region stays the release's. When a restored setup differs
+from non-empty saved content, the draft notice says so and offers to use it.
 Edits save to local storage and update the open app's setup and draft.
 
 

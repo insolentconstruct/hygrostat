@@ -9,26 +9,26 @@
 // in the browser, check the .wav, offer it for download.
 
 import { defaults, decodeSettings, encodeProfile, equal, sha256, fingerprint, filenames, share, unshare, templates, validate, modes, GAIN,
-  pageLeds, gestureFirmware, exactPageRule, offeredValues, MANUAL_DELAY } from './profile.js?v=26da863580a0efc1';
-import { effectiveScales, validateScales } from './scales.js?v=26da863580a0efc1';
-import { scaleEditor } from './scale_editor.js?v=26da863580a0efc1';
-import { mountCounts, recordDownload, recordBuild, recordVisit, afterInteraction } from './downloads.js?v=26da863580a0efc1';
-import { featureHelp, actionHelp } from './help.js?v=26da863580a0efc1';
+  pageLeds, gestureFirmware, exactPageRule, offeredValues, MANUAL_DELAY } from './profile.js?v=a6e7b15a1dc98919';
+import { effectiveScales, validateScales } from './scales.js?v=a6e7b15a1dc98919';
+import { scaleEditor } from './scale_editor.js?v=a6e7b15a1dc98919';
+import { mountCounts, recordDownload, recordBuild, recordVisit, afterInteraction } from './downloads.js?v=a6e7b15a1dc98919';
+import { featureHelp, actionHelp } from './help.js?v=a6e7b15a1dc98919';
 import { KNOBS, KINDS, libraryGroups, EXTRA_GROUPS, extraGroup, extraControl, extraPlace, ACTION_DOES, placeName, pageOf, entryOf, occupant, places, valueLabel, stateLabel,
   summary, stateHint, edit, restore, place, adjust, unplace, afterUnplace, canSwap, freeSlot, changes, fitsSlot, placeable, bankWarning, slotCount,
-  usedPages, compaction, compact, releaseExact, DRIZZLET_ONLY } from './layout.js?v=26da863580a0efc1';
-import { drawPanel, highlight } from './panel.js?v=26da863580a0efc1';
-import { comboImages } from './combo.js?v=26da863580a0efc1';
-import { DRAFT, BEFORE_LINK, REFUSED, readDraft, setAside, put, forgetDraft, keepAside, keeper, describe } from './draft.js?v=26da863580a0efc1';
+  usedPages, compaction, compact, releaseExact, DRIZZLET_ONLY } from './layout.js?v=a6e7b15a1dc98919';
+import { drawPanel, highlight } from './panel.js?v=a6e7b15a1dc98919';
+import { comboImages } from './combo.js?v=a6e7b15a1dc98919';
+import { DRAFT, BEFORE_LINK, REFUSED, readDraft, setAside, put, forgetDraft, keepAside, keeper, describe } from './draft.js?v=a6e7b15a1dc98919';
 
-import { regionSupport, SECTION_NAMES, SECTION_KINDS, MAX_SHARE } from './profile.js?v=26da863580a0efc1';
-import { regionImage } from './region.js?v=26da863580a0efc1';
-import { readContent, encodeContent, decodeContent, CONTENT } from './content.js?v=26da863580a0efc1';
-import { grids } from './terrain.js?v=26da863580a0efc1';
-import { factoryTable } from './wavetables.js?v=26da863580a0efc1';
-import { modelInfo, modelIcon, modelTag } from './model_info.js?v=26da863580a0efc1';
-import { starterBanksHash } from './starter_banks.js?v=26da863580a0efc1';
-import { stockBanks, offeredModels, addStarterBank, defaultSelection, validateSelection, removeModel, lockSynth, synthLock, flashMeter, refit, selectedRegion, fetchAsset } from './palette.js?v=26da863580a0efc1';
+import { regionSupport, SECTION_NAMES, SECTION_KINDS, MAX_SHARE } from './profile.js?v=a6e7b15a1dc98919';
+import { regionImage } from './region.js?v=a6e7b15a1dc98919';
+import { readContent, encodeContent, decodeContent, CONTENT } from './content.js?v=a6e7b15a1dc98919';
+import { grids } from './terrain.js?v=a6e7b15a1dc98919';
+import { factoryTable } from './wavetables.js?v=a6e7b15a1dc98919';
+import { modelInfo, modelIcon, modelTag } from './model_info.js?v=a6e7b15a1dc98919';
+import { starterBanksHash } from './starter_banks.js?v=a6e7b15a1dc98919';
+import { stockBanks, offeredModels, addStarterBank, defaultSelection, validateSelection, removeModel, lockSynth, synthLock, flashMeter, refit, selectedRegion, fetchAsset } from './palette.js?v=a6e7b15a1dc98919';
 
 const $ = (id) => document.getElementById(id);
 const cap = (text) => text.replace(/^./, (c) => c.toUpperCase());
@@ -51,7 +51,7 @@ function status(text, kind = '') {
 
 function encodeInWorker(app) {
   return new Promise((resolve, reject) => {
-    const worker = new Worker('js/worker.js?v=26da863580a0efc1', { type: 'module' });
+    const worker = new Worker('js/worker.js?v=a6e7b15a1dc98919', { type: 'module' });
     worker.onmessage = ({ data }) => {
       if (data.ready) return;
       if (data.progress !== undefined) {
@@ -98,7 +98,7 @@ const payloads = () => {
 
 let revision = 0;
 // The guide drawings are the largest module and only feed the guide downloads: fetched once the page is usable.
-const guideModule = () => import('./guide.js?v=26da863580a0efc1')
+const guideModule = () => import('./guide.js?v=a6e7b15a1dc98919')
   .catch((cause) => { throw new Error('Could not load the guide drawings. Reload the page.', { cause }); });
 const guideURLs = [];
 const comboURLs = [];
@@ -1704,6 +1704,15 @@ function copyRefused(fragment) {
     .then(() => status('Link copied.'), () => status('Could not copy. Your browser blocked the clipboard.', 'error'));
 }
 
+// The editor's saved content when a restored setup, which keeps its own, holds something else.
+function unusedContent() {
+  if (!notice.restored || !regionSupport(selected().profile)) return null;
+  const local = storage && readContent(storage);
+  if (!local || local.error || !(local.wave || local.terrains.length)) return null;
+  const content = encodeContent(local);
+  return content === portableContent ? null : content;
+}
+
 function renderNotice() {
   const button = (id, text, onclick) => el('button', { type: 'button', class: 'quiet', id, text, onclick });
   const lines = [];
@@ -1712,6 +1721,17 @@ function renderNotice() {
     lines.push([restored.moved ? `Restored your last setup from ${restored.from} on ${restored.release.name} (saved ${day(restored.saved)}); check the new options.` :
       `Restored your last setup (saved ${day(restored.saved)}). It is kept in this browser only; Share link keeps a copy.`,
     button('draft-fresh', 'Start fresh', startFresh)]);
+  }
+  const content = unusedContent();
+  if (content) {
+    lines.push(['The editor’s wavetables or terrains differ from this setup’s.', button('draft-content', 'Use editor content', () => {
+      portableContent = content;
+      palette ??= defaultSelection(selected());
+      edited();
+      render();
+      renderNotice();
+      focusStart();
+    })]);
   }
   if (notice.linked) {
     lines.push([`${location.hash ? 'Opened a shared setup. ' : ''}Your last setup is still saved.`, button('draft-open', 'Open it', () => openSaved(DRAFT))]);
@@ -1748,7 +1768,7 @@ async function checkCapabilities() {
   }
   // A constructor alone does not establish support for module workers.
   await new Promise((resolve, reject) => {
-    const worker = new Worker('js/worker.js?v=26da863580a0efc1', { type: 'module' });
+    const worker = new Worker('js/worker.js?v=a6e7b15a1dc98919', { type: 'module' });
     const done = (error) => {
       clearTimeout(timer); worker.terminate();
       error ? reject(error) : resolve();
@@ -1784,7 +1804,7 @@ async function init() {
   }
   $('compatibility').hidden = true;
   try {
-    const response = await fetch('manifest.json?v=26da863580a0efc1', { cache: 'no-cache' });
+    const response = await fetch('manifest.json?v=a6e7b15a1dc98919', { cache: 'no-cache' });
     manifest = await response.json();
   } catch {
     status('Could not load the release list.', 'error');
@@ -1796,7 +1816,7 @@ async function init() {
     status('Unsupported release list.', 'error'); return;
   }
   try {
-    const response = await fetch('starter-banks.json?v=26da863580a0efc1');
+    const response = await fetch('starter-banks.json?v=a6e7b15a1dc98919');
     if (!response.ok) throw new Error('Could not load starter banks.');
     const bytes = new Uint8Array(await response.arrayBuffer());
     if (await sha256(bytes) !== starterBanksHash) throw new Error('Starter banks differ from this editor version. Reload to update.');
@@ -1892,7 +1912,7 @@ async function init() {
       const content = storage && readContent(storage);
       if (content?.error) { status('Saved editor content is damaged.', 'error'); return; }
       portableContent = content ? encodeContent(content) : null;
-      edited(); render();
+      edited(); render(); renderNotice();
     }
   });
   setupEditor();

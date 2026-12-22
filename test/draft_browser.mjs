@@ -506,3 +506,65 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     console.log(`PASS ${name}: RC1-era drafts reopen on RC1 byte for byte with a newer release listed.`);
   } finally { await browser.close(); }
 }
+
+// A saved setup keeps its own content: when the editor's has changed since, the page says so and offers it.
+for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['webkit', webkit]]) {
+  const browser = await engine.launch();
+  try {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    await context.route('**/*', listed);
+    const errors = [];
+    const open = async (path = '') => {
+      const page = await context.newPage();
+      page.on('pageerror', (error) => errors.push(String(error)));
+      await page.goto(base + path);
+      return page;
+    };
+    const until = async (predicate) => {
+      const deadline = Date.now() + 60000;
+      while (!await predicate()) {
+        assert(Date.now() < deadline, `${name}: timed out waiting for page state`);
+        await new Promise((done) => setTimeout(done, 50));
+      }
+    };
+    const ready = (page) => until(async () => await page.getAttribute('#summary', 'data-fingerprint'));
+    const addTerrain = async (equation) => {
+      const editor = await open('editor.html');
+      await editor.fill('#equation', equation);
+      await editor.click('#terrain-add');
+      await editor.close();
+    };
+    let page = await open();
+    await ready(page);
+    await showExtra(page, 15);
+    await page.click('#extra-15');
+    await until(async () => await page.evaluate(() => localStorage.getItem('hygrostat-draft')) !== null);
+    await page.close();
+    await addTerrain('sin(5 * (y + theta))');
+
+    page = await open();
+    await ready(page);
+    assert.match(await page.textContent('#draft-notice'), /editor’s wavetables or terrains differ/);
+    assert.doesNotMatch(await page.textContent('#flash-meter'), /TERR/);
+    await page.click('#draft-content');
+    await until(async () => (await page.textContent('#flash-meter')).includes('TERR: 4132 B'));
+    assert.doesNotMatch(await page.textContent('#draft-notice'), /differ/);
+    await page.reload();
+    await ready(page);
+    assert.match(await page.textContent('#flash-meter'), /TERR: 4132 B/, `${name}: the editor’s content is saved with the setup`);
+    assert.doesNotMatch(await page.textContent('#draft-notice'), /differ/);
+    await page.close();
+
+    // The same after another edit; content edited while the page is open joins at once, with no offer left.
+    await addTerrain('sin(3 * x)');
+    page = await open();
+    await ready(page);
+    assert.match(await page.textContent('#draft-notice'), /differ/);
+    await addTerrain('sin(7 * y)');
+    await until(async () => (await page.textContent('#flash-meter')).includes('TERR: 12324 B'));
+    assert.doesNotMatch(await page.textContent('#draft-notice'), /differ/);
+    assert.deepEqual(errors, []);
+    await context.close();
+    console.log(`PASS ${name}: a saved setup offers the editor’s changed content.`);
+  } finally { await browser.close(); }
+}
