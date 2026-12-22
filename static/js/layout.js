@@ -7,7 +7,8 @@
 // Editor rules for the layout view: where each feature sits on the module and
 // how a placement, swap or removal changes the six-byte entries. Every result
 // goes through normalise(), so the validator stays the final gate.
-import { normalise, initialEntry, pageLeds, pageSlots, amountSlots, GAIN, FEEDBACK_SLOT, SYNTH, MANUAL_DELAY } from './profile.js?v=dba31a95b1b29336';
+import { normalise, initialEntry, defaults, equal, exactReplaced, pageLeds, pageSlots, amountSlots, GAIN, FEEDBACK_SLOT, SYNTH,
+  MANUAL_DELAY } from './profile.js?v=26da863580a0efc1';
 
 // Options for features Mutable Instruments’ firmware lacks.
 export const DRIZZLET_ONLY = new Set([25, 28, 31, 37, 38, 42, 43, 44, 45, 46, 47, 48, 49]);
@@ -225,6 +226,20 @@ export function place(entries, profile, id, kind, slot, mode = 'replace') {
   // Synth start on a page also takes the [A] hold, which only it can use.
   if (holdRules(profile) && f.id === 9 && kind !== 'action' && !e[5]) changes[5] = 3;
   return set(next, profile, f, changes);
+}
+// When an edit ends an exact value's hold on a page control (see exactPageRule), and leaves the control
+// itself alone, it goes back to Change on the module: on its default position, else the first free one.
+export function releaseExact(before, after, profile) {
+  const still = exactReplaced(after, profile);
+  let next = after;
+  for (const id of exactReplaced(before, profile)) {
+    const f = feature(profile, id);
+    const e = entryOf(next, f);
+    if (still.has(id) || e[1] !== 1 || !equal(e, entryOf(before, f))) continue;
+    const slot = entryOf(defaults(profile), f)[KINDS.page.index];
+    next = slot && !occupant(next, 'page', slot) ? place(next, profile, id, 'page', slot) : adjust(next, profile, f);
+  }
+  return next;
 }
 // Change on the module: the first free control if it has none, and Synth
 // start's gesture.

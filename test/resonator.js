@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { firmwareRepo, firmwareShow } from './firmware.js';
 import { validate, encodeProfile, decodeProfile, defaults, pageSlots, crc32, exactPageRule, EXACT_REPLACES } from '../static/js/profile.js';
-import { edit, place, entryOf, places, extraControl, placeable, summary } from '../static/js/layout.js';
+import { edit, place, entryOf, places, extraControl, placeable, summary, releaseExact, freeSlot } from '../static/js/layout.js';
 import { featureHelp } from '../static/js/help.js';
 const read = (file) => readFileSync(new URL(file, import.meta.url), 'utf8');
 // Beta 4 integration with the Materials and the Rings synth merged (42 is Rings polyphony); bump it (or set RESONATOR_FIRMWARE_REF) when that branch moves.
@@ -117,6 +117,16 @@ assert.deepEqual(entryOf(exactPageRule(edit(both, profile, feature(46), 1, 0), p
 assert.deepEqual(places(entryOf(place(edit(both, profile, feature(46), 1, 0), profile, 43, 'page', 14), feature(43))), [{ kind: 'page', slot: 14 }]);
 // Releases without the exact features are unchanged.
 assert.deepEqual(exactPageRule(defaults(beta3.profile), beta3.profile), defaults(beta3.profile));
+// Clearing an exact value puts the control it replaced back to Change on the module, keeping its value.
+const cleared = (before, id) => releaseExact(before, exactPageRule(edit(before, profile, feature(id), 1, 0), profile), profile);
+assert.deepEqual(entryOf(cleared(both, 46), feature(43)), [43, 2, 1, 14, 0, 0], 'Material back on its own position');
+assert.deepEqual(entryOf(cleared(damping, 47), feature(44)), [44, 2, 1, 15, 0, 0]);
+assert.deepEqual(entryOf(cleared(place(both, profile, 5, 'page', 14), 45), feature(43)), [43, 2, 1, freeSlot(place(both, profile, 5, 'page', 14), 'page', profile), 0, 0], 'else the first free position');
+assert.deepEqual(entryOf(cleared(structure, 45), feature(43)), [43, 2, 1, 14, 0, 0], 'never replaced, so unchanged');
+const fixedByHand = edit(base, profile, feature(43), 1, 1);
+assert.deepEqual(releaseExact(fixedByHand, fixedByHand, profile), fixedByHand, 'a control fixed by hand stays');
+const off = edit(both, profile, feature(43), 1, 0);
+assert.deepEqual(releaseExact(off, edit(off, profile, feature(46), 1, 0), profile), edit(off, profile, feature(46), 1, 0), 'Off stays Off');
 
 // (b) The firmware's own parser on Hygrostat's blocks and raw listings.
 for (const id of EXACT) {
