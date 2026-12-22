@@ -4,6 +4,7 @@
 // editor's exact bytes.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
 import { defaults, encodeProfile, decodeProfile, validate, templates, normalise, initialEntry, modes,
   share, unshare } from '../static/js/profile.js';
 import { KINDS, GROUPS, EXTRA_GROUPS, extraGroup, placeable, ACTION_DOES, edit, place, unplace, afterUnplace, canSwap, freeSlot, changes, restore, occupant,
@@ -236,3 +237,21 @@ assert.equal(entryOf(customReset, customBank)[2], 14);
 assert.deepEqual(entryOf(customReset, customExtra), entryOf(customStart, customExtra));
 assert(restores >= 60, `Extras restored (${restores})`);
 console.log(`PASS layout: ${edits} edits match the previous editor, ${placements} placements and swaps valid and local, removals keep values`);
+
+// Naming a placed Stereo width "No random panning" takes it off its knob; the
+// inspector follows the feature, not the emptied slot. app.js needs a page, so
+// run its own two handlers against stubs.
+{
+  const source = readFileSync(new URL('../static/js/app.js', import.meta.url), 'utf8');
+  const code = (name) => source.match(new RegExp(`^function ${name}\\b[^]*?^}$`, 'm'))[0];
+  let placed = [{ kind: 'amount', slot: 1 }], input;
+  const page = {
+    selection: { kind: 'amount', slot: 1 }, entries: [], profile: () => null, centred: () => false,
+    el: (tag, attributes) => (tag === 'input' ? (input = { ...attributes }) : {}),
+    commit: (change) => change(), edit: () => { placed = []; }, adjust: () => {},
+    places: () => placed, entryOf: () => null, render: () => {}, $: () => null,
+  };
+  runInNewContext(`${code('centredChoice')}\n${code('setState')}\ncentredChoice({ id: 11 }, []);`, page);
+  input.onchange();
+  assert.deepEqual({ ...page.selection }, { id: 11 });
+}
