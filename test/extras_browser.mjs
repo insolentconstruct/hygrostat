@@ -463,6 +463,39 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     await page.click('#inspector label.choice[for=state-0]');
     await until(async () => await page.isChecked('#state-0'));
     await until(async () => typed(await page.getAttribute('#share', 'href'))?.join() === '47,1,14,0,0,0');
+    // With the profile slow to prepare, a second click or a new tab must not get ahead of it.
+    const slow = () => page.evaluate(() => { window.slow = 500; });
+    await context.addInitScript(() => {
+      const digest = crypto.subtle.digest.bind(crypto.subtle);
+      crypto.subtle.digest = async (...args) => {
+        if (window.slow) await new Promise((done) => setTimeout(done, window.slow));
+        return digest(...args);
+      };
+    });
+    for (const [how, options] of [['modified', { modifiers: ['ControlOrMeta'] }], ['middle', { button: 'middle' }]]) {
+      await damping('16');
+      await slow();
+      const [tab] = await Promise.all([context.waitForEvent('page', { timeout: 10000 }), page.click('#share', options)]);
+      await until(async () => tab.url().includes('#'));
+      assert.deepEqual(typed(new URL(tab.url()).hash), [47, 1, 16, 0, 0, 0], `${name}: a ${how} click on Share opens the typed value`);
+      assert.equal(new URL(page.url()).hash, '', `${name}: and leaves this tab’s address`);
+      await tab.close();
+    }
+    await damping('17');
+    await page.press('#extra-47', 'Enter');
+    await until(async () => await page.evaluate(() => localStorage.getItem('hygrostat-draft')) !== null);
+    await page.goto(base);
+    await until(async () => await page.getAttribute('#summary', 'data-fingerprint'));
+    await showExtra(page, 47);
+    await page.fill('#extra-47', '18');
+    await slow();
+    await page.dblclick('#draft-fresh');
+    await until(async () => await page.isVisible('#draft-undo'));
+    await page.waitForTimeout(1000);
+    // Fresh has reached the Share link before Undo is checked against it.
+    await until(async () => !typed(await page.getAttribute('#share', 'href')));
+    await page.click('#draft-undo');
+    await until(async () => typed(await page.getAttribute('#share', 'href'))?.join() === '47,1,18,0,0,0');
     // Last, as leaving a page that is building aborts its imports.
     await damping('13');
     await page.click('#build');

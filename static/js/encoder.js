@@ -30,7 +30,7 @@
 // -b 12000 -c 6000 -p 256, written as its 16-bit mono .wav. Each step follows
 // the Python and numpy arithmetic, so the result is byte-identical.
 
-import { sin, cos } from './glibc_sincos.js?v=bdb5581ea2b88698';
+import { sin, cos } from './glibc_sincos.js?v=de5805f0d519a2da';
 
 const SAMPLE_RATE = 48000;
 const CARRIER = 6000;

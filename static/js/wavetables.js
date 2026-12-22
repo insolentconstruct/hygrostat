@@ -26,7 +26,7 @@
 //
 // Beads wavetables (WAVE): Mutable Instruments' factory waves and integration, and
 // WAV import and resampling after their Plaits editor, at 256 samples.
-import { checkWaves, WAVE_ROWS, WAVE_ROW } from './region.js?v=bdb5581ea2b88698';
+import { checkWaves, WAVE_ROWS, WAVE_ROW } from './region.js?v=de5805f0d519a2da';
 
 export const WAVE_SIZE = 256;
 export const BANKS = 12;
