@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium, firefox, webkit } from 'playwright';
+import { showExtra } from './extras_helper.mjs';
 const base = process.env.BASE || 'http://127.0.0.1:8080/';
 const site = process.env.SITE || '/site';
 const until = async (test) => { for (let i = 0; i < 100; ++i) { if (await test()) return; await new Promise((done) => setTimeout(done, 100)); } throw new Error('Timed out waiting for editor.'); };
@@ -111,5 +112,44 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
       await context.close();
     }
     console.log(`PASS ${name}: four-page Beta 2, synthetic seven-page cues, order, compaction preview and malformed release; no firmware built.`);
+  } finally { await browser.close(); }
+}
+
+// Exact resonator values take a page control off its page; clearing one puts it back. The listed releases.
+for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['webkit', webkit]]) {
+  const browser = await engine.launch();
+  try {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 1000 } });
+    await context.route('**/*', (route) => new URL(route.request().url()).origin === new URL(base).origin ?
+      route.continue() : route.abort('internetdisconnected'));
+    const page = await context.newPage();
+    const errors = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.goto(base);
+    await until(async () => await page.getAttribute('#summary', 'data-fingerprint'));
+    const material = () => page.getAttribute('#cell-14', 'aria-label');
+    const ringTime = () => page.getAttribute('#cell-15', 'aria-label');
+    const onPage = [await material(), await ringTime()];
+    assert.match(onPage[0], /Resonator material/);
+    assert.match(onPage[1], /Resonator ring time/);
+    const exact = async (id, value) => {
+      await showExtra(page, id);
+      await page.fill(`#extra-${id}`, value);
+      await page.press(`#extra-${id}`, 'Enter');
+    };
+    await exact(45, '64');
+    await exact(46, '255');
+    await until(async () => /Empty/.test(await material()));
+    await exact(46, '');
+    await until(async () => await material() === onPage[0]);
+    // The same from Your changes, and for Ring time.
+    await exact(47, '10');
+    await until(async () => /Empty/.test(await ringTime()));
+    await page.click('#your-changes-toggle');
+    await page.click('#extra-47-reset');
+    await until(async () => await ringTime() === onPage[1]);
+    assert.deepEqual(errors, []);
+    await context.close();
+    console.log(`PASS ${name}: clearing an exact resonator value returns its page control.`);
   } finally { await browser.close(); }
 }

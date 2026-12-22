@@ -22,7 +22,7 @@
 //
 // See http://creativecommons.org/licenses/MIT/ for more information.
 //
-import { SCALE_RECORD_SIZE, validateScales, readScales, writeScales, effectiveScales } from './scales.js?v=dba31a95b1b29336';
+import { SCALE_RECORD_SIZE, validateScales, readScales, writeScales, effectiveScales } from './scales.js?v=26da863580a0efc1';
 
 // Six-byte entries are kept in wire order: id, state, value, page, amount, action.
 const STATES = ['Off', 'Fixed', 'Adjustable'];
@@ -57,11 +57,15 @@ const gainMoved = (entries) => entries.some((e) => e[0] === GAIN && e[1]);
 // Exact resonator values (Fixed only) replace a page control: { exact ID: page ID }.
 // When every exact value for a page feature is Fixed, it goes Fixed at its value, off its page.
 export const EXACT_REPLACES = { 45: 43, 46: 43, 47: 44 };
-export function exactPageRule(entries, profile) {
+// The page features whose exact values are all Fixed.
+export function exactReplaced(entries, profile) {
   const has = (id) => profile.features.some((f) => f.id === id);
   const fixed = (id) => entries.some((e) => e[0] === Number(id) && e[1] === 1);
-  const replaced = new Set(Object.values(EXACT_REPLACES).filter((page) => has(page) &&
+  return new Set(Object.values(EXACT_REPLACES).filter((page) => has(page) &&
     Object.entries(EXACT_REPLACES).every(([id, target]) => target !== page || (has(Number(id)) && fixed(id)))));
+}
+export function exactPageRule(entries, profile) {
+  const replaced = exactReplaced(entries, profile);
   return normalise(entries.map((e) => replaced.has(e[0]) && e[1] === 2 ? [e[0], 1, e[2], 0, 0, 0] : e.slice()), profile);
 }
 
