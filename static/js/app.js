@@ -9,26 +9,26 @@
 // in the browser, check the .wav, offer it for download.
 
 import { defaults, decodeSettings, encodeProfile, equal, sha256, fingerprint, filenames, share, unshare, templates, validate, modes, GAIN,
-  pageLeds, gestureFirmware, exactPageRule, offeredValues, MANUAL_DELAY } from './profile.js?v=de5805f0d519a2da';
-import { effectiveScales, validateScales } from './scales.js?v=de5805f0d519a2da';
-import { scaleEditor } from './scale_editor.js?v=de5805f0d519a2da';
-import { mountCounts, recordDownload, recordBuild, recordVisit, afterInteraction } from './downloads.js?v=de5805f0d519a2da';
-import { featureHelp, actionHelp } from './help.js?v=de5805f0d519a2da';
+  pageLeds, gestureFirmware, exactPageRule, offeredValues, MANUAL_DELAY } from './profile.js?v=3e082824cac0aa8c';
+import { effectiveScales, validateScales } from './scales.js?v=3e082824cac0aa8c';
+import { scaleEditor } from './scale_editor.js?v=3e082824cac0aa8c';
+import { mountCounts, recordDownload, recordBuild, recordVisit, afterInteraction } from './downloads.js?v=3e082824cac0aa8c';
+import { featureHelp, actionHelp } from './help.js?v=3e082824cac0aa8c';
 import { KNOBS, KINDS, libraryGroups, EXTRA_GROUPS, extraGroup, extraControl, extraPlace, ACTION_DOES, placeName, pageOf, entryOf, occupant, places, valueLabel, stateLabel,
   summary, stateHint, edit, restore, place, adjust, unplace, afterUnplace, canSwap, freeSlot, changes, fitsSlot, placeable, bankWarning, slotCount,
-  usedPages, compaction, compact, releaseExact, DRIZZLET_ONLY } from './layout.js?v=de5805f0d519a2da';
-import { drawPanel, highlight } from './panel.js?v=de5805f0d519a2da';
-import { comboImages } from './combo.js?v=de5805f0d519a2da';
-import { DRAFT, BEFORE_LINK, REFUSED, readDraft, setAside, put, forgetDraft, keepAside, keeper, describe } from './draft.js?v=de5805f0d519a2da';
+  usedPages, compaction, compact, releaseExact, DRIZZLET_ONLY } from './layout.js?v=3e082824cac0aa8c';
+import { drawPanel, highlight } from './panel.js?v=3e082824cac0aa8c';
+import { comboImages } from './combo.js?v=3e082824cac0aa8c';
+import { DRAFT, BEFORE_LINK, REFUSED, readDraft, setAside, put, forgetDraft, keepAside, keeper, describe } from './draft.js?v=3e082824cac0aa8c';
 
-import { regionSupport, SECTION_NAMES, SECTION_KINDS, MAX_SHARE } from './profile.js?v=de5805f0d519a2da';
-import { regionImage } from './region.js?v=de5805f0d519a2da';
-import { readContent, encodeContent, decodeContent, CLEARED } from './content.js?v=de5805f0d519a2da';
-import { grids } from './terrain.js?v=de5805f0d519a2da';
-import { factoryTable } from './wavetables.js?v=de5805f0d519a2da';
-import { modelInfo, modelIcon, modelTag } from './model_info.js?v=de5805f0d519a2da';
-import { starterBanksHash } from './starter_banks.js?v=de5805f0d519a2da';
-import { stockBanks, offeredModels, addStarterBank, defaultSelection, validateSelection, removeModel, lockSynth, synthLock, flashMeter, refit, selectedRegion, fetchAsset } from './palette.js?v=de5805f0d519a2da';
+import { regionSupport, SECTION_NAMES, SECTION_KINDS, MAX_SHARE } from './profile.js?v=3e082824cac0aa8c';
+import { regionImage } from './region.js?v=3e082824cac0aa8c';
+import { readContent, encodeContent, decodeContent, CLEARED } from './content.js?v=3e082824cac0aa8c';
+import { grids } from './terrain.js?v=3e082824cac0aa8c';
+import { factoryTable } from './wavetables.js?v=3e082824cac0aa8c';
+import { modelInfo, modelIcon, modelTag } from './model_info.js?v=3e082824cac0aa8c';
+import { starterBanksHash } from './starter_banks.js?v=3e082824cac0aa8c';
+import { stockBanks, offeredModels, addStarterBank, defaultSelection, validateSelection, removeModel, lockSynth, synthLock, flashMeter, refit, selectedRegion, fetchAsset } from './palette.js?v=3e082824cac0aa8c';
 
 const $ = (id) => document.getElementById(id);
 const cap = (text) => text.replace(/^./, (c) => c.toUpperCase());
@@ -51,7 +51,7 @@ function status(text, kind = '') {
 
 function encodeInWorker(app) {
   return new Promise((resolve, reject) => {
-    const worker = new Worker('js/worker.js?v=de5805f0d519a2da', { type: 'module' });
+    const worker = new Worker('js/worker.js?v=3e082824cac0aa8c', { type: 'module' });
     worker.onmessage = ({ data }) => {
       if (data.ready) return;
       if (data.progress !== undefined) {
@@ -98,7 +98,7 @@ const payloads = () => {
 
 let revision = 0;
 // The guide drawings are the largest module and only feed the guide downloads: fetched once the page is usable.
-const guideModule = () => import('./guide.js?v=de5805f0d519a2da')
+const guideModule = () => import('./guide.js?v=3e082824cac0aa8c')
   .catch((cause) => { throw new Error('Could not load the guide drawings. Reload the page.', { cause }); });
 const guideURLs = [];
 const comboURLs = [];
@@ -1302,12 +1302,17 @@ function render() {
 }
 // The latest render's profile and saved draft; actions that read them wait for it.
 let refreshed = Promise.resolve();
+// A newer render supersedes one still pending, which then publishes nothing: wait for the last.
+async function settled() {
+  let last;
+  do { last = refreshed; await last; } while (last !== refreshed);
+}
 // One at a time: a second Start fresh would overwrite the setup Undo keeps.
 let waiting = false;
 const afterRefresh = (action) => async () => {
   if (waiting) return;
   waiting = true;
-  await refreshed;
+  await settled();
   waiting = false;
   action();
 };
@@ -1322,7 +1327,7 @@ async function followShare(event) {
   // A middle click leaves focus, and so the typed value, in its field: commit and draw it first.
   if (document.activeElement?.matches('input[type=number]')) document.activeElement.blur();
   releasePress();
-  await refreshed;
+  await settled();
   if (!$('share').getAttribute('href')) {
     if (tab) tab.close();
   } else if (tab) {
@@ -1622,8 +1627,9 @@ function linkOpened() {
   drafts.linked();
   const own = saved(DRAFT);
   const params = (text) => new URLSearchParams(text.replace(/^#/, '')).toString();
+  // The draft the notice promises to open, or false.
   notice.linked = own !== null && describe(own).fragment !== null &&
-    (location.hash.length > MAX_SHARE + 1 || params(describe(own).fragment) !== params(location.hash));
+    (location.hash.length > MAX_SHARE + 1 || params(describe(own).fragment) !== params(location.hash)) && own;
   notice.restored = notice.undo = null;
   notice.dismissed = false;
   renderNotice();
@@ -1763,7 +1769,7 @@ function renderNotice() {
   if (content !== undefined) {
     const about = content ? 'The editor’s wavetables or terrains differ from this setup’s.' :
       'The editor’s wavetables and terrains were cleared; this setup still has some.';
-    lines.push([about, button('draft-content', 'Use editor content', () => {
+    lines.push([about, button('draft-content', 'Use editor content', afterRefresh(() => {
       const now = unusedContent(); // The editor's tab may have saved since this was drawn.
       if (now !== undefined) {
         portableContent = now;
@@ -1773,10 +1779,13 @@ function renderNotice() {
       }
       renderNotice();
       focusStart();
-    })]);
+    }))]);
   }
-  if (notice.linked) {
-    lines.push([`${location.hash ? 'Opened a shared setup. ' : ''}Your last setup is still saved.`, button('draft-open', 'Open it', afterRefresh(() => openSaved(DRAFT)))]);
+  const { linked } = notice;
+  if (linked) {
+    lines.push([`${location.hash ? 'Opened a shared setup. ' : ''}Your last setup is still saved.`, button('draft-open', 'Open it',
+      // An edit's save since then has moved it to the other slot.
+      afterRefresh(() => openSaved(saved(BEFORE_LINK) === linked ? BEFORE_LINK : DRAFT)))]);
   } else if (saved(BEFORE_LINK) !== null && !held.has(BEFORE_LINK)) {
     lines.push(['Another saved setup is also kept.', button('draft-open', 'Open it', afterRefresh(() => openSaved(BEFORE_LINK))),
       button('draft-before-discard', 'Discard', () => { put(storage, BEFORE_LINK, null); renderNotice(); focusStart(); })]);
@@ -1810,7 +1819,7 @@ async function checkCapabilities() {
   }
   // A constructor alone does not establish support for module workers.
   await new Promise((resolve, reject) => {
-    const worker = new Worker('js/worker.js?v=de5805f0d519a2da', { type: 'module' });
+    const worker = new Worker('js/worker.js?v=3e082824cac0aa8c', { type: 'module' });
     const done = (error) => {
       clearTimeout(timer); worker.terminate();
       error ? reject(error) : resolve();
@@ -1846,7 +1855,7 @@ async function init() {
   }
   $('compatibility').hidden = true;
   try {
-    const response = await fetch('manifest.json?v=de5805f0d519a2da', { cache: 'no-cache' });
+    const response = await fetch('manifest.json?v=3e082824cac0aa8c', { cache: 'no-cache' });
     manifest = await response.json();
   } catch {
     status('Could not load the release list.', 'error');
@@ -1858,7 +1867,7 @@ async function init() {
     status('Unsupported release list.', 'error'); return;
   }
   try {
-    const response = await fetch('starter-banks.json?v=de5805f0d519a2da');
+    const response = await fetch('starter-banks.json?v=3e082824cac0aa8c');
     if (!response.ok) throw new Error('Could not load starter banks.');
     const bytes = new Uint8Array(await response.arrayBuffer());
     if (await sha256(bytes) !== starterBanksHash) throw new Error('Starter banks differ from this editor version. Reload to update.');
@@ -1925,7 +1934,7 @@ async function init() {
   $('release').onchange = chooseRelease;
   $('forget-draft').onclick = forgetSaved;
   $('save-profile').onclick = async () => {
-    await refreshed;
+    await settled();
     if (!prepared) return;
     if (profileFile) URL.revokeObjectURL(profileFile);
     profileFile = URL.createObjectURL(new Blob([JSON.stringify({ v: 1, share: share(selected(), prepared.block, setupData()) })], { type: 'application/json' }));

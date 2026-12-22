@@ -481,6 +481,30 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
       assert.equal(new URL(page.url()).hash, '', `${name}: and leaves this tab’s address`);
       await tab.close();
     }
+    // A second edit while Share waits: the address follows the newest one.
+    await damping('16');
+    await slow();
+    await page.click('#share');
+    await page.fill('#extra-47', '20');
+    await page.press('#extra-47', 'Enter');
+    await until(async () => new URL(page.url()).hash !== '');
+    assert.deepEqual(typed(new URL(page.url()).hash), [47, 1, 20, 0, 0, 0], `${name}: Share waits for every edit`);
+    // Open it promises the setup saved before the link, though the typed value's save moves it aside.
+    await damping('25');
+    await page.press('#extra-47', 'Enter');
+    await until(async () => typed(await page.getAttribute('#share', 'href'))?.[2] === 25);
+    const linked = await page.getAttribute('#share', 'href');
+    await damping('30');
+    await page.press('#extra-47', 'Enter');
+    await until(async () => typed(await page.getAttribute('#share', 'href'))?.[2] === 30);
+    await page.goto(`${base}favicon.svg`);
+    await page.goto(base + linked);
+    await until(async () => await page.getAttribute('#summary', 'data-fingerprint'));
+    await showExtra(page, 47);
+    await page.fill('#extra-47', '31');
+    await slow();
+    await page.click('#draft-open');
+    await until(async () => typed(await page.getAttribute('#share', 'href'))?.[2] === 30);
     await damping('17');
     await page.press('#extra-47', 'Enter');
     await until(async () => await page.evaluate(() => localStorage.getItem('hygrostat-draft')) !== null);
