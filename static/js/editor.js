@@ -24,10 +24,10 @@
 //
 // The wavetable and terrain editor page (editor.html).
 import { FACTORY, WAVES_PER_BANK, WAVE_SIZE, TABLE_BYTES, MAX_IMPORT, factoryRows, integrate, table, rows,
-  shape, parseWav, resample, cycles, preview as wavePreview } from './wavetables.js?v=cc7d07b5f72b57fd';
-import { terrain, fromLuminance, preview as terrainPreview, GRID, MAX_GRIDS } from './terrain.js?v=cc7d07b5f72b57fd';
-import { readContent, saveContent, encodeContent, decodeContent, MAX_CONTENT } from './content.js?v=cc7d07b5f72b57fd';
-import { checkImageSize } from './image_size.js?v=cc7d07b5f72b57fd';
+  shape, parseWav, resample, cycles, preview as wavePreview } from './wavetables.js?v=a17d017701526af5';
+import { terrain, fromLuminance, preview as terrainPreview, GRID, MAX_GRIDS } from './terrain.js?v=a17d017701526af5';
+import { readContent, saveContent, encodeContent, decodeContent, MAX_CONTENT } from './content.js?v=a17d017701526af5';
+import { checkImageSize } from './image_size.js?v=a17d017701526af5';
 
 const $ = (id) => document.getElementById(id);
 const SAMPLE_RATE = 48000;
@@ -52,6 +52,7 @@ function save(id) {
     if (!storage) throw new Error('this browser blocks storage');
     saveContent(storage, { wave: custom ? table(state.rows) : null, terrains: state.terrains });
     if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+    replaceWarnings(false);
     return true;
   } catch (error) {
     report(id, `Not saved: ${error.message}`, true);
@@ -82,11 +83,12 @@ function load() {
   state.terrains = saved.terrains;
   state.selected = state.terrains.length ? 0 : -1;
   showEquation();
-  if (content !== null && holds(own) && encodeContent(own) !== encodeContent(saved)) {
-    for (const id of ['wave-status', 'terrain-status']) {
-      report(id, 'These are the setup’s. Editing here replaces the other wavetables and terrains saved in this browser.', true);
-    }
-  }
+  if (content !== null && holds(own) && encodeContent(own) !== encodeContent(saved)) replaceWarnings(true);
+}
+
+// Apart from the status lines, which other messages take over: it stays until the first save.
+function replaceWarnings(show) {
+  document.querySelectorAll('.replace-warning').forEach((warning) => { warning.hidden = !show; });
 }
 
 function showEquation() {

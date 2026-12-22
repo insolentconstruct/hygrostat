@@ -138,10 +138,20 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     // A setup with other content opens its own, and says that editing replaces the browser's.
     await handed(two);
     assert.equal(await page.textContent('#terrain-count'), '2 of 16');
-    for (const id of ['#wave-status', '#terrain-status']) assert.match(await page.textContent(id), /Editing here replaces/);
+    // Moving on the wave and a refused equation report their own lines; the warning stays until a save.
+    const warnings = page.getByText('Editing here replaces').filter({ visible: true });
+    assert.equal(await warnings.count(), 2);
+    await page.press('#wave-draw', 'ArrowRight');
+    await page.fill('#equation', 'sin(');
+    await page.click('#terrain-add');
+    assert(await page.locator('#terrain-status').evaluate((element) => element.classList.contains('error')));
+    assert.equal(await warnings.count(), 2, `${name}: other messages leave the warning`);
     assert.equal((await stored()).equations.length, 3, 'nothing is replaced before an edit');
+    await page.fill('#equation', 'sin(2 * y)');
+    await page.click('#terrain-add');
+    assert.equal(await warnings.count(), 0, 'the first save ends it');
     await handed(await raw());
-    assert.equal(await page.textContent('#terrain-status'), '', 'no warning for the same content');
+    assert.equal(await warnings.count(), 0, 'no warning for the same content');
     assert.deepEqual(errors, []);
     await context.close();
     console.log(`PASS ${name}: wave drawing, reset, terrain validation, WAV/table imports and persistence`);
