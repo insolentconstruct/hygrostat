@@ -24,11 +24,13 @@
 //
 // The editor's wavetables and terrains, kept in this browser for the region writer:
 // regionContent gives writeRegion's wave (factory bytes unless edited) and terrain (null: no grids).
-import { checkWaves } from './region.js?v=a6e7b15a1dc98919';
-import { factoryTable } from './wavetables.js?v=a6e7b15a1dc98919';
-import { grids, readGrids, parse, MAX_GRIDS } from './terrain.js?v=a6e7b15a1dc98919';
+import { checkWaves } from './region.js?v=898b530df77b79b7';
+import { factoryTable } from './wavetables.js?v=898b530df77b79b7';
+import { grids, readGrids, parse, MAX_GRIDS } from './terrain.js?v=898b530df77b79b7';
 
 export const CONTENT = 'hygrostat-content';
+// Left when the last custom item is cleared, as CONTENT then goes: a setup still holding some can be told.
+export const CLEARED = 'hygrostat-content-cleared';
 const SCHEMA = 1;
 
 const toBase64 = (bytes) => {
@@ -74,8 +76,10 @@ export function readContent(storage) {
 
 export function saveContent(storage, content) {
   const text = encodeContent(content);
-  if (!content.wave && !content.terrains.length) storage.removeItem(CONTENT);
-  else storage.setItem(CONTENT, text);
+  if (!content.wave && !content.terrains.length) {
+    storage.setItem(CLEARED, '1');
+    storage.removeItem(CONTENT);
+  } else storage.setItem(CONTENT, text);
 }
 
 // The payloads for writeRegion({ wave, terrain }): wave is never null (the writer reads null as no WAVE).

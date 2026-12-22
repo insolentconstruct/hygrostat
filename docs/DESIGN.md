@@ -169,7 +169,8 @@ The content editor opens in another tab. A portable setup passes its content
 in the URL fragment, so opening it does not replace the browser's saved content.
 A link, draft or profile file never takes that saved content either; without
 setup data an untouched region stays the release's. When a restored setup differs
-from non-empty saved content, the draft notice says so and offers to use it.
+from the saved content, the draft notice says so and offers to use it; content
+cleared in the editor counts, marked by `hygrostat-content-cleared`.
 Edits save to local storage and update the open app's setup and draft.
 
 

@@ -560,9 +560,27 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     page = await open();
     await ready(page);
     assert.match(await page.textContent('#draft-notice'), /differ/);
+    await page.focus('#draft-fresh');
     await addTerrain('sin(7 * y)');
     await until(async () => (await page.textContent('#flash-meter')).includes('TERR: 12324 B'));
     assert.doesNotMatch(await page.textContent('#draft-notice'), /differ/);
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'draft-fresh', `${name}: an edit elsewhere keeps the notice’s focus`);
+    await page.close();
+
+    // Clearing the editor's last item is a difference too, for wavetables as for terrains.
+    const editor = await open('editor.html');
+    for (let left = 3; left; --left) await editor.click('#terrain-remove');
+    await editor.close();
+    page = await open();
+    await ready(page);
+    assert.match(await page.textContent('#draft-notice'), /were cleared; this setup still has some/);
+    assert.match(await page.textContent('#flash-meter'), /TERR: 12324 B/);
+    await page.click('#draft-content');
+    await until(async () => !(await page.textContent('#flash-meter')).includes('TERR'));
+    await page.reload();
+    await ready(page);
+    assert.doesNotMatch(await page.textContent('#flash-meter'), /TERR/);
+    assert.doesNotMatch(await page.textContent('#draft-notice'), /cleared/);
     assert.deepEqual(errors, []);
     await context.close();
     console.log(`PASS ${name}: a saved setup offers the editor’s changed content.`);
