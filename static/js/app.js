@@ -9,26 +9,26 @@
 // in the browser, check the .wav, offer it for download.
 
 import { defaults, decodeSettings, encodeProfile, equal, sha256, fingerprint, filenames, share, unshare, templates, validate, modes, GAIN,
-  pageLeds, gestureFirmware, exactPageRule, offeredValues, MANUAL_DELAY } from './profile.js?v=555bfda1ab70940f';
-import { effectiveScales, validateScales } from './scales.js?v=555bfda1ab70940f';
-import { scaleEditor } from './scale_editor.js?v=555bfda1ab70940f';
-import { mountCounts, recordDownload, recordBuild, recordVisit, afterInteraction } from './downloads.js?v=555bfda1ab70940f';
-import { featureHelp, actionHelp } from './help.js?v=555bfda1ab70940f';
+  pageLeds, gestureFirmware, exactPageRule, offeredValues, MANUAL_DELAY } from './profile.js?v=bdb5581ea2b88698';
+import { effectiveScales, validateScales } from './scales.js?v=bdb5581ea2b88698';
+import { scaleEditor } from './scale_editor.js?v=bdb5581ea2b88698';
+import { mountCounts, recordDownload, recordBuild, recordVisit, afterInteraction } from './downloads.js?v=bdb5581ea2b88698';
+import { featureHelp, actionHelp } from './help.js?v=bdb5581ea2b88698';
 import { KNOBS, KINDS, libraryGroups, EXTRA_GROUPS, extraGroup, extraControl, extraPlace, ACTION_DOES, placeName, pageOf, entryOf, occupant, places, valueLabel, stateLabel,
   summary, stateHint, edit, restore, place, adjust, unplace, afterUnplace, canSwap, freeSlot, changes, fitsSlot, placeable, bankWarning, slotCount,
-  usedPages, compaction, compact, releaseExact, DRIZZLET_ONLY } from './layout.js?v=555bfda1ab70940f';
-import { drawPanel, highlight } from './panel.js?v=555bfda1ab70940f';
-import { comboImages } from './combo.js?v=555bfda1ab70940f';
-import { DRAFT, BEFORE_LINK, REFUSED, readDraft, setAside, put, forgetDraft, keepAside, keeper, describe } from './draft.js?v=555bfda1ab70940f';
+  usedPages, compaction, compact, releaseExact, DRIZZLET_ONLY } from './layout.js?v=bdb5581ea2b88698';
+import { drawPanel, highlight } from './panel.js?v=bdb5581ea2b88698';
+import { comboImages } from './combo.js?v=bdb5581ea2b88698';
+import { DRAFT, BEFORE_LINK, REFUSED, readDraft, setAside, put, forgetDraft, keepAside, keeper, describe } from './draft.js?v=bdb5581ea2b88698';
 
-import { regionSupport, SECTION_NAMES, SECTION_KINDS, MAX_SHARE } from './profile.js?v=555bfda1ab70940f';
-import { regionImage } from './region.js?v=555bfda1ab70940f';
-import { readContent, encodeContent, decodeContent, CLEARED } from './content.js?v=555bfda1ab70940f';
-import { grids } from './terrain.js?v=555bfda1ab70940f';
-import { factoryTable } from './wavetables.js?v=555bfda1ab70940f';
-import { modelInfo, modelIcon, modelTag } from './model_info.js?v=555bfda1ab70940f';
-import { starterBanksHash } from './starter_banks.js?v=555bfda1ab70940f';
-import { stockBanks, offeredModels, addStarterBank, defaultSelection, validateSelection, removeModel, lockSynth, synthLock, flashMeter, refit, selectedRegion, fetchAsset } from './palette.js?v=555bfda1ab70940f';
+import { regionSupport, SECTION_NAMES, SECTION_KINDS, MAX_SHARE } from './profile.js?v=bdb5581ea2b88698';
+import { regionImage } from './region.js?v=bdb5581ea2b88698';
+import { readContent, encodeContent, decodeContent, CLEARED } from './content.js?v=bdb5581ea2b88698';
+import { grids } from './terrain.js?v=bdb5581ea2b88698';
+import { factoryTable } from './wavetables.js?v=bdb5581ea2b88698';
+import { modelInfo, modelIcon, modelTag } from './model_info.js?v=bdb5581ea2b88698';
+import { starterBanksHash } from './starter_banks.js?v=bdb5581ea2b88698';
+import { stockBanks, offeredModels, addStarterBank, defaultSelection, validateSelection, removeModel, lockSynth, synthLock, flashMeter, refit, selectedRegion, fetchAsset } from './palette.js?v=bdb5581ea2b88698';
 
 const $ = (id) => document.getElementById(id);
 const cap = (text) => text.replace(/^./, (c) => c.toUpperCase());
@@ -51,7 +51,7 @@ function status(text, kind = '') {
 
 function encodeInWorker(app) {
   return new Promise((resolve, reject) => {
-    const worker = new Worker('js/worker.js?v=555bfda1ab70940f', { type: 'module' });
+    const worker = new Worker('js/worker.js?v=bdb5581ea2b88698', { type: 'module' });
     worker.onmessage = ({ data }) => {
       if (data.ready) return;
       if (data.progress !== undefined) {
@@ -98,7 +98,7 @@ const payloads = () => {
 
 let revision = 0;
 // The guide drawings are the largest module and only feed the guide downloads: fetched once the page is usable.
-const guideModule = () => import('./guide.js?v=555bfda1ab70940f')
+const guideModule = () => import('./guide.js?v=bdb5581ea2b88698')
   .catch((cause) => { throw new Error('Could not load the guide drawings. Reload the page.', { cause }); });
 const guideURLs = [];
 const comboURLs = [];
@@ -322,11 +322,15 @@ async function updateGuides(release, chosen, fp, names, chosenScales = scales, c
   }
 }
 
-// While a pointer is down on Your changes the page stays put: a pending edit commits on that press.
-let changesHeld = false, renderHeld = false, heldPointer = null;
+// A press that starts while a typed number is pending commits it, as the field loses focus: the page
+// stays put until the press lands, so it reaches what was under the pointer.
+let pressHeld = false, renderHeld = false;
+function holdPress() {
+  if (document.activeElement?.matches('input[type=number]')) pressHeld = true;
+}
 // The press is over: show what it committed.
-function releaseChanges() {
-  changesHeld = false;
+function releasePress() {
+  pressHeld = false;
   if (renderHeld) { renderHeld = false; render(); }
 }
 
@@ -342,8 +346,7 @@ function commit(change, message = '') {
     status(error.message, 'error');
   }
   pending = null;
-  // A press on Your changes keeps the page still until it ends, so the press lands where it began.
-  if (changesHeld) renderHeld = true; else render();
+  if (pressHeld) renderHeld = true; else render();
 }
 
 function matchingTemplate() {
@@ -520,6 +523,7 @@ function renderTemplates() {
   const items = different.map((f) => el('li', {}, el('strong', { text: `${f.name}: ` }),
     `${describe(f, entryOf(entries, f))} → ${describe(f, entryOf(candidate, f))}`));
   if (selected().profile.version === 2 && scales !== null) items.push(el('li', { text: 'Restore the default scale bank, including its definitions, order and LED indications.' }));
+  const name = templatePreview; // An edit committed by the press on Use drops the preview first.
   $('template-preview-title').textContent = `${templatePreview}: ${items.length} change${items.length === 1 ? '' : 's'}`;
   $('template-changes').replaceChildren(...[items.length ? el('ul', {}, ...items.slice(0, 6)) :
     el('p', { text: 'Your setup already matches this starting point.' }),
@@ -527,7 +531,7 @@ function renderTemplates() {
       el('ul', {}, ...items.slice(6))) : null].filter(Boolean));
   $('use-template').textContent = `Use ${templatePreview}`;
   $('use-template').onclick = () => {
-    useTemplate(templatePreview);
+    useTemplate(name);
     $('more-templates').focus();
   };
 }
@@ -782,9 +786,8 @@ function changeNode(f, value, was) {
   let row = changeNodes.get(f.id);
   if (!row) {
     row = { value: document.createTextNode(''), was: el('span', { class: 'was' }) };
-    row.goto = el('button', { type: 'button', class: 'goto', id: `extra-${f.id}-goto`, onclick: () => { releaseChanges(); revealExtra(row.f); } });
+    row.goto = el('button', { type: 'button', class: 'goto', id: `extra-${f.id}-goto`, onclick: () => revealExtra(row.f) });
     row.reset = el('button', { type: 'button', class: 'reset', id: `extra-${f.id}-reset`, onclick: () => {
-      releaseChanges();
       commit(() => restore(entries, profile(), row.f, defaults(profile()), palette?.banks.length));
       const next = $('your-changes-list').querySelector('.reset');
       (next ?? ($(`extra-${f.id}`).offsetParent ? $(`extra-${f.id}`) : $('extras-filter'))).focus();
@@ -1295,8 +1298,11 @@ function render() {
   renderScales(selected().profile.version === 2);
   renderPalette();
   if (focused && document.activeElement === document.body) $(focused)?.focus({ preventScroll: true });
-  refresh();
+  refreshed = refresh();
 }
+// The latest render's profile and saved draft; actions that read them wait for it.
+let refreshed = Promise.resolve();
+const afterRefresh = (action) => async () => { await refreshed; action(); };
 
 async function refresh() {
   const token = ++revision;
@@ -1335,7 +1341,11 @@ async function refresh() {
   if (token !== revision) return;
   $('fingerprint').textContent = fp;
   $('share').href = '#' + share(release, block, setupData());
-  $('share').onclick = () => { history.replaceState(null, '', $('share').href); status('Copy this address to share.'); };
+  $('share').onclick = (event) => {
+    // The link's address may still be the one from before a typed value: wait before following it.
+    if (!(event.ctrlKey || event.metaKey || event.shiftKey)) event.preventDefault();
+    afterRefresh(() => { history.replaceState(null, '', $('share').href); status('Copy this address to share.'); })();
+  };
   try {
     await updateGuides(release, entries, fp, filenames(release, fp,
         equal(block, encodeProfile(defaults(release.profile), release.profile))), scales, () => token === revision);
@@ -1722,7 +1732,7 @@ function renderNotice() {
   if (restored) {
     lines.push([restored.moved ? `Restored your last setup from ${restored.from} on ${restored.release.name} (saved ${day(restored.saved)}); check the new options.` :
       `Restored your last setup (saved ${day(restored.saved)}). It is kept in this browser only; Share link keeps a copy.`,
-    button('draft-fresh', 'Start fresh', startFresh)]);
+    button('draft-fresh', 'Start fresh', afterRefresh(startFresh))]);
   }
   const content = unusedContent();
   if (content !== undefined) {
@@ -1741,9 +1751,9 @@ function renderNotice() {
     })]);
   }
   if (notice.linked) {
-    lines.push([`${location.hash ? 'Opened a shared setup. ' : ''}Your last setup is still saved.`, button('draft-open', 'Open it', () => openSaved(DRAFT))]);
+    lines.push([`${location.hash ? 'Opened a shared setup. ' : ''}Your last setup is still saved.`, button('draft-open', 'Open it', afterRefresh(() => openSaved(DRAFT)))]);
   } else if (saved(BEFORE_LINK) !== null && !held.has(BEFORE_LINK)) {
-    lines.push(['Another saved setup is also kept.', button('draft-open', 'Open it', () => openSaved(BEFORE_LINK)),
+    lines.push(['Another saved setup is also kept.', button('draft-open', 'Open it', afterRefresh(() => openSaved(BEFORE_LINK))),
       button('draft-before-discard', 'Discard', () => { put(storage, BEFORE_LINK, null); renderNotice(); focusStart(); })]);
   }
   if (notice.undo) lines.push(['Started fresh.', button('draft-undo', 'Undo', undoFresh)]);
@@ -1775,7 +1785,7 @@ async function checkCapabilities() {
   }
   // A constructor alone does not establish support for module workers.
   await new Promise((resolve, reject) => {
-    const worker = new Worker('js/worker.js?v=555bfda1ab70940f', { type: 'module' });
+    const worker = new Worker('js/worker.js?v=bdb5581ea2b88698', { type: 'module' });
     const done = (error) => {
       clearTimeout(timer); worker.terminate();
       error ? reject(error) : resolve();
@@ -1811,7 +1821,7 @@ async function init() {
   }
   $('compatibility').hidden = true;
   try {
-    const response = await fetch('manifest.json?v=555bfda1ab70940f', { cache: 'no-cache' });
+    const response = await fetch('manifest.json?v=bdb5581ea2b88698', { cache: 'no-cache' });
     manifest = await response.json();
   } catch {
     status('Could not load the release list.', 'error');
@@ -1823,7 +1833,7 @@ async function init() {
     status('Unsupported release list.', 'error'); return;
   }
   try {
-    const response = await fetch('starter-banks.json?v=555bfda1ab70940f');
+    const response = await fetch('starter-banks.json?v=bdb5581ea2b88698');
     if (!response.ok) throw new Error('Could not load starter banks.');
     const bytes = new Uint8Array(await response.arrayBuffer());
     if (await sha256(bytes) !== starterBanksHash) throw new Error('Starter banks differ from this editor version. Reload to update.');
@@ -1847,14 +1857,16 @@ async function init() {
   document.querySelector('.page-tabs').addEventListener('keydown', tabKeys);
   gridDrag();
   $('browse').onclick = () => openLibrary(null);
-  $('your-changes-list').addEventListener('pointerdown', (event) => {
-    if (!changesHeld) { changesHeld = true; heldPointer = event.pointerId; }
-  });
-  for (const type of ['pointerup', 'pointercancel']) addEventListener(type, (event) => {
-    if (changesHeld && event.pointerId === heldPointer) setTimeout(releaseChanges);
-  });
+  // A touch sends mousedown, and the blur with it, after its pointer events: hold on either.
+  for (const type of ['pointerdown', 'mousedown']) addEventListener(type, holdPress, true);
+  for (const type of ['pointerup', 'pointercancel', 'mouseup', 'contextmenu']) addEventListener(type, () => setTimeout(releasePress), true);
+  // Handlers then act on the new page. A click on a label or box waits for its change event instead,
+  // as redrawing first would drop that event.
+  addEventListener('click', (event) => { if (!event.target.closest('label, input')) releasePress(); }, true);
+  addEventListener('change', (event) => { if (event.target.matches('select, [type=checkbox], [type=radio]')) releasePress(); }, true);
+  addEventListener('keydown', releasePress, true);
   // A release in another window never arrives here.
-  addEventListener('blur', () => { if (changesHeld) releaseChanges(); });
+  addEventListener('blur', releasePress);
   $('extras-filter').oninput = (event) => { extrasView.query = event.target.value; extrasView.shut.clear(); showExtras(); };
   $('extras-changed-only').onclick = () => { extrasView.changedOnly = !extrasView.changedOnly; extrasView.shut.clear(); showExtras(); };
   $('extras-descriptions').onclick = () => { extrasView.allAbout = !extrasView.allAbout; extrasView.about.clear(); showExtras(); };
@@ -1887,7 +1899,8 @@ async function init() {
   });
   $('release').onchange = chooseRelease;
   $('forget-draft').onclick = forgetSaved;
-  $('save-profile').onclick = () => {
+  $('save-profile').onclick = async () => {
+    await refreshed;
     if (!prepared) return;
     if (profileFile) URL.revokeObjectURL(profileFile);
     profileFile = URL.createObjectURL(new Blob([JSON.stringify({ v: 1, share: share(selected(), prepared.block, setupData()) })], { type: 'application/json' }));
