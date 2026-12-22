@@ -24,10 +24,10 @@
 //
 // The wavetable and terrain editor page (editor.html).
 import { FACTORY, WAVES_PER_BANK, WAVE_SIZE, TABLE_BYTES, MAX_IMPORT, factoryRows, integrate, table, rows,
-  shape, parseWav, resample, cycles, preview as wavePreview } from './wavetables.js?v=3e082824cac0aa8c';
-import { terrain, fromLuminance, preview as terrainPreview, GRID, MAX_GRIDS } from './terrain.js?v=3e082824cac0aa8c';
-import { readContent, saveContent, decodeContent, MAX_CONTENT } from './content.js?v=3e082824cac0aa8c';
-import { checkImageSize } from './image_size.js?v=3e082824cac0aa8c';
+  shape, parseWav, resample, cycles, preview as wavePreview } from './wavetables.js?v=cc7d07b5f72b57fd';
+import { terrain, fromLuminance, preview as terrainPreview, GRID, MAX_GRIDS } from './terrain.js?v=cc7d07b5f72b57fd';
+import { readContent, saveContent, encodeContent, decodeContent, MAX_CONTENT } from './content.js?v=cc7d07b5f72b57fd';
+import { checkImageSize } from './image_size.js?v=cc7d07b5f72b57fd';
 
 const $ = (id) => document.getElementById(id);
 const SAMPLE_RATE = 48000;
@@ -64,10 +64,14 @@ function load() {
   // Percent-encoding at most triples the content; a longer fragment is not parsed, and the saved content opens.
   const long = location.hash.length > 3 * MAX_CONTENT;
   if (long) report('wave-status', 'This link is too long to open.', true);
-  const content = long ? null : new URLSearchParams(location.hash.slice(1)).get('content');
+  let content = long ? null : new URLSearchParams(location.hash.slice(1)).get('content');
+  const own = storage ? readContent(storage) : null;
   try {
-    saved = content === null ? storage ? readContent(storage) : null : decodeContent(content);
+    saved = content === null ? own : decodeContent(content);
   } catch (error) { saved = { error }; }
+  const holds = (c) => Boolean(c && !c.error && (c.wave || c.terrains.length));
+  // A setup with no content has nothing to show, and opening it empty would save over the browser's own.
+  if (content !== null && !saved.error && !holds(saved)) { content = null; saved = own; }
   if (saved?.error) {
     report('wave-status', content === null ? 'Your saved wavetables or terrains were damaged and could not be opened.' :
       'This link could not be opened: its wavetables or terrains are damaged or too large.', true);
@@ -78,6 +82,11 @@ function load() {
   state.terrains = saved.terrains;
   state.selected = state.terrains.length ? 0 : -1;
   showEquation();
+  if (content !== null && holds(own) && encodeContent(own) !== encodeContent(saved)) {
+    for (const id of ['wave-status', 'terrain-status']) {
+      report(id, 'These are the setup’s. Editing here replaces the other wavetables and terrains saved in this browser.', true);
+    }
+  }
 }
 
 function showEquation() {

@@ -172,7 +172,9 @@ setup data an untouched region stays the release's. When a restored setup differ
 from the saved content, the draft notice says so and offers to use it; content
 cleared in the editor counts, marked by `hygrostat-content-cleared`.
 Edits save to local storage. An open app does not follow them: a setup reads that
-storage when it opens.
+storage when it opens. In the editor, a setup with no content opens the saved
+content instead of an empty editor; one with other content warns that editing
+replaces the saved content.
 
 
 ## Importing a Beta 4 region catalogue

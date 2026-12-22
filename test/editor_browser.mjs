@@ -121,6 +121,27 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
       await until(async () => await page.textContent('#wave-status') === 'This link is too long to open.');
       assert.equal(await page.textContent('#terrain-count'), '2 of 16');
     }
+    // Hygrostat hands the editor its setup's content in the fragment. A setup with none has nothing to
+    // show: the browser's own opens, so an edit adds to it (#100).
+    const raw = () => page.evaluate(() => localStorage.getItem('hygrostat-content'));
+    const handed = async (content) => {
+      await page.goto(`${base}favicon.svg`);
+      await page.goto(`${base}editor.html#${new URLSearchParams({ content })}`);
+      await until(async () => await page.locator('#wave-grid button').count() === 16);
+    };
+    await handed('{"v":1,"wave":null,"terrain":null,"equations":[]}');
+    assert.equal(await page.textContent('#terrain-count'), '2 of 16', `${name}: a setup with no content opens the browser’s own`);
+    const two = await raw();
+    await page.fill('#equation', 'sin(3 * x)');
+    await page.click('#terrain-add');
+    assert.equal((await stored()).equations.length, 3);
+    // A setup with other content opens its own, and says that editing replaces the browser's.
+    await handed(two);
+    assert.equal(await page.textContent('#terrain-count'), '2 of 16');
+    for (const id of ['#wave-status', '#terrain-status']) assert.match(await page.textContent(id), /Editing here replaces/);
+    assert.equal((await stored()).equations.length, 3, 'nothing is replaced before an edit');
+    await handed(await raw());
+    assert.equal(await page.textContent('#terrain-status'), '', 'no warning for the same content');
     assert.deepEqual(errors, []);
     await context.close();
     console.log(`PASS ${name}: wave drawing, reset, terrain validation, WAV/table imports and persistence`);
