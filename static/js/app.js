@@ -9,26 +9,26 @@
 // in the browser, check the .wav, offer it for download.
 
 import { defaults, decodeSettings, encodeProfile, equal, sha256, fingerprint, filenames, share, unshare, templates, validate, modes, GAIN,
-  pageLeds, gestureFirmware, exactPageRule, offeredValues, MANUAL_DELAY } from './profile.js?v=a17d017701526af5';
-import { effectiveScales, validateScales } from './scales.js?v=a17d017701526af5';
-import { scaleEditor } from './scale_editor.js?v=a17d017701526af5';
-import { mountCounts, recordDownload, recordBuild, recordVisit, afterInteraction } from './downloads.js?v=a17d017701526af5';
-import { featureHelp, actionHelp } from './help.js?v=a17d017701526af5';
+  pageLeds, gestureFirmware, exactPageRule, offeredValues, MANUAL_DELAY } from './profile.js?v=81ceabb865473b33';
+import { effectiveScales, validateScales } from './scales.js?v=81ceabb865473b33';
+import { scaleEditor } from './scale_editor.js?v=81ceabb865473b33';
+import { mountCounts, recordDownload, recordBuild, recordVisit, afterInteraction } from './downloads.js?v=81ceabb865473b33';
+import { featureHelp, actionHelp } from './help.js?v=81ceabb865473b33';
 import { KNOBS, KINDS, libraryGroups, EXTRA_GROUPS, extraGroup, extraControl, extraPlace, ACTION_DOES, placeName, pageOf, entryOf, occupant, places, valueLabel, stateLabel,
   summary, stateHint, edit, restore, place, adjust, unplace, afterUnplace, canSwap, freeSlot, changes, fitsSlot, placeable, bankWarning, slotCount,
-  usedPages, compaction, compact, releaseExact, DRIZZLET_ONLY } from './layout.js?v=a17d017701526af5';
-import { drawPanel, highlight } from './panel.js?v=a17d017701526af5';
-import { comboImages } from './combo.js?v=a17d017701526af5';
-import { DRAFT, BEFORE_LINK, REFUSED, readDraft, setAside, put, forgetDraft, keepAside, keeper, describe } from './draft.js?v=a17d017701526af5';
+  usedPages, compaction, compact, releaseExact, DRIZZLET_ONLY } from './layout.js?v=81ceabb865473b33';
+import { drawPanel, highlight } from './panel.js?v=81ceabb865473b33';
+import { comboImages } from './combo.js?v=81ceabb865473b33';
+import { DRAFT, BEFORE_LINK, REFUSED, readDraft, setAside, put, forgetDraft, keepAside, keeper, describe } from './draft.js?v=81ceabb865473b33';
 
-import { regionSupport, SECTION_NAMES, SECTION_KINDS, MAX_SHARE } from './profile.js?v=a17d017701526af5';
-import { regionImage } from './region.js?v=a17d017701526af5';
-import { readContent, encodeContent, decodeContent, CLEARED } from './content.js?v=a17d017701526af5';
-import { grids } from './terrain.js?v=a17d017701526af5';
-import { factoryTable } from './wavetables.js?v=a17d017701526af5';
-import { modelInfo, modelIcon, modelTag } from './model_info.js?v=a17d017701526af5';
-import { starterBanksHash } from './starter_banks.js?v=a17d017701526af5';
-import { stockBanks, offeredModels, addStarterBank, defaultSelection, validateSelection, removeModel, lockSynth, synthLock, flashMeter, refit, selectedRegion, fetchAsset } from './palette.js?v=a17d017701526af5';
+import { regionSupport, SECTION_NAMES, SECTION_KINDS, MAX_SHARE } from './profile.js?v=81ceabb865473b33';
+import { regionImage } from './region.js?v=81ceabb865473b33';
+import { readContent, encodeContent, decodeContent, CLEARED } from './content.js?v=81ceabb865473b33';
+import { grids } from './terrain.js?v=81ceabb865473b33';
+import { factoryTable } from './wavetables.js?v=81ceabb865473b33';
+import { modelInfo, modelIcon, modelTag } from './model_info.js?v=81ceabb865473b33';
+import { starterBanksHash } from './starter_banks.js?v=81ceabb865473b33';
+import { stockBanks, offeredModels, addStarterBank, defaultSelection, validateSelection, removeModel, lockSynth, synthLock, flashMeter, refit, selectedRegion, fetchAsset } from './palette.js?v=81ceabb865473b33';
 
 const $ = (id) => document.getElementById(id);
 const cap = (text) => text.replace(/^./, (c) => c.toUpperCase());
@@ -51,7 +51,7 @@ function status(text, kind = '') {
 
 function encodeInWorker(app) {
   return new Promise((resolve, reject) => {
-    const worker = new Worker('js/worker.js?v=a17d017701526af5', { type: 'module' });
+    const worker = new Worker('js/worker.js?v=81ceabb865473b33', { type: 'module' });
     worker.onmessage = ({ data }) => {
       if (data.ready) return;
       if (data.progress !== undefined) {
@@ -77,8 +77,7 @@ let palette = null;
 let paletteWarned = new Set(); // Warnings that have opened Synths and banks in this setup.
 let starterBanks = [];
 let portableContent = null;
-// Whether the editor tab's saved content may join this setup: not one opened from a link, draft or file.
-let localContent = true;
+let damaged = false; // The editor's saved content could not be read when this setup was made.
 let prepared = null;
 let profileFile = null;
 const assets = new Map();
@@ -98,7 +97,7 @@ const payloads = () => {
 
 let revision = 0;
 // The guide drawings are the largest module and only feed the guide downloads: fetched once the page is usable.
-const guideModule = () => import('./guide.js?v=a17d017701526af5')
+const guideModule = () => import('./guide.js?v=81ceabb865473b33')
   .catch((cause) => { throw new Error('Could not load the guide drawings. Reload the page.', { cause }); });
 const guideURLs = [];
 const comboURLs = [];
@@ -322,6 +321,8 @@ async function updateGuides(release, chosen, fp, names, chosenScales = scales, c
   }
 }
 
+// Counts the setups opened: an action queued for one is dropped once another is on screen.
+let opened = 0;
 // A press that starts while a typed number is pending commits it, as the field loses focus: the page
 // stays put until the press lands, so it reaches what was under the pointer.
 let pressHeld = false, renderHeld = false;
@@ -363,6 +364,7 @@ function setupEditor() {
   releaseShown = selected().tag;
   releasePending = null;
   paletteWarned = new Set();
+  ++opened;
   renderReleaseConfirm();
   $('development').hidden = !selected().development;
   $('known-bugs').hidden = !selected().known_bugs;
@@ -415,7 +417,7 @@ function useRelease(tag, confirmed) {
   $('template-gallery').hidden = true;
   entries = defaults(selected().profile);
   scales = null;
-  palette = null; portableContent = null; localContent = true;
+  takeEditorContent();
   preset = 'Drizzlet';
   notice.restored = null;
   notice.linked = false;
@@ -1303,17 +1305,20 @@ function render() {
 // The latest render's profile and saved draft; actions that read them wait for it.
 let refreshed = Promise.resolve();
 // A newer render supersedes one still pending, which then publishes nothing: wait for the last.
+// False when another setup is on screen by then.
 async function settled() {
+  const queued = opened;
   let last;
   do { last = refreshed; await last; } while (last !== refreshed);
+  return opened === queued;
 }
-// One at a time: a second Start fresh would overwrite the setup Undo keeps.
-let waiting = false;
+// One at a time for a setup: a second Start fresh would overwrite the setup Undo keeps.
+let waiting = 0;
 const afterRefresh = (action) => async () => {
-  if (waiting) return;
-  waiting = true;
-  await settled();
-  waiting = false;
+  if (waiting === opened) return;
+  waiting = opened;
+  if (!await settled()) return;
+  waiting = 0;
   action();
 };
 
@@ -1327,8 +1332,7 @@ async function followShare(event) {
   // A middle click leaves focus, and so the typed value, in its field: commit and draw it first.
   if (document.activeElement?.matches('input[type=number]')) document.activeElement.blur();
   releasePress();
-  await settled();
-  if (!$('share').getAttribute('href')) {
+  if (!await settled() || !$('share').getAttribute('href')) {
     if (tab) tab.close();
   } else if (tab) {
     tab.location.replace($('share').href);
@@ -1363,6 +1367,11 @@ async function refresh() {
     notice.dismissed = false;
     renderNotice();
   }
+  // A save that wrote over the setup the notice offers takes the offer with it.
+  if (notice.linked && drafts.kept && ![saved(DRAFT), saved(BEFORE_LINK)].includes(notice.linked)) {
+    notice.linked = false;
+    renderNotice();
+  }
   if (releasePending) showReleaseHint();
   $('build').disabled = busy || !next.meter.fits;
   $('save-profile').disabled = false;
@@ -1386,8 +1395,25 @@ async function refresh() {
   if (token === revision) $('summary').dataset.fingerprint = fp;
 }
 
+// The editor's saved content, read once as a setup is opened or made and never again for it: null once
+// cleared there, undefined when there is none.
+function readEditor() {
+  const local = storage && readContent(storage);
+  if (local?.error) return local;
+  if (local && (local.wave || local.terrains.length)) return encodeContent(local);
+  return saved(CLEARED) ? null : undefined;
+}
+
+// A setup made here, on the selected release, takes the editor's content as it is now.
+function takeEditorContent() {
+  const content = regionSupport(selected().profile) ? readEditor() : undefined;
+  damaged = Boolean(content?.error);
+  portableContent = typeof content === 'string' ? content : null;
+  palette = null; // prepare() adds the release's default banks to content.
+}
+
 // A portable setup is validated before the caller replaces the current screen.
-function readSetup(saved, imported = true) {
+function readSetup(saved) {
   let next = saved.setup?.selection ?? null;
   const content = saved.setup?.content ?? null;
   if (content !== null) decodeContent(content);
@@ -1400,7 +1426,7 @@ function readSetup(saved, imported = true) {
     next = validateSelection({ ...stock, banks, models: [...new Set([...stock.models, ...banks.flat()])] });
   }
   // Without banks or content an untouched region stays the release's, as its share link and draft were made.
-  return { palette: next, portableContent: content, localContent: !imported };
+  return { palette: next, portableContent: content, damaged: false };
 }
 
 async function prepare(release) {
@@ -1408,16 +1434,9 @@ async function prepare(release) {
   if ((palette || portableContent) && !regionSupport(release.profile)) throw new Error('This release cannot keep the selected banks or editor content. Open their original release or start fresh.');
   if (regionSupport(release.profile)) {
     if (!release.content) throw new Error('This release has no pinned content assets.');
-    if (!palette && !portableContent && localContent) {
-      const local = storage && readContent(storage);
-      if (local?.error) throw new Error('Saved editor content is damaged. Open the editor to repair it.');
-      if (local && (local.wave || local.terrains.length)) {
-        portableContent = encodeContent(local);
-        palette = defaultSelection(release);
-      }
-    }
+    if (damaged && !palette) throw new Error('Saved editor content is damaged. Open the editor to repair it.');
     if (palette || portableContent) {
-      const selection = palette ?? defaultSelection(release);
+      const selection = palette ??= defaultSelection(release);
       written = await selectedRegion(release, selection, payloads(), cachedFetch);
       plaits = { banks: selection.banks, directory: written.directory };
     } else {
@@ -1502,18 +1521,12 @@ function renderPalette() {
         const started = revision;
         try {
           const next = addStarterBank(current, bank, release);
-          const local = !portableContent && localContent && storage && readContent(storage);
-          if (local?.error) throw new Error('Saved editor content is damaged. Open the editor to repair it.');
-          const content = local && (local.wave || local.terrains.length) ? encodeContent(local) : portableContent;
-          const decoded = content && decodeContent(content);
-          const written = await selectedRegion(release, next, decoded ? {
-            wave: decoded.wave ?? factoryTable(), terrain: decoded.terrains.length ? grids(decoded.terrains.map((t) => t.grid)) : null
-          } : payloads(), cachedFetch);
+          if (damaged && !palette) throw new Error('Saved editor content is damaged. Open the editor to repair it.');
+          const written = await selectedRegion(release, next, payloads(), cachedFetch);
           const block = encodeProfile(lockSynth(entries, next), release.profile, scales, { banks: next.banks, directory: written.directory });
           const meter = flashMeter(release.app_size, written, block);
           if (!meter.fits) throw new Error(`${-meter.free} B too large. Choose which models to remove; nothing was changed.`);
           if (revision !== started || selected() !== release) return;
-          portableContent = content;
           changePalette(next);
         } catch (error) { status(error.message, 'error'); }
       } }));
@@ -1592,11 +1605,12 @@ function loadSharedProfile() {
     const shared = location.hash ? unshare(location.hash, manifest.releases) :
       { release: selected(), entries: defaults(selected().profile) };
     const chosen = shared.entries.map((e) => e.slice());
-    const restored = readSetup(shared, Boolean(location.hash));
+    const restored = readSetup(shared);
     $('release').value = shared.release.tag;
     entries = chosen;
     scales = shared.scales ?? null;
-    ({ palette, portableContent, localContent } = restored);
+    ({ palette, portableContent, damaged } = restored);
+    if (!location.hash) takeEditorContent();
     if (palette) entries = lockSynth(entries, palette);
     status('');
     linkOpened();
@@ -1648,10 +1662,12 @@ function show(draft) {
   $('release').value = draft.release.tag;
   entries = draft.entries.map((e) => e.slice());
   scales = draft.scales;
-  ({ palette, portableContent, localContent } = restored);
+  ({ palette, portableContent, damaged } = restored);
   if (palette) entries = lockSynth(entries, palette);
   preset = draft.preset;
-  notice.restored = draft;
+  // A restored setup keeps its own content; the editor's, read now, is only offered.
+  const editor = regionSupport(draft.release.profile) ? readEditor() : undefined;
+  notice.restored = { ...draft, editor: editor?.error ? undefined : editor };
   drafts.settled(draft.link, draft.raw);
 }
 
@@ -1671,12 +1687,12 @@ function restoreDraft() {
 const focusStart = () => $('presets').querySelector('button')?.focus();
 
 function startFresh() {
-  notice.undo = { tag: selected().tag, entries, scales, palette, portableContent, localContent, preset, raw: saved(DRAFT), kept: drafts.kept, restored: notice.restored };
+  notice.undo = { tag: selected().tag, entries, scales, palette, portableContent, damaged, preset, raw: saved(DRAFT), kept: drafts.kept, restored: notice.restored };
   notice.restored = null;
   notice.linked = false;
   $('release').selectedIndex = manifest.releases.length - 1;
   entries = defaults(selected().profile);
-  palette = null; portableContent = null; localContent = true;
+  takeEditorContent();
   scales = null;
   preset = 'Drizzlet';
   put(storage, DRAFT, null);
@@ -1692,7 +1708,7 @@ function undoFresh() {
   const { tag, raw, kept, restored, ...previous } = notice.undo;
   notice.undo = null;
   $('release').value = tag;
-  ({ entries, scales, palette, portableContent, localContent, preset } = previous);
+  ({ entries, scales, palette, portableContent, damaged, preset } = previous);
   if (raw !== null) put(storage, DRAFT, raw);
   notice.restored = restored;
   drafts.settled(restored?.link ?? false, kept ? raw : null);
@@ -1746,16 +1762,6 @@ function copyRefused(fragment) {
     .then(() => status('Link copied.'), () => status('Could not copy. Your browser blocked the clipboard.', 'error'));
 }
 
-// The editor's content when a restored setup, which keeps its own, holds something else: null when
-// the editor's last item was cleared, undefined when there is nothing to offer.
-function unusedContent() {
-  if (!notice.restored || !regionSupport(selected().profile)) return undefined;
-  const local = storage && readContent(storage);
-  if (local?.error || (!local && !saved(CLEARED))) return undefined;
-  const content = local && (local.wave || local.terrains.length) ? encodeContent(local) : null;
-  return content === portableContent ? undefined : content;
-}
-
 function renderNotice() {
   const button = (id, text, onclick) => el('button', { type: 'button', class: 'quiet', id, text, onclick });
   const lines = [];
@@ -1765,18 +1771,16 @@ function renderNotice() {
       `Restored your last setup (saved ${day(restored.saved)}). It is kept in this browser only; Share link keeps a copy.`,
     button('draft-fresh', 'Start fresh', afterRefresh(startFresh))]);
   }
-  const content = unusedContent();
+  // What the editor held as this setup opened and the setup does not: null when cleared there.
+  const content = restored?.editor === portableContent ? undefined : restored?.editor;
   if (content !== undefined) {
     const about = content ? 'The editor’s wavetables or terrains differ from this setup’s.' :
       'The editor’s wavetables and terrains were cleared; this setup still has some.';
     lines.push([about, button('draft-content', 'Use editor content', afterRefresh(() => {
-      const now = unusedContent(); // The editor's tab may have saved since this was drawn.
-      if (now !== undefined) {
-        portableContent = now;
-        if (now) palette ??= defaultSelection(selected());
-        edited();
-        render();
-      }
+      portableContent = content;
+      if (content) palette ??= defaultSelection(selected());
+      edited();
+      render();
       renderNotice();
       focusStart();
     }))]);
@@ -1784,8 +1788,12 @@ function renderNotice() {
   const { linked } = notice;
   if (linked) {
     lines.push([`${location.hash ? 'Opened a shared setup. ' : ''}Your last setup is still saved.`, button('draft-open', 'Open it',
-      // An edit's save since then has moved it to the other slot.
-      afterRefresh(() => openSaved(saved(BEFORE_LINK) === linked ? BEFORE_LINK : DRAFT)))]);
+      afterRefresh(() => {
+        // An edit's save since the click may have moved it to the other slot, or written over it.
+        if (saved(BEFORE_LINK) === linked) { openSaved(BEFORE_LINK); return; }
+        if (drafts.kept) put(storage, DRAFT, linked);
+        openSaved(DRAFT);
+      }))]);
   } else if (saved(BEFORE_LINK) !== null && !held.has(BEFORE_LINK)) {
     lines.push(['Another saved setup is also kept.', button('draft-open', 'Open it', afterRefresh(() => openSaved(BEFORE_LINK))),
       button('draft-before-discard', 'Discard', () => { put(storage, BEFORE_LINK, null); renderNotice(); focusStart(); })]);
@@ -1819,7 +1827,7 @@ async function checkCapabilities() {
   }
   // A constructor alone does not establish support for module workers.
   await new Promise((resolve, reject) => {
-    const worker = new Worker('js/worker.js?v=a17d017701526af5', { type: 'module' });
+    const worker = new Worker('js/worker.js?v=81ceabb865473b33', { type: 'module' });
     const done = (error) => {
       clearTimeout(timer); worker.terminate();
       error ? reject(error) : resolve();
@@ -1855,7 +1863,7 @@ async function init() {
   }
   $('compatibility').hidden = true;
   try {
-    const response = await fetch('manifest.json?v=a17d017701526af5', { cache: 'no-cache' });
+    const response = await fetch('manifest.json?v=81ceabb865473b33', { cache: 'no-cache' });
     manifest = await response.json();
   } catch {
     status('Could not load the release list.', 'error');
@@ -1867,7 +1875,7 @@ async function init() {
     status('Unsupported release list.', 'error'); return;
   }
   try {
-    const response = await fetch('starter-banks.json?v=a17d017701526af5');
+    const response = await fetch('starter-banks.json?v=81ceabb865473b33');
     if (!response.ok) throw new Error('Could not load starter banks.');
     const bytes = new Uint8Array(await response.arrayBuffer());
     if (await sha256(bytes) !== starterBanksHash) throw new Error('Starter banks differ from this editor version. Reload to update.');
@@ -1886,6 +1894,7 @@ async function init() {
   });
   $('release').selectedIndex = manifest.releases.length - 1;
   entries = defaults(selected().profile);
+  takeEditorContent();
   drawPanel($('panel'));
   $('grid').addEventListener('keydown', gridKeys);
   document.querySelector('.page-tabs').addEventListener('keydown', tabKeys);
@@ -1934,17 +1943,15 @@ async function init() {
   $('release').onchange = chooseRelease;
   $('forget-draft').onclick = forgetSaved;
   $('save-profile').onclick = async () => {
-    await settled();
-    if (!prepared) return;
+    if (!await settled() || !prepared) return;
     if (profileFile) URL.revokeObjectURL(profileFile);
     profileFile = URL.createObjectURL(new Blob([JSON.stringify({ v: 1, share: share(selected(), prepared.block, setupData()) })], { type: 'application/json' }));
     const link = el('a', { href: profileFile, download: 'drizzlet-profile.json' });
     link.click();
   };
   $('edit-content').onclick = () => {
-    // A setup opened from a link, draft or file opens its own content, empty or not, never the saved one.
-    const content = portableContent ?? (localContent ? null : encodeContent({}));
-    $('edit-content').href = content ? 'editor.html#' + new URLSearchParams({ content }) : 'editor.html';
+    // A setup with no content opens the browser's own.
+    $('edit-content').href = portableContent ? 'editor.html#' + new URLSearchParams({ content: portableContent }) : 'editor.html';
   };
   $('open-profile').onchange = async () => {
     try {

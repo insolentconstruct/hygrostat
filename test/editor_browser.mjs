@@ -152,6 +152,30 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     assert.equal(await warnings.count(), 0, 'the first save ends it');
     await handed(await raw());
     assert.equal(await warnings.count(), 0, 'no warning for the same content');
+    // Only a real clear is marked: resetting a factory wave that was never changed is not one.
+    const marked = () => page.evaluate(() => localStorage.getItem('hygrostat-content-cleared'));
+    const fresh = async (hash = '') => {
+      await page.goto(`${base}favicon.svg`);
+      await page.evaluate(() => localStorage.clear());
+      await page.goto(`${base}editor.html${hash}`);
+      await until(async () => await page.locator('#wave-grid button').count() === 16);
+    };
+    await fresh();
+    await page.click('#wave-reset');
+    await until(async () => await page.textContent('#wave-status') === 'Wave reset.');
+    assert.equal(await marked(), null, `${name}: nothing was cleared`);
+    // Removing the last terrain a setup handed over is one, though this browser had saved none.
+    await page.fill('#equation', 'sin(theta)');
+    await page.click('#terrain-add');
+    const handedOver = await page.evaluate(() => localStorage.getItem('hygrostat-content'));
+    await fresh(`#${new URLSearchParams({ content: handedOver })}`);
+    await page.click('#terrain-remove');
+    assert.equal(await marked(), '1', `${name}: the setup’s terrain was cleared`);
+    await page.fill('#equation', 'sin(3 * x)');
+    await page.click('#terrain-add');
+    await page.fill('#equation', 'sin(2 * y)');
+    await page.click('#terrain-add');
+
     assert.deepEqual(errors, []);
     await context.close();
     console.log(`PASS ${name}: wave drawing, reset, terrain validation, WAV/table imports and persistence`);

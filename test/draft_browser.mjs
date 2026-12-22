@@ -445,7 +445,7 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
         if (content && listedRelease.content) {
           // Neither the content editor nor a starter bank takes the saved content into the opened setup.
           await link.page.evaluate(() => document.getElementById('edit-content').onclick());
-          assert.equal(new URLSearchParams((await link.page.getAttribute('#edit-content', 'href')).split('#')[1]).get('content'), encodeContent({}));
+          assert.equal(await link.page.getAttribute('#edit-content', 'href'), 'editor.html');
           await link.page.click('#palette-panel > summary');
           await link.page.getByRole('group', { name: 'Starter banks', exact: true }).getByRole('button', { name: 'Drums', exact: true }).click();
           await until(link.page, async () => (await link.page.getAttribute('#share', 'href') ?? '').includes('setup='));
@@ -505,6 +505,120 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
   } finally { await browser.close(); }
 }
 
+// Each setup reads the editor's content once, and what was queued for it never reaches another.
+const newest = manifest.releases.at(-1);
+const { draftText } = await import(pathToFileURL(resolve(site, 'js/draft.js')).href);
+const blockOf = (name) => encodeProfile(templates(newest.profile)[name], newest.profile);
+const draftOf = (name, link) => draftText(newest, blockOf(name), 'Drizzlet', 1, link);
+const sharedAs = (name) => '#' + share(newest, blockOf(name));
+const choices = async (check) => {
+  for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['webkit', webkit]]) {
+    const browser = await engine.launch();
+    try {
+      const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+      await context.route('**/*', listed);
+      // window.slow holds up the profile, so that a click stays queued behind it.
+      await context.addInitScript(() => {
+        if (!globalThis.crypto?.subtle) return;
+        const digest = crypto.subtle.digest.bind(crypto.subtle);
+        crypto.subtle.digest = async (...args) => {
+          if (window.slow) await new Promise((done) => setTimeout(done, window.slow));
+          return digest(...args);
+        };
+      });
+      const errors = [];
+      context.on('page', (page) => page.on('pageerror', (error) => errors.push(String(error))));
+      const page = await context.newPage();
+      const until = async (predicate) => {
+        const deadline = Date.now() + 60000;
+        while (!await predicate()) {
+          assert(Date.now() < deadline, `${name}: timed out waiting for page state`);
+          await new Promise((done) => setTimeout(done, 50));
+        }
+      };
+      const ready = () => until(async () => await page.getAttribute('#summary', 'data-fingerprint'));
+      // Seeds storage from a page without the app, then opens the app at hash.
+      const start = async (slots, hash = '') => {
+        await page.goto(base + 'favicon.svg');
+        await page.evaluate((slots) => {
+          localStorage.clear();
+          for (const [key, text] of Object.entries(slots)) localStorage.setItem(key, text);
+        }, slots);
+        await page.goto(base + hash);
+        await ready();
+      };
+      await check({ name, context, page, until, ready, start });
+      assert.deepEqual(errors, []);
+    } finally { await browser.close(); }
+  }
+};
+
+await choices(async ({ name, context, page, until, ready, start }) => {
+  // An open setup never takes a later editor save.
+  await start({});
+  const editor = await context.newPage();
+  await editor.goto(base + 'editor.html');
+  await editor.fill('#equation', 'sin(theta)');
+  await editor.click('#terrain-add');
+  await editor.close();
+  const before = await page.getAttribute('#share', 'href');
+  await showExtra(page, 15);
+  await page.click('#extra-15');
+  await until(async () => ![null, before].includes(await page.getAttribute('#share', 'href')));
+  await ready();
+  assert.doesNotMatch(await page.textContent('#flash-meter'), /TERR/, `${name}: an edit does not read the editor again`);
+  assert.equal(unshare(await page.getAttribute('#share', 'href'), manifest.releases).setup?.content ?? null, null);
+  console.log(`PASS ${name}: an open setup never takes a later editor save.`);
+});
+
+await choices(async ({ name, page, until, start }) => {
+  // Open it opens the setup it named, though the typed value's save writes over it.
+  const own = draftOf('Spectral', true);
+  const older = draftOf('Pitched grains', false);
+  await start({ 'hygrostat-draft': own, 'hygrostat-draft-before-link': older }, sharedAs('Cloud textures'));
+  assert.match(await page.textContent('#draft-notice'), /Your last setup is still saved/);
+  await showExtra(page, 47);
+  await page.fill('#extra-47', '31');
+  await page.evaluate(() => { window.slow = 500; });
+  await page.click('#draft-open');
+  await until(async () => await page.getAttribute('#share', 'href') === sharedAs('Spectral'));
+  assert.equal(await page.evaluate(() => localStorage.getItem('hygrostat-draft-before-link')), older, `${name}: the other setup is kept`);
+  // Once an edit has been saved over it, the offer goes rather than undo that edit.
+  await start({ 'hygrostat-draft': own, 'hygrostat-draft-before-link': older }, sharedAs('Cloud textures'));
+  await showExtra(page, 47);
+  await page.fill('#extra-47', '31');
+  await page.press('#extra-47', 'Enter');
+  await until(async () => (await page.textContent('#draft-notice')).includes('Another saved setup is also kept'));
+  assert.doesNotMatch(await page.textContent('#draft-notice'), /Your last setup is still saved/);
+  console.log(`PASS ${name}: Open it opens the setup it named.`);
+});
+
+await choices(async ({ name, page, until, start }) => {
+  // An action queued for one setup is dropped once another is open.
+  for (const id of ['#draft-fresh', '#save-profile', '#share']) {
+    await start({ 'hygrostat-draft': draftOf('Spectral', false) });
+    await showExtra(page, 47);
+    await page.fill('#extra-47', '31');
+    let downloads = 0;
+    const count = () => { ++downloads; };
+    page.on('download', count);
+    await page.evaluate(() => { window.slow = 1000; });
+    await page.click(id);
+    await page.setInputFiles('#open-profile', { name: 'profile.json', mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify({ v: 1, share: sharedAs('Cloud textures').slice(1) })) });
+    await page.waitForTimeout(100);
+    await page.evaluate(() => { window.slow = 0; });
+    await page.waitForTimeout(3000);
+    await until(async () => await page.getAttribute('#share', 'href') === sharedAs('Cloud textures'));
+    assert.notEqual(await page.evaluate(() => localStorage.getItem('hygrostat-draft')), null, `${name}: ${id} leaves the draft`);
+    assert.equal(downloads, 0, `${name}: ${id} saves no file for another setup`);
+    assert.equal(new URL(page.url()).hash, sharedAs('Cloud textures'), `${name}: ${id} leaves the address`);
+    assert.notEqual(await page.textContent('#status'), 'Copy this address to share.');
+    page.off('download', count);
+  }
+  console.log(`PASS ${name}: a queued action stays with its setup.`);
+});
+
 // A saved setup keeps its own content: when the editor's has changed since, the page says so and offers it.
 for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['webkit', webkit]]) {
   const browser = await engine.launch();
@@ -553,12 +667,12 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     assert.doesNotMatch(await page.textContent('#draft-notice'), /differ/);
     await page.close();
 
-    // Only opening a setup looks at the editor: an edit elsewhere leaves an open one alone.
+    // Only opening a setup looks at the editor: a later save there changes neither it nor its offer.
     await addTerrain('sin(3 * x)');
     page = await open();
     await ready(page);
     assert.match(await page.textContent('#draft-notice'), /differ/);
-    // The offer comes back with the setup, and takes the editor's content as it is when chosen.
+    // The offer comes back with the setup, with the content read when it opened.
     await page.click('#draft-fresh');
     await page.click('#draft-undo');
     assert.match(await page.textContent('#draft-notice'), /differ/, `${name}: Undo brings the offer back`);
@@ -566,7 +680,7 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     await page.waitForTimeout(1000);
     assert.match(await page.textContent('#flash-meter'), /TERR: 4132 B/, `${name}: the open setup is left alone`);
     await page.click('#draft-content');
-    await until(async () => (await page.textContent('#flash-meter')).includes('TERR: 12324 B'));
+    await until(async () => (await page.textContent('#flash-meter')).includes('TERR: 8228 B'));
     await page.close();
 
     // Clearing the editor's last item is a difference too, for wavetables as for terrains.
@@ -576,7 +690,7 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     page = await open();
     await ready(page);
     assert.match(await page.textContent('#draft-notice'), /were cleared; this setup still has some/);
-    assert.match(await page.textContent('#flash-meter'), /TERR: 12324 B/);
+    assert.match(await page.textContent('#flash-meter'), /TERR: 8228 B/);
     await page.click('#draft-content');
     await until(async () => !(await page.textContent('#flash-meter')).includes('TERR'));
     await page.reload();

@@ -24,10 +24,10 @@
 //
 // The wavetable and terrain editor page (editor.html).
 import { FACTORY, WAVES_PER_BANK, WAVE_SIZE, TABLE_BYTES, MAX_IMPORT, factoryRows, integrate, table, rows,
-  shape, parseWav, resample, cycles, preview as wavePreview } from './wavetables.js?v=a17d017701526af5';
-import { terrain, fromLuminance, preview as terrainPreview, GRID, MAX_GRIDS } from './terrain.js?v=a17d017701526af5';
-import { readContent, saveContent, encodeContent, decodeContent, MAX_CONTENT } from './content.js?v=a17d017701526af5';
-import { checkImageSize } from './image_size.js?v=a17d017701526af5';
+  shape, parseWav, resample, cycles, preview as wavePreview } from './wavetables.js?v=81ceabb865473b33';
+import { terrain, fromLuminance, preview as terrainPreview, GRID, MAX_GRIDS } from './terrain.js?v=81ceabb865473b33';
+import { readContent, saveContent, encodeContent, decodeContent, MAX_CONTENT } from './content.js?v=81ceabb865473b33';
+import { checkImageSize } from './image_size.js?v=81ceabb865473b33';
 
 const $ = (id) => document.getElementById(id);
 const SAMPLE_RATE = 48000;
@@ -50,7 +50,8 @@ function save(id) {
   const custom = state.rows.some((_, i) => edited(i));
   try {
     if (!storage) throw new Error('this browser blocks storage');
-    saveContent(storage, { wave: custom ? table(state.rows) : null, terrains: state.terrains });
+    saveContent(storage, { wave: custom ? table(state.rows) : null, terrains: state.terrains }, held);
+    held = custom || state.terrains.length > 0;
     if (location.hash) history.replaceState(null, '', location.pathname + location.search);
     replaceWarnings(false);
     return true;
@@ -59,6 +60,9 @@ function save(id) {
     return false;
   }
 }
+
+const holds = (c) => Boolean(c && !c.error && (c.wave || c.terrains.length));
+let held = false; // The editor shows wavetables or terrains of its own.
 
 function load() {
   let saved;
@@ -70,7 +74,6 @@ function load() {
   try {
     saved = content === null ? own : decodeContent(content);
   } catch (error) { saved = { error }; }
-  const holds = (c) => Boolean(c && !c.error && (c.wave || c.terrains.length));
   // A setup with no content has nothing to show, and opening it empty would save over the browser's own.
   if (content !== null && !saved.error && !holds(saved)) { content = null; saved = own; }
   if (saved?.error) {
@@ -80,6 +83,7 @@ function load() {
   }
   if (!saved) return;
   if (saved.wave) state.rows = rows(saved.wave);
+  held = holds(saved);
   state.terrains = saved.terrains;
   state.selected = state.terrains.length ? 0 : -1;
   showEquation();
