@@ -9,26 +9,26 @@
 // in the browser, check the .wav, offer it for download.
 
 import { defaults, decodeSettings, encodeProfile, equal, sha256, fingerprint, filenames, share, unshare, templates, validate, modes, GAIN,
-  pageLeds, gestureFirmware, exactPageRule, offeredValues, MANUAL_DELAY } from './profile.js?v=dba31a95b1b29336';
-import { effectiveScales, validateScales } from './scales.js?v=dba31a95b1b29336';
-import { scaleEditor } from './scale_editor.js?v=dba31a95b1b29336';
-import { mountCounts, recordDownload, recordBuild, recordVisit, afterInteraction } from './downloads.js?v=dba31a95b1b29336';
-import { featureHelp, actionHelp } from './help.js?v=dba31a95b1b29336';
+  pageLeds, gestureFirmware, exactPageRule, offeredValues, MANUAL_DELAY } from './profile.js?v=ea46014e081a6daf';
+import { effectiveScales, validateScales } from './scales.js?v=ea46014e081a6daf';
+import { scaleEditor } from './scale_editor.js?v=ea46014e081a6daf';
+import { mountCounts, recordDownload, recordBuild, recordVisit, afterInteraction } from './downloads.js?v=ea46014e081a6daf';
+import { featureHelp, actionHelp } from './help.js?v=ea46014e081a6daf';
 import { KNOBS, KINDS, libraryGroups, EXTRA_GROUPS, extraGroup, extraControl, extraPlace, ACTION_DOES, placeName, pageOf, entryOf, occupant, places, valueLabel, stateLabel,
-  summary, stateHint, edit, restore, place, adjust, unplace, afterUnplace, canSwap, freeSlot, changes, fitsSlot, placeable, bankWarning, slotCount,
-  usedPages, compaction, compact, DRIZZLET_ONLY } from './layout.js?v=dba31a95b1b29336';
-import { drawPanel, highlight } from './panel.js?v=dba31a95b1b29336';
-import { comboImages } from './combo.js?v=dba31a95b1b29336';
-import { DRAFT, BEFORE_LINK, REFUSED, readDraft, setAside, put, forgetDraft, keepAside, keeper, describe } from './draft.js?v=dba31a95b1b29336';
+  summary, stateHint, centred, edit, restore, place, adjust, unplace, afterUnplace, canSwap, freeSlot, changes, fitsSlot, placeable, bankWarning, slotCount,
+  usedPages, compaction, compact, DRIZZLET_ONLY } from './layout.js?v=ea46014e081a6daf';
+import { drawPanel, highlight } from './panel.js?v=ea46014e081a6daf';
+import { comboImages } from './combo.js?v=ea46014e081a6daf';
+import { DRAFT, BEFORE_LINK, REFUSED, readDraft, setAside, put, forgetDraft, keepAside, keeper, describe } from './draft.js?v=ea46014e081a6daf';
 
-import { regionSupport, SECTION_NAMES, SECTION_KINDS, MAX_SHARE } from './profile.js?v=dba31a95b1b29336';
-import { regionImage } from './region.js?v=dba31a95b1b29336';
-import { readContent, encodeContent, decodeContent, CONTENT } from './content.js?v=dba31a95b1b29336';
-import { grids } from './terrain.js?v=dba31a95b1b29336';
-import { factoryTable } from './wavetables.js?v=dba31a95b1b29336';
-import { modelInfo, modelIcon, modelTag } from './model_info.js?v=dba31a95b1b29336';
-import { starterBanksHash } from './starter_banks.js?v=dba31a95b1b29336';
-import { stockBanks, offeredModels, addStarterBank, defaultSelection, validateSelection, removeModel, lockSynth, synthLock, flashMeter, refit, selectedRegion, fetchAsset } from './palette.js?v=dba31a95b1b29336';
+import { regionSupport, SECTION_NAMES, SECTION_KINDS, MAX_SHARE } from './profile.js?v=ea46014e081a6daf';
+import { regionImage } from './region.js?v=ea46014e081a6daf';
+import { readContent, encodeContent, decodeContent, CONTENT } from './content.js?v=ea46014e081a6daf';
+import { grids } from './terrain.js?v=ea46014e081a6daf';
+import { factoryTable } from './wavetables.js?v=ea46014e081a6daf';
+import { modelInfo, modelIcon, modelTag } from './model_info.js?v=ea46014e081a6daf';
+import { starterBanksHash } from './starter_banks.js?v=ea46014e081a6daf';
+import { stockBanks, offeredModels, addStarterBank, defaultSelection, validateSelection, removeModel, lockSynth, synthLock, flashMeter, refit, selectedRegion, fetchAsset } from './palette.js?v=ea46014e081a6daf';
 
 const $ = (id) => document.getElementById(id);
 const cap = (text) => text.replace(/^./, (c) => c.toUpperCase());
@@ -51,7 +51,7 @@ function status(text, kind = '') {
 
 function encodeInWorker(app) {
   return new Promise((resolve, reject) => {
-    const worker = new Worker('js/worker.js?v=dba31a95b1b29336', { type: 'module' });
+    const worker = new Worker('js/worker.js?v=ea46014e081a6daf', { type: 'module' });
     worker.onmessage = ({ data }) => {
       if (data.ready) return;
       if (data.progress !== undefined) {
@@ -98,7 +98,7 @@ const payloads = () => {
 
 let revision = 0;
 // The guide drawings are the largest module and only feed the guide downloads: fetched once the page is usable.
-const guideModule = () => import('./guide.js?v=dba31a95b1b29336')
+const guideModule = () => import('./guide.js?v=ea46014e081a6daf')
   .catch((cause) => { throw new Error('Could not load the guide drawings. Reload the page.', { cause }); });
 const guideURLs = [];
 const comboURLs = [];
@@ -1109,10 +1109,12 @@ function renderInspector() {
             $('where-action').focus();
           } else setState(f, state);
         } });
-      input.checked = e[1] === state;
+      input.checked = e[1] === state && !centred(f, e);
+      // Leaving the centred choice for "Always use this value" needs another value.
+      if (state === 1 && centred(f, e)) input.onchange = () => { change(2, 128); $('state-1')?.focus(); };
       return el('label', { class: 'choice', for: `state-${state}` }, input,
         el('span', {}, stateLabel(f, state), el('small', { text: stateHint(f, state, e) })));
-    })));
+    }), f.id === 11 ? centredChoice(f, e) : ''));
   if (e[1] && f.id !== GAIN) {
     const label = e[1] === 1 ? 'Value' : 'Starting value';
     if (f.values) {
@@ -1195,6 +1197,18 @@ function renderInspector() {
 }
 
 // Choosing "Change on the module" puts the feature on the first free control.
+// Stereo width's named value: no random panning.
+function centredChoice(f, e) {
+  const input = el('input', { type: 'radio', name: 'state', id: 'state-centred',
+    onchange: () => {
+      commit(() => edit(edit(entries, profile(), f, 1, 1), profile(), f, 2, 1));
+      $('state-centred')?.focus();
+    } });
+  input.checked = centred(f, e);
+  return el('label', { class: 'choice', for: 'state-centred' }, input,
+    el('span', {}, 'No random panning', el('small', { text: 'Every grain centred; stereo recordings keep their left and right. No control on the module.' })));
+}
+
 function setState(f, state) {
   commit(() => state === 2 ? adjust(entries, profile(), f) : edit(entries, profile(), f, 1, state));
   const now = places(entryOf(entries, f));
@@ -1748,7 +1762,7 @@ async function checkCapabilities() {
   }
   // A constructor alone does not establish support for module workers.
   await new Promise((resolve, reject) => {
-    const worker = new Worker('js/worker.js?v=dba31a95b1b29336', { type: 'module' });
+    const worker = new Worker('js/worker.js?v=ea46014e081a6daf', { type: 'module' });
     const done = (error) => {
       clearTimeout(timer); worker.terminate();
       error ? reject(error) : resolve();
@@ -1784,7 +1798,7 @@ async function init() {
   }
   $('compatibility').hidden = true;
   try {
-    const response = await fetch('manifest.json?v=dba31a95b1b29336', { cache: 'no-cache' });
+    const response = await fetch('manifest.json?v=ea46014e081a6daf', { cache: 'no-cache' });
     manifest = await response.json();
   } catch {
     status('Could not load the release list.', 'error');
@@ -1796,7 +1810,7 @@ async function init() {
     status('Unsupported release list.', 'error'); return;
   }
   try {
-    const response = await fetch('starter-banks.json?v=dba31a95b1b29336');
+    const response = await fetch('starter-banks.json?v=ea46014e081a6daf');
     if (!response.ok) throw new Error('Could not load starter banks.');
     const bytes = new Uint8Array(await response.arrayBuffer());
     if (await sha256(bytes) !== starterBanksHash) throw new Error('Starter banks differ from this editor version. Reload to update.');

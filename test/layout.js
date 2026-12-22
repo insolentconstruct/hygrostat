@@ -171,6 +171,8 @@ assert.deepEqual([0, 1, 2].map((s) => stateLabel(features[0], s)),
   ['Use stock behaviour', 'Always use this value', 'Change on the module']);
 assert.equal(summary(features[0], [1, 2, 3, 1, 0, 0]), 'Starts Major');
 assert.equal(summary(features[4], [5, 1, 2, 0, 0, 0]), 'Always No limiter');
+assert.equal(summary({ id: 11 }, [11, 1, 1, 0, 0, 0]), 'No random panning');
+assert.equal(summary({ id: 11 }, [11, 1, 2, 0, 0, 0]), 'Always 2');
 const grouped = GROUPS.flatMap(([, ids]) => ids);
 assert.equal(new Set(grouped).size, grouped.length, 'features occur in one group only');
 assert(grouped.every((id) => features.some((f) => f.id === id) || (id >= 24 && id <= 33) || id === 37 || id === 38 || id === 39 || id === 40 || (id >= 41 && id <= 49)), 'only the known later profile-only features may be absent from an older release');

@@ -7,7 +7,7 @@
 // Editor rules for the layout view: where each feature sits on the module and
 // how a placement, swap or removal changes the six-byte entries. Every result
 // goes through normalise(), so the validator stays the final gate.
-import { normalise, initialEntry, pageLeds, pageSlots, amountSlots, GAIN, FEEDBACK_SLOT, SYNTH, MANUAL_DELAY } from './profile.js?v=dba31a95b1b29336';
+import { normalise, initialEntry, pageLeds, pageSlots, amountSlots, GAIN, FEEDBACK_SLOT, SYNTH, MANUAL_DELAY } from './profile.js?v=ea46014e081a6daf';
 
 // Options for features Mutable Instruments’ firmware lacks.
 export const DRIZZLET_ONLY = new Set([25, 28, 31, 37, 38, 42, 43, 44, 45, 46, 47, 48, 49]);
@@ -99,6 +99,8 @@ const explicit = (entries, profile) => {
 export const places = (e) => Object.keys(KINDS).filter((k) => e[KINDS[k].index])
   .map((k) => ({ kind: k, slot: e[KINDS[k].index] }));
 
+// Stereo width fixed at byte 1: the firmware pans every grain to the centre.
+export const centred = (f, e) => f.id === 11 && e[1] === 1 && e[2] === 1;
 export function valueLabel(f, value) {
   if (!f.values) return String(value);
   if (f.id === GAIN) return 'On no knob';
@@ -127,6 +129,7 @@ export function stateHint(f, state, entry) {
 // One line for a feature's current setting.
 export function summary(f, e) {
   if (f.id === GAIN) return e[1] === 1 ? 'On no knob' : 'Input gain';
+  if (centred(f, e)) return 'No random panning';
   if (!e[1] && DRIZZLET_ONLY.has(f.id)) return f.values ? valueLabel(f, 0) : 'Not set';
   if (!e[1]) return f.id === 12 ? 'No diffusion' : 'Stock';
   // Start in quality applies at each start-up until something is saved.
