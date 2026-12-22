@@ -171,7 +171,8 @@ A link, draft or profile file never takes that saved content either; without
 setup data an untouched region stays the release's. When a restored setup differs
 from the saved content, the draft notice says so and offers to use it; content
 cleared in the editor counts, marked by `hygrostat-content-cleared`.
-Edits save to local storage and update the open app's setup and draft.
+Edits save to local storage. An open app does not follow them: a setup reads that
+storage when it opens.
 
 
 ## Importing a Beta 4 region catalogue

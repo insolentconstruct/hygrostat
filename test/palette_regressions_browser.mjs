@@ -223,14 +223,13 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
       await until(async () => (await page.textContent('#flash-meter')).includes('TERR:'));
       assert.equal(await page.isVisible('#release-confirm'), false);
     }, [beta3, release]);
-    await check('content saved in the editor tab reaches a release with a region', async (page) => {
+    await check('content the editor saved reaches a setup opened afterwards', async (page) => {
       await page.goto(base);
       await until(async () => await page.locator('#build').isEnabled());
       assert.doesNotMatch(await page.textContent('#flash-meter'), /TERR:/);
-      await page.evaluate((raw) => {
-        localStorage.setItem('hygrostat-content', raw);
-        window.dispatchEvent(new StorageEvent('storage', { key: 'hygrostat-content', newValue: raw }));
-      }, encodeContent({ terrains: [{ equation: null, grid: new Int8Array(4096) }] }));
+      await page.evaluate((raw) => localStorage.setItem('hygrostat-content', raw),
+        encodeContent({ terrains: [{ equation: null, grid: new Int8Array(4096) }] }));
+      await page.reload();
       await until(async () => (await page.textContent('#flash-meter')).includes('TERR:'));
       await until(async () => await page.locator('#build').isEnabled());
     });

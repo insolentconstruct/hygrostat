@@ -324,11 +324,9 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     assert.equal(await page.isVisible('#release-confirm'), false);
     assert.deepEqual((await stored(page)).slice(1), [null, null]);
 
-    // Content saved by the editor tab is ignored by firmware without a region: the page still builds.
-    await page.evaluate((raw) => {
-      localStorage.setItem('hygrostat-content', raw);
-      window.dispatchEvent(new StorageEvent('storage', { key: 'hygrostat-content', newValue: raw }));
-    }, encodeContent({ terrains: [{ equation: null, grid: new Int8Array(4096) }] }));
+    // Content saved by the editor is ignored by firmware without a region: the page still builds.
+    await page.evaluate((raw) => localStorage.setItem('hygrostat-content', raw),
+      encodeContent({ terrains: [{ equation: null, grid: new Int8Array(4096) }] }));
     await showExtra(page, 15);
     await page.click('#extra-15');
     await until(async () => await shareHref() !== defaultsHref && await shareHref() !== null);
@@ -555,16 +553,20 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     assert.doesNotMatch(await page.textContent('#draft-notice'), /differ/);
     await page.close();
 
-    // The same after another edit; content edited while the page is open joins at once, with no offer left.
+    // Only opening a setup looks at the editor: an edit elsewhere leaves an open one alone.
     await addTerrain('sin(3 * x)');
     page = await open();
     await ready(page);
     assert.match(await page.textContent('#draft-notice'), /differ/);
-    await page.focus('#draft-fresh');
+    // The offer comes back with the setup, and takes the editor's content as it is when chosen.
+    await page.click('#draft-fresh');
+    await page.click('#draft-undo');
+    assert.match(await page.textContent('#draft-notice'), /differ/, `${name}: Undo brings the offer back`);
     await addTerrain('sin(7 * y)');
+    await page.waitForTimeout(1000);
+    assert.match(await page.textContent('#flash-meter'), /TERR: 4132 B/, `${name}: the open setup is left alone`);
+    await page.click('#draft-content');
     await until(async () => (await page.textContent('#flash-meter')).includes('TERR: 12324 B'));
-    assert.doesNotMatch(await page.textContent('#draft-notice'), /differ/);
-    assert.equal(await page.evaluate(() => document.activeElement.id), 'draft-fresh', `${name}: an edit elsewhere keeps the notice’s focus`);
     await page.close();
 
     // Clearing the editor's last item is a difference too, for wavetables as for terrains.

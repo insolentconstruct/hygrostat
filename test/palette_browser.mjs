@@ -153,10 +153,15 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     await page.setInputFiles('#open-profile', { name: 'profile.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(saved)) });
     await until(async () => await page.locator('#build').isEnabled());
     assert.equal(await page.getByLabel('Bank 1, slot 1', { exact: true }).inputValue(), '1');
+    // An edit keeps this setup as the draft, which offers the editor's content when it opens again.
+    await page.getByLabel('Bank 1, slot 2', { exact: true }).selectOption('1');
+    await until(async () => page.evaluate(() => localStorage.getItem('hygrostat-draft') !== null));
     const editor = await context.newPage();
     await editor.goto(base + 'editor.html');
     await editor.fill('#equation', 'sin(theta)');
     await editor.click('#terrain-add');
+    await page.goto(base);
+    await page.click('#draft-content');
     await until(async () => (await page.textContent('#flash-meter')).includes('TERR:'));
     await until(async () => page.evaluate(() => {
       const draft = JSON.parse(localStorage.getItem('hygrostat-draft'));
