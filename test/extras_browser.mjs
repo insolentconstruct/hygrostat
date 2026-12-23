@@ -480,23 +480,6 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     await page.click('#inspector label.choice[for=state-0]');
     await until(async () => await page.isChecked('#state-0'));
     await until(async () => typed(await page.getAttribute('#share', 'href'))?.join() === '47,1,14,0,0,0');
-    // Open it promises the setup saved before the link, though the typed value's save moves it aside.
-    await damping('25');
-    await page.press('#extra-47', 'Enter');
-    await until(async () => typed(await page.getAttribute('#share', 'href'))?.[2] === 25);
-    const linked = await page.getAttribute('#share', 'href');
-    await damping('30');
-    await page.press('#extra-47', 'Enter');
-    await until(async () => typed(await page.getAttribute('#share', 'href'))?.[2] === 30);
-    await page.goto(`${base}favicon.svg`);
-    await page.goto(base + linked);
-    await until(async () => await page.getAttribute('#summary', 'data-fingerprint'));
-    await showExtra(page, 47);
-    await page.fill('#extra-47', '31');
-    await slow();
-    await page.click('#draft-open');
-    await page.click('#draft-open');
-    await until(async () => typed(await page.getAttribute('#share', 'href'))?.[2] === 30);
     await damping('17');
     await page.press('#extra-47', 'Enter');
     await until(async () => await page.evaluate(() => localStorage.getItem('hygrostat-draft')) !== null);

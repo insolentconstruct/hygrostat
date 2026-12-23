@@ -572,45 +572,28 @@ await choices(async ({ name, context, page, until, ready, start }) => {
 });
 
 await choices(async ({ name, page, until, start }) => {
-  // Open it opens the setup it named, though the typed value's save writes over it. The press that
-  // commits the value does nothing; the next one acts.
-  const own = draftOf('Spectral', true);
+  // The offer to reopen the draft a link left alone goes as typing begins, before the field is left.
   const older = draftOf('Pitched grains', false);
   const slot = (key) => page.evaluate((key) => localStorage.getItem(key), key);
-  for (const commit of [false, true]) {
-    await start({ 'hygrostat-draft': own, 'hygrostat-draft-before-link': older }, sharedAs('Cloud textures'));
-    assert.match(await page.textContent('#draft-notice'), /Your last setup is still saved/);
+  for (const full of [true, false]) {
+    const own = draftOf('Spectral', full);
+    await start({ 'hygrostat-draft': own, ...full ? { 'hygrostat-draft-before-link': older } : {} }, sharedAs('Cloud textures'));
     await showExtra(page, 47);
+    assert.match(await page.textContent('#draft-notice'), /Your last setup is still saved/);
     await page.fill('#extra-47', '31');
-    await page.evaluate(() => { window.slow = 500; });
-    if (commit) await page.press('#extra-47', 'Enter');
-    else await page.click('#draft-open');
+    assert.equal(await page.locator('#draft-open').count(), 0, `${name}: no Open it once typing begins`);
+    assert.equal(await slot('hygrostat-draft'), own, 'nothing is saved yet');
+    // After the save, the second slot is offered, and opening it loses neither setup.
+    await page.press('#extra-47', 'Enter');
+    await until(async () => (await page.textContent('#draft-notice')).includes('Another saved setup is also kept'));
+    const edited = await slot('hygrostat-draft');
+    const kept = await slot('hygrostat-draft-before-link');
+    assert.equal(kept, full ? older : own);
     await page.click('#draft-open');
-    await until(async () => await page.getAttribute('#share', 'href') === sharedAs('Spectral'));
-    assert.equal(await slot('hygrostat-draft-before-link'), older, `${name}: the other setup is kept`);
+    await until(async () => await page.getAttribute('#share', 'href') === sharedAs(full ? 'Pitched grains' : 'Spectral'));
+    assert.deepEqual([await slot('hygrostat-draft'), await slot('hygrostat-draft-before-link')], [kept, edited]);
   }
-  console.log(`PASS ${name}: Open it opens the setup it named.`);
-});
-
-await choices(async ({ name, page, until, ready, start }) => {
-  // The typed value is the link's only change, so its save removes the draft the notice named.
-  await start({});
-  await showExtra(page, 47);
-  const usual = await page.inputValue('#extra-47');
-  await page.fill('#extra-47', '31');
-  await page.press('#extra-47', 'Enter');
-  await until(async () => await page.getAttribute('#share', 'href') !== null);
-  await ready();
-  const custom = await page.getAttribute('#share', 'href');
-  const own = draftOf('Spectral', true);
-  await start({ 'hygrostat-draft': own, 'hygrostat-draft-before-link': draftOf('Pitched grains', false) }, custom);
-  await showExtra(page, 47);
-  await page.fill('#extra-47', usual);
-  await page.evaluate(() => { window.slow = 500; });
-  await page.click('#draft-open');
-  await page.click('#draft-open');
-  await until(async () => await page.getAttribute('#share', 'href') === sharedAs('Spectral'));
-  console.log(`PASS ${name}: Open it keeps the setup it named when a save removes the draft.`);
+  console.log(`PASS ${name}: the first edit takes back Open it, typing included.`);
 });
 
 await choices(async ({ name, page, until, start }) => {
