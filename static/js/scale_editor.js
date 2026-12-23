@@ -22,7 +22,7 @@
 //
 // See http://creativecommons.org/licenses/MIT/ for more information.
 //
-import { effectiveScales, importScala, MAX_SCALES, PULSE_NAMES, scalaDescription, validateScales } from './scales.js?v=e83c033303d8d8c3';
+import { effectiveScales, importScala, MAX_SCALES, PULSE_NAMES, scalaDescription, validateScales } from './scales.js?v=ba7bcf6ec9a0ca73';
 
 const node = (tag, text = '') => {
   const value = document.createElement(tag);

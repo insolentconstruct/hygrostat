@@ -190,6 +190,22 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     await page.goto(`${base}editor.html`);
     await until(async () => await page.locator('#wave-grid button').count() === 16);
     assert.equal(await page.locator('#terrain-list button').count(), 0, `${name}: cleared terrains stay cleared`);
+    // Nor does a refused marker keep a link's content in the address, for a reload to bring back.
+    await page.goto(`${base}favicon.svg`);
+    await page.evaluate(() => localStorage.clear());
+    await page.goto(`${base}editor.html#${new URLSearchParams({ content: handedOver })}`);
+    await until(async () => await page.locator('#terrain-list button').count() === 1);
+    await page.evaluate(() => {
+      const set = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (key, value) {
+        if (key === 'hygrostat-content-cleared') throw new DOMException('full', 'QuotaExceededError');
+        set.call(this, key, value);
+      };
+    });
+    await page.click('#terrain-remove');
+    await page.reload();
+    await until(async () => await page.locator('#wave-grid button').count() === 16);
+    assert.equal(await page.locator('#terrain-list button').count(), 0, `${name}: the link’s terrain stays removed`);
 
     assert.deepEqual(errors, []);
     await context.close();
