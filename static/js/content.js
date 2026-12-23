@@ -24,9 +24,9 @@
 //
 // The editor's wavetables and terrains, kept in this browser for the region writer:
 // regionContent gives writeRegion's wave (factory bytes unless edited) and terrain (null: no grids).
-import { checkWaves } from './region.js?v=8739f48ac2f6cf79';
-import { factoryTable } from './wavetables.js?v=8739f48ac2f6cf79';
-import { grids, readGrids, parse, MAX_GRIDS } from './terrain.js?v=8739f48ac2f6cf79';
+import { checkWaves } from './region.js?v=e83c033303d8d8c3';
+import { factoryTable } from './wavetables.js?v=e83c033303d8d8c3';
+import { grids, readGrids, parse, MAX_GRIDS } from './terrain.js?v=e83c033303d8d8c3';
 
 export const CONTENT = 'hygrostat-content';
 // Left when the last custom item is cleared, as CONTENT then goes: a setup still holding some can be told.
@@ -78,8 +78,9 @@ export function readContent(storage) {
 export function saveContent(storage, content, held = false) {
   const text = encodeContent(content);
   if (!content.wave && !content.terrains.length) {
-    if (held || storage.getItem(CONTENT) !== null) storage.setItem(CLEARED, '1');
-    storage.removeItem(CONTENT);
+    const cleared = held || storage.getItem(CONTENT) !== null;
+    storage.removeItem(CONTENT); // First: full storage can refuse the marker.
+    if (cleared) storage.setItem(CLEARED, '1');
   } else storage.setItem(CONTENT, text);
 }
 

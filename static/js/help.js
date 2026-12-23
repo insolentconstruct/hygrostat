@@ -1,7 +1,7 @@
 // Copyright 2026 Insolent Construct.
 // MIT licence: see encoder.js.
 // Links follow the selected release, including its source revision during development.
-import { TOGGLES, MANUAL_DELAY } from './profile.js?v=8739f48ac2f6cf79';
+import { TOGGLES, MANUAL_DELAY } from './profile.js?v=e83c033303d8d8c3';
 const docs = 'https://github.com/insolentconstruct/eurorack/blob/{TAG}/beads/build/docs/FEATURES.md';
 // RC2 links open the shorter guide written after its release, pinned to a commit.
 const guides = {

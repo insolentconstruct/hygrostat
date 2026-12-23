@@ -176,6 +176,21 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     await page.fill('#equation', 'sin(2 * y)');
     await page.click('#terrain-add');
 
+    // Full storage can refuse the marker: the content is cleared all the same.
+    assert.notEqual(await page.evaluate(() => localStorage.getItem('hygrostat-content')), null);
+    await page.evaluate(() => {
+      const set = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (key, value) {
+        if (key === 'hygrostat-content-cleared') throw new DOMException('full', 'QuotaExceededError');
+        set.call(this, key, value);
+      };
+    });
+    for (let left = await page.locator('#terrain-list button').count(); left; --left) await page.click('#terrain-remove');
+    await page.goto(`${base}favicon.svg`);
+    await page.goto(`${base}editor.html`);
+    await until(async () => await page.locator('#wave-grid button').count() === 16);
+    assert.equal(await page.locator('#terrain-list button').count(), 0, `${name}: cleared terrains stay cleared`);
+
     assert.deepEqual(errors, []);
     await context.close();
     console.log(`PASS ${name}: wave drawing, reset, terrain validation, WAV/table imports and persistence`);
