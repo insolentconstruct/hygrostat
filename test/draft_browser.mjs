@@ -505,7 +505,7 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
   } finally { await browser.close(); }
 }
 
-// Each setup reads the editor's content once, and what was queued for it never reaches another.
+// Each setup reads the editor's content once, and nothing runs on it while a render catches up.
 const newest = manifest.releases.at(-1);
 const { draftText } = await import(pathToFileURL(resolve(site, 'js/draft.js')).href);
 const blockOf = (name) => encodeProfile(templates(newest.profile)[name], newest.profile);
@@ -517,7 +517,7 @@ const choices = async (check) => {
     try {
       const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
       await context.route('**/*', listed);
-      // window.slow holds up the profile, so that a click stays queued behind it.
+      // window.slow holds up the profile, so that a render stays behind the screen.
       await context.addInitScript(() => {
         if (!globalThis.crypto?.subtle) return;
         const digest = crypto.subtle.digest.bind(crypto.subtle);
@@ -572,51 +572,71 @@ await choices(async ({ name, context, page, until, ready, start }) => {
 });
 
 await choices(async ({ name, page, until, start }) => {
-  // Open it opens the setup it named, though the typed value's save writes over it.
+  // Open it opens the setup it named, though the typed value's save writes over it. The press that
+  // commits the value does nothing; the next one acts.
   const own = draftOf('Spectral', true);
   const older = draftOf('Pitched grains', false);
-  await start({ 'hygrostat-draft': own, 'hygrostat-draft-before-link': older }, sharedAs('Cloud textures'));
-  assert.match(await page.textContent('#draft-notice'), /Your last setup is still saved/);
-  await showExtra(page, 47);
-  await page.fill('#extra-47', '31');
-  await page.evaluate(() => { window.slow = 500; });
-  await page.click('#draft-open');
-  await until(async () => await page.getAttribute('#share', 'href') === sharedAs('Spectral'));
-  assert.equal(await page.evaluate(() => localStorage.getItem('hygrostat-draft-before-link')), older, `${name}: the other setup is kept`);
-  // Once an edit has been saved over it, the offer goes rather than undo that edit.
-  await start({ 'hygrostat-draft': own, 'hygrostat-draft-before-link': older }, sharedAs('Cloud textures'));
-  await showExtra(page, 47);
-  await page.fill('#extra-47', '31');
-  await page.press('#extra-47', 'Enter');
-  await until(async () => (await page.textContent('#draft-notice')).includes('Another saved setup is also kept'));
-  assert.doesNotMatch(await page.textContent('#draft-notice'), /Your last setup is still saved/);
+  const slot = (key) => page.evaluate((key) => localStorage.getItem(key), key);
+  for (const commit of [false, true]) {
+    await start({ 'hygrostat-draft': own, 'hygrostat-draft-before-link': older }, sharedAs('Cloud textures'));
+    assert.match(await page.textContent('#draft-notice'), /Your last setup is still saved/);
+    await showExtra(page, 47);
+    await page.fill('#extra-47', '31');
+    await page.evaluate(() => { window.slow = 500; });
+    if (commit) await page.press('#extra-47', 'Enter');
+    else await page.click('#draft-open');
+    await page.click('#draft-open');
+    await until(async () => await page.getAttribute('#share', 'href') === sharedAs('Spectral'));
+    assert.equal(await slot('hygrostat-draft-before-link'), older, `${name}: the other setup is kept`);
+  }
   console.log(`PASS ${name}: Open it opens the setup it named.`);
 });
 
+await choices(async ({ name, page, until, ready, start }) => {
+  // The typed value is the link's only change, so its save removes the draft the notice named.
+  await start({});
+  await showExtra(page, 47);
+  const usual = await page.inputValue('#extra-47');
+  await page.fill('#extra-47', '31');
+  await page.press('#extra-47', 'Enter');
+  await until(async () => await page.getAttribute('#share', 'href') !== null);
+  await ready();
+  const custom = await page.getAttribute('#share', 'href');
+  const own = draftOf('Spectral', true);
+  await start({ 'hygrostat-draft': own, 'hygrostat-draft-before-link': draftOf('Pitched grains', false) }, custom);
+  await showExtra(page, 47);
+  await page.fill('#extra-47', usual);
+  await page.evaluate(() => { window.slow = 500; });
+  await page.click('#draft-open');
+  await page.click('#draft-open');
+  await until(async () => await page.getAttribute('#share', 'href') === sharedAs('Spectral'));
+  console.log(`PASS ${name}: Open it keeps the setup it named when a save removes the draft.`);
+});
+
 await choices(async ({ name, page, until, start }) => {
-  // An action queued for one setup is dropped once another is open.
-  for (const id of ['#draft-fresh', '#save-profile', '#share']) {
-    await start({ 'hygrostat-draft': draftOf('Spectral', false) });
-    await showExtra(page, 47);
-    await page.fill('#extra-47', '31');
-    let downloads = 0;
-    const count = () => { ++downloads; };
-    page.on('download', count);
-    await page.evaluate(() => { window.slow = 1000; });
-    await page.click(id);
-    await page.setInputFiles('#open-profile', { name: 'profile.json', mimeType: 'application/json',
-      buffer: Buffer.from(JSON.stringify({ v: 1, share: sharedAs('Cloud textures').slice(1) })) });
-    await page.waitForTimeout(100);
-    await page.evaluate(() => { window.slow = 0; });
-    await page.waitForTimeout(3000);
-    await until(async () => await page.getAttribute('#share', 'href') === sharedAs('Cloud textures'));
-    assert.notEqual(await page.evaluate(() => localStorage.getItem('hygrostat-draft')), null, `${name}: ${id} leaves the draft`);
-    assert.equal(downloads, 0, `${name}: ${id} saves no file for another setup`);
-    assert.equal(new URL(page.url()).hash, sharedAs('Cloud textures'), `${name}: ${id} leaves the address`);
-    assert.notEqual(await page.textContent('#status'), 'Copy this address to share.');
-    page.off('download', count);
-  }
-  console.log(`PASS ${name}: a queued action stays with its setup.`);
+  // Start fresh, then Share, while the render is behind: neither may act on the setup before.
+  await start({ 'hygrostat-draft': draftOf('Spectral', false) });
+  await showExtra(page, 47);
+  await page.fill('#extra-47', '31');
+  await page.evaluate(() => { window.slow = 1000; });
+  await page.press('#extra-47', 'Enter');
+  await page.click('#draft-fresh', { force: true });
+  await page.click('#share');
+  await page.waitForTimeout(100);
+  await page.evaluate(() => { window.slow = 0; });
+  await page.waitForTimeout(3000);
+  await until(async () => !await page.isDisabled('#save-profile'));
+  const hash = new URL(page.url()).hash;
+  assert(!hash || hash === await page.getAttribute('#share', 'href'), `${name}: the address is never another setup’s`);
+  assert.notEqual(await page.evaluate(() => localStorage.getItem('hygrostat-draft')), null, `${name}: Start fresh was off`);
+  // All of them are off while a render is behind, and back after it.
+  const off = () => page.evaluate(() => [...document.querySelectorAll('#draft-fresh, #save-profile')].map((b) => b.disabled));
+  await page.evaluate(() => { window.slow = 500; });
+  await page.fill('#extra-47', '32');
+  await page.press('#extra-47', 'Enter');
+  assert.deepEqual(await off(), [true, true]);
+  await until(async () => (await off()).every((value) => !value));
+  console.log(`PASS ${name}: nothing runs while a render is behind.`);
 });
 
 // A saved setup keeps its own content: when the editor's has changed since, the page says so and offers it.

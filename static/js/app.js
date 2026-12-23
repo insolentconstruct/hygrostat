@@ -9,26 +9,26 @@
 // in the browser, check the .wav, offer it for download.
 
 import { defaults, decodeSettings, encodeProfile, equal, sha256, fingerprint, filenames, share, unshare, templates, validate, modes, GAIN,
-  pageLeds, gestureFirmware, exactPageRule, offeredValues, MANUAL_DELAY } from './profile.js?v=81ceabb865473b33';
-import { effectiveScales, validateScales } from './scales.js?v=81ceabb865473b33';
-import { scaleEditor } from './scale_editor.js?v=81ceabb865473b33';
-import { mountCounts, recordDownload, recordBuild, recordVisit, afterInteraction } from './downloads.js?v=81ceabb865473b33';
-import { featureHelp, actionHelp } from './help.js?v=81ceabb865473b33';
+  pageLeds, gestureFirmware, exactPageRule, offeredValues, MANUAL_DELAY } from './profile.js?v=80bf721198ceddc6';
+import { effectiveScales, validateScales } from './scales.js?v=80bf721198ceddc6';
+import { scaleEditor } from './scale_editor.js?v=80bf721198ceddc6';
+import { mountCounts, recordDownload, recordBuild, recordVisit, afterInteraction } from './downloads.js?v=80bf721198ceddc6';
+import { featureHelp, actionHelp } from './help.js?v=80bf721198ceddc6';
 import { KNOBS, KINDS, libraryGroups, EXTRA_GROUPS, extraGroup, extraControl, extraPlace, ACTION_DOES, placeName, pageOf, entryOf, occupant, places, valueLabel, stateLabel,
   summary, stateHint, edit, restore, place, adjust, unplace, afterUnplace, canSwap, freeSlot, changes, fitsSlot, placeable, bankWarning, slotCount,
-  usedPages, compaction, compact, releaseExact, DRIZZLET_ONLY } from './layout.js?v=81ceabb865473b33';
-import { drawPanel, highlight } from './panel.js?v=81ceabb865473b33';
-import { comboImages } from './combo.js?v=81ceabb865473b33';
-import { DRAFT, BEFORE_LINK, REFUSED, readDraft, setAside, put, forgetDraft, keepAside, keeper, describe } from './draft.js?v=81ceabb865473b33';
+  usedPages, compaction, compact, releaseExact, DRIZZLET_ONLY } from './layout.js?v=80bf721198ceddc6';
+import { drawPanel, highlight } from './panel.js?v=80bf721198ceddc6';
+import { comboImages } from './combo.js?v=80bf721198ceddc6';
+import { DRAFT, BEFORE_LINK, REFUSED, readDraft, setAside, put, forgetDraft, keepAside, keeper, describe } from './draft.js?v=80bf721198ceddc6';
 
-import { regionSupport, SECTION_NAMES, SECTION_KINDS, MAX_SHARE } from './profile.js?v=81ceabb865473b33';
-import { regionImage } from './region.js?v=81ceabb865473b33';
-import { readContent, encodeContent, decodeContent, CLEARED } from './content.js?v=81ceabb865473b33';
-import { grids } from './terrain.js?v=81ceabb865473b33';
-import { factoryTable } from './wavetables.js?v=81ceabb865473b33';
-import { modelInfo, modelIcon, modelTag } from './model_info.js?v=81ceabb865473b33';
-import { starterBanksHash } from './starter_banks.js?v=81ceabb865473b33';
-import { stockBanks, offeredModels, addStarterBank, defaultSelection, validateSelection, removeModel, lockSynth, synthLock, flashMeter, refit, selectedRegion, fetchAsset } from './palette.js?v=81ceabb865473b33';
+import { regionSupport, SECTION_NAMES, SECTION_KINDS, MAX_SHARE } from './profile.js?v=80bf721198ceddc6';
+import { regionImage } from './region.js?v=80bf721198ceddc6';
+import { readContent, encodeContent, decodeContent, CLEARED } from './content.js?v=80bf721198ceddc6';
+import { grids } from './terrain.js?v=80bf721198ceddc6';
+import { factoryTable } from './wavetables.js?v=80bf721198ceddc6';
+import { modelInfo, modelIcon, modelTag } from './model_info.js?v=80bf721198ceddc6';
+import { starterBanksHash } from './starter_banks.js?v=80bf721198ceddc6';
+import { stockBanks, offeredModels, addStarterBank, defaultSelection, validateSelection, removeModel, lockSynth, synthLock, flashMeter, refit, selectedRegion, fetchAsset } from './palette.js?v=80bf721198ceddc6';
 
 const $ = (id) => document.getElementById(id);
 const cap = (text) => text.replace(/^./, (c) => c.toUpperCase());
@@ -51,7 +51,7 @@ function status(text, kind = '') {
 
 function encodeInWorker(app) {
   return new Promise((resolve, reject) => {
-    const worker = new Worker('js/worker.js?v=81ceabb865473b33', { type: 'module' });
+    const worker = new Worker('js/worker.js?v=80bf721198ceddc6', { type: 'module' });
     worker.onmessage = ({ data }) => {
       if (data.ready) return;
       if (data.progress !== undefined) {
@@ -97,7 +97,7 @@ const payloads = () => {
 
 let revision = 0;
 // The guide drawings are the largest module and only feed the guide downloads: fetched once the page is usable.
-const guideModule = () => import('./guide.js?v=81ceabb865473b33')
+const guideModule = () => import('./guide.js?v=80bf721198ceddc6')
   .catch((cause) => { throw new Error('Could not load the guide drawings. Reload the page.', { cause }); });
 const guideURLs = [];
 const comboURLs = [];
@@ -321,8 +321,6 @@ async function updateGuides(release, chosen, fp, names, chosenScales = scales, c
   }
 }
 
-// Counts the setups opened: an action queued for one is dropped once another is on screen.
-let opened = 0;
 // A press that starts while a typed number is pending commits it, as the field loses focus: the page
 // stays put until the press lands, so it reaches what was under the pointer.
 let pressHeld = false, renderHeld = false;
@@ -364,7 +362,6 @@ function setupEditor() {
   releaseShown = selected().tag;
   releasePending = null;
   paletteWarned = new Set();
-  ++opened;
   renderReleaseConfirm();
   $('development').hidden = !selected().development;
   $('known-bugs').hidden = !selected().known_bugs;
@@ -1300,46 +1297,16 @@ function render() {
   renderScales(selected().profile.version === 2);
   renderPalette();
   if (focused && document.activeElement === document.body) $(focused)?.focus({ preventScroll: true });
-  refreshed = refresh();
+  refresh();
 }
-// The latest render's profile and saved draft; actions that read them wait for it.
-let refreshed = Promise.resolve();
-// A newer render supersedes one still pending, which then publishes nothing: wait for the last.
-// False when another setup is on screen by then.
-async function settled() {
-  const queued = opened;
-  let last;
-  do { last = refreshed; await last; } while (last !== refreshed);
-  return opened === queued;
-}
-// One at a time for a setup: a second Start fresh would overwrite the setup Undo keeps.
-let waiting = 0;
-const afterRefresh = (action) => async () => {
-  if (waiting === opened) return;
-  waiting = opened;
-  if (!await settled()) return;
-  waiting = 0;
-  action();
-};
 
-// The Share link's address may still be the one from before a typed value: wait, then follow it, in a
-// new tab for a modified or middle click. The tab opens at once, while the click still allows it.
-async function followShare(event) {
-  if (event.button > 1) return;
-  event.preventDefault();
-  const tab = (event.button === 1 || event.ctrlKey || event.metaKey || event.shiftKey) && window.open('', '_blank');
-  if (tab) tab.opener = null;
-  // A middle click leaves focus, and so the typed value, in its field: commit and draw it first.
-  if (document.activeElement?.matches('input[type=number]')) document.activeElement.blur();
-  releasePress();
-  if (!await settled() || !$('share').getAttribute('href')) {
-    if (tab) tab.close();
-  } else if (tab) {
-    tab.location.replace($('share').href);
-  } else {
-    history.replaceState(null, '', $('share').href);
-    status('Copy this address to share.');
-  }
+// While a render catches up, the draft and profile are the previous ones: what reads them is off, so a
+// press that also commits a typed number does nothing there.
+let stale = true;
+const whenCurrent = (action) => () => { if (!stale) action(); };
+function setStale(value) {
+  stale = value;
+  for (const button of document.querySelectorAll('#draft-fresh, #draft-content, #draft-open')) button.disabled = value;
 }
 
 async function refresh() {
@@ -1350,12 +1317,14 @@ async function refresh() {
   prepared = null;
   $('save-profile').disabled = true;
   $('build').disabled = true;
+  setStale(true);
+  $('share').onclick = $('share').onauxclick = (event) => event.preventDefault(); // Off too: it has the old address.
   let next;
   try { next = await prepare(release); } catch (error) {
     if (token !== revision) return;
     status(error.message, 'error');
     $('share').removeAttribute('href');
-    $('save-profile').disabled = true;
+    setStale(false); // Start fresh and Open it are the way out.
     return;
   }
   if (token !== revision) return;
@@ -1367,14 +1336,10 @@ async function refresh() {
     notice.dismissed = false;
     renderNotice();
   }
-  // A save that wrote over the setup the notice offers takes the offer with it.
-  if (notice.linked && drafts.kept && ![saved(DRAFT), saved(BEFORE_LINK)].includes(notice.linked)) {
-    notice.linked = false;
-    renderNotice();
-  }
   if (releasePending) showReleaseHint();
   $('build').disabled = busy || !next.meter.fits;
   $('save-profile').disabled = false;
+  setStale(false);
   const changed = changes(entries, templates(release.profile)[preset] || defaults(release.profile), release.profile).length + Number(scales !== null);
   $('changes').textContent = changed ? `${changed} change${changed === 1 ? '' : 's'} from ${preset}` : `${preset}, unchanged`;
   const slots = slotCount('page', release.profile);
@@ -1384,7 +1349,8 @@ async function refresh() {
   if (token !== revision) return;
   $('fingerprint').textContent = fp;
   $('share').href = '#' + share(release, block, setupData());
-  $('share').onclick = $('share').onauxclick = followShare;
+  $('share').onauxclick = null;
+  $('share').onclick = () => { history.replaceState(null, '', $('share').href); status('Copy this address to share.'); };
   try {
     await updateGuides(release, entries, fp, filenames(release, fp,
         equal(block, encodeProfile(defaults(release.profile), release.profile))), scales, () => token === revision);
@@ -1764,38 +1730,38 @@ function copyRefused(fragment) {
 
 function renderNotice() {
   const button = (id, text, onclick) => el('button', { type: 'button', class: 'quiet', id, text, onclick });
+  const action = (id, text, run) => Object.assign(button(id, text, whenCurrent(run)), { disabled: stale });
   const lines = [];
   const { restored } = notice;
   if (restored) {
     lines.push([restored.moved ? `Restored your last setup from ${restored.from} on ${restored.release.name} (saved ${day(restored.saved)}); check the new options.` :
       `Restored your last setup (saved ${day(restored.saved)}). It is kept in this browser only; Share link keeps a copy.`,
-    button('draft-fresh', 'Start fresh', afterRefresh(startFresh))]);
+    action('draft-fresh', 'Start fresh', startFresh)]);
   }
   // What the editor held as this setup opened and the setup does not: null when cleared there.
   const content = restored?.editor === portableContent ? undefined : restored?.editor;
   if (content !== undefined) {
     const about = content ? 'The editor’s wavetables or terrains differ from this setup’s.' :
       'The editor’s wavetables and terrains were cleared; this setup still has some.';
-    lines.push([about, button('draft-content', 'Use editor content', afterRefresh(() => {
+    lines.push([about, action('draft-content', 'Use editor content', () => {
       portableContent = content;
       if (content) palette ??= defaultSelection(selected());
       edited();
       render();
       renderNotice();
       focusStart();
-    }))]);
+    })]);
   }
   const { linked } = notice;
   if (linked) {
-    lines.push([`${location.hash ? 'Opened a shared setup. ' : ''}Your last setup is still saved.`, button('draft-open', 'Open it',
-      afterRefresh(() => {
-        // An edit's save since the click may have moved it to the other slot, or written over it.
-        if (saved(BEFORE_LINK) === linked) { openSaved(BEFORE_LINK); return; }
-        if (drafts.kept) put(storage, DRAFT, linked);
-        openSaved(DRAFT);
-      }))]);
+    lines.push([`${location.hash ? 'Opened a shared setup. ' : ''}Your last setup is still saved.`, action('draft-open', 'Open it', () => {
+      if (saved(BEFORE_LINK) === linked) { openSaved(BEFORE_LINK); return; }
+      // An edit's save may have written over or removed it, as that draft came from a link too: put it back.
+      if (drafts.kept || saved(DRAFT) === null) put(storage, DRAFT, linked);
+      openSaved(DRAFT);
+    })]);
   } else if (saved(BEFORE_LINK) !== null && !held.has(BEFORE_LINK)) {
-    lines.push(['Another saved setup is also kept.', button('draft-open', 'Open it', afterRefresh(() => openSaved(BEFORE_LINK))),
+    lines.push(['Another saved setup is also kept.', action('draft-open', 'Open it', () => openSaved(BEFORE_LINK)),
       button('draft-before-discard', 'Discard', () => { put(storage, BEFORE_LINK, null); renderNotice(); focusStart(); })]);
   }
   if (notice.undo) lines.push(['Started fresh.', button('draft-undo', 'Undo', undoFresh)]);
@@ -1827,7 +1793,7 @@ async function checkCapabilities() {
   }
   // A constructor alone does not establish support for module workers.
   await new Promise((resolve, reject) => {
-    const worker = new Worker('js/worker.js?v=81ceabb865473b33', { type: 'module' });
+    const worker = new Worker('js/worker.js?v=80bf721198ceddc6', { type: 'module' });
     const done = (error) => {
       clearTimeout(timer); worker.terminate();
       error ? reject(error) : resolve();
@@ -1863,7 +1829,7 @@ async function init() {
   }
   $('compatibility').hidden = true;
   try {
-    const response = await fetch('manifest.json?v=81ceabb865473b33', { cache: 'no-cache' });
+    const response = await fetch('manifest.json?v=80bf721198ceddc6', { cache: 'no-cache' });
     manifest = await response.json();
   } catch {
     status('Could not load the release list.', 'error');
@@ -1875,7 +1841,7 @@ async function init() {
     status('Unsupported release list.', 'error'); return;
   }
   try {
-    const response = await fetch('starter-banks.json?v=81ceabb865473b33');
+    const response = await fetch('starter-banks.json?v=80bf721198ceddc6');
     if (!response.ok) throw new Error('Could not load starter banks.');
     const bytes = new Uint8Array(await response.arrayBuffer());
     if (await sha256(bytes) !== starterBanksHash) throw new Error('Starter banks differ from this editor version. Reload to update.');
@@ -1942,8 +1908,8 @@ async function init() {
   });
   $('release').onchange = chooseRelease;
   $('forget-draft').onclick = forgetSaved;
-  $('save-profile').onclick = async () => {
-    if (!await settled() || !prepared) return;
+  $('save-profile').onclick = () => {
+    if (!prepared) return;
     if (profileFile) URL.revokeObjectURL(profileFile);
     profileFile = URL.createObjectURL(new Blob([JSON.stringify({ v: 1, share: share(selected(), prepared.block, setupData()) })], { type: 'application/json' }));
     const link = el('a', { href: profileFile, download: 'drizzlet-profile.json' });

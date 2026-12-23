@@ -430,6 +430,16 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
+    // Holds up the profile, so that a render stays behind the screen.
+    const slow = () => page.evaluate(() => { window.slow = 500; });
+    await context.addInitScript(() => {
+      if (!globalThis.crypto?.subtle) return;
+      const digest = crypto.subtle.digest.bind(crypto.subtle);
+      crypto.subtle.digest = async (...args) => {
+        if (window.slow) await new Promise((done) => setTimeout(done, window.slow));
+        return digest(...args);
+      };
+    });
     // Damping takes Resonator ring time off its page, so the page's controls move as it is saved.
     const damping = async (value) => {
       // Cleared on a page without the app: reloading one mid-load fails its imports.
@@ -448,11 +458,18 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     await page.click('#extras-descriptions');
     assert.equal(await page.getAttribute('#extras-descriptions', 'aria-pressed'), 'true', `${name}: a control the save moves still gets the click`);
     await damping('11');
+    // Save profile, Share and the notice's buttons are off until the save is drawn: that press does nothing.
+    await slow();
     const download = page.waitForEvent('download', { timeout: 10000 });
+    await page.click('#save-profile');
     await page.click('#save-profile');
     const profile = JSON.parse(readFileSync(await (await download).path()));
     assert.deepEqual(typed(profile.share), [47, 1, 11, 0, 0, 0], `${name}: Save profile has the typed value`);
     await damping('12');
+    await slow();
+    await page.click('#share');
+    await until(async () => typed(await page.getAttribute('#share', 'href'))?.[2] === 12);
+    assert.equal(new URL(page.url()).hash, '', `${name}: Share does nothing while the typed value is saved`);
     await page.click('#share');
     await until(async () => await page.textContent('#status') === 'Copy this address to share.');
     assert.deepEqual(typed(new URL(page.url()).hash), [47, 1, 12, 0, 0, 0], `${name}: the shared address has the typed value`);
@@ -463,32 +480,6 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     await page.click('#inspector label.choice[for=state-0]');
     await until(async () => await page.isChecked('#state-0'));
     await until(async () => typed(await page.getAttribute('#share', 'href'))?.join() === '47,1,14,0,0,0');
-    // With the profile slow to prepare, a second click or a new tab must not get ahead of it.
-    const slow = () => page.evaluate(() => { window.slow = 500; });
-    await context.addInitScript(() => {
-      const digest = crypto.subtle.digest.bind(crypto.subtle);
-      crypto.subtle.digest = async (...args) => {
-        if (window.slow) await new Promise((done) => setTimeout(done, window.slow));
-        return digest(...args);
-      };
-    });
-    for (const [how, options] of [['modified', { modifiers: ['ControlOrMeta'] }], ['middle', { button: 'middle' }]]) {
-      await damping('16');
-      await slow();
-      const [tab] = await Promise.all([context.waitForEvent('page', { timeout: 10000 }), page.click('#share', options)]);
-      await until(async () => tab.url().includes('#'));
-      assert.deepEqual(typed(new URL(tab.url()).hash), [47, 1, 16, 0, 0, 0], `${name}: a ${how} click on Share opens the typed value`);
-      assert.equal(new URL(page.url()).hash, '', `${name}: and leaves this tab’s address`);
-      await tab.close();
-    }
-    // A second edit while Share waits: the address follows the newest one.
-    await damping('16');
-    await slow();
-    await page.click('#share');
-    await page.fill('#extra-47', '20');
-    await page.press('#extra-47', 'Enter');
-    await until(async () => new URL(page.url()).hash !== '');
-    assert.deepEqual(typed(new URL(page.url()).hash), [47, 1, 20, 0, 0, 0], `${name}: Share waits for every edit`);
     // Open it promises the setup saved before the link, though the typed value's save moves it aside.
     await damping('25');
     await page.press('#extra-47', 'Enter');
@@ -504,6 +495,7 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     await page.fill('#extra-47', '31');
     await slow();
     await page.click('#draft-open');
+    await page.click('#draft-open');
     await until(async () => typed(await page.getAttribute('#share', 'href'))?.[2] === 30);
     await damping('17');
     await page.press('#extra-47', 'Enter');
@@ -513,9 +505,10 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     await showExtra(page, 47);
     await page.fill('#extra-47', '18');
     await slow();
-    await page.dblclick('#draft-fresh');
+    await page.click('#draft-fresh');
+    assert.equal(await page.locator('#draft-undo').count(), 0, `${name}: Start fresh does nothing while the typed value is saved`);
+    await page.click('#draft-fresh');
     await until(async () => await page.isVisible('#draft-undo'));
-    await page.waitForTimeout(1000);
     // Fresh has reached the Share link before Undo is checked against it.
     await until(async () => !typed(await page.getAttribute('#share', 'href')));
     await page.click('#draft-undo');
@@ -536,6 +529,6 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     await small.tap('#extras-descriptions');
     await until(async () => await small.getAttribute('#extras-descriptions', 'aria-pressed') === 'true');
     await phone.close();
-    console.log(`PASS ${name}: a click right after typing lands, and Save profile, Share and starting points use the typed value.`);
+    console.log(`PASS ${name}: a click right after typing lands or waits for the save, and nothing uses the previous value.`);
   } finally { await browser.close(); }
 }
