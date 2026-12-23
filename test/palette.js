@@ -26,7 +26,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { validateSelection, removeModel, lockSynth, synthLock, flashMeter, refit, stockBanks } from '../static/js/palette.js';
-import { defaults, encodeProfile, decodeSettings, share, unshare } from '../static/js/profile.js';
+import { checkVoice, defaults, encodeProfile, decodeSettings, share, unshare } from '../static/js/profile.js';
 import { draftText, readDraft, DRAFT } from '../static/js/draft.js';
 import { modelIcon, modelTag } from '../static/js/model_info.js';
 import { existsSync } from 'node:fs';
@@ -43,6 +43,12 @@ assert.deepEqual(beads.banks, []);
 const entries = defaults(release.profile);
 assert.deepEqual(lockSynth([[31, 1, 14, 0, 0, 0]], beads), [[31, 2, 0, 0, 0, 0]]);
 assert.doesNotThrow(() => encodeProfile(lockSynth(entries, beads), release.profile));
+// Voice into grains (61) needs its model (9) in the region; no listed release offers it yet.
+const withVoice = [...entries, [61, 1, 1, 0, 0, 0]];
+assert.throws(() => checkVoice(withVoice, [0]), /add that model/);
+assert.throws(() => checkVoice(withVoice, []), /waveshaping/);
+assert.doesNotThrow(() => checkVoice(withVoice, [0, 9]));
+assert.doesNotThrow(() => checkVoice([...entries, [61, 0, 0, 0, 0, 0]], [0]));
 for (const [chosen, value] of [[beads, 0], [{ ...selection, wave: false }, 1]]) {
   assert.deepEqual(lockSynth(entries, chosen).find((e) => e[0] === 7), [7, 1, value, 0, 0, 0]);
   assert.match(synthLock(chosen), /locked/);
