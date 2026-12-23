@@ -22,7 +22,7 @@
 //
 // See http://creativecommons.org/licenses/MIT/ for more information.
 //
-import { SCALE_RECORD_SIZE, validateScales, readScales, writeScales, effectiveScales } from './scales.js?v=26da863580a0efc1';
+import { SCALE_RECORD_SIZE, validateScales, readScales, writeScales, effectiveScales } from './scales.js?v=adc6b682212d6638';
 
 // Six-byte entries are kept in wire order: id, state, value, page, amount, action.
 const STATES = ['Off', 'Fixed', 'Adjustable'];
@@ -177,6 +177,8 @@ export const TOGGLES = [2, 4, 6, 7, 23];
 export const SYNTH = 7;
 // Synth values (feature 7), as the firmware's synth_choice.h; their meanings never change.
 export const SYNTHS = ['Beads', 'Plaits', 'Rings'];
+// Voice into grains (feature 61) plays Plaits model 9, so the image must hold it.
+const VOICE = 61, VOICE_MODEL = 9;
 // What an install plays: Beads with its wavetables (compiled in until they move to WAVE), Plaits with PLTS, Rings with RNGS.
 export const playableSynths = (kinds, wavesInApp = true) =>
   [wavesInApp || kinds.includes('WAVE'), kinds.includes('PLTS'), kinds.includes('RNGS')];
@@ -208,6 +210,12 @@ export function checkSynths(entries, playable) {
   const synth = entries.find((e) => e[0] === SYNTH);
   const value = synth?.[1] ? synth[2] : 0;
   if (!playable[value]) throw new Error(`Synth: ${SYNTHS[value]} is not installed. Choose another synth, or add it back.`);
+}
+// Voice into grains needs its model among those the image holds.
+export function checkVoice(entries, models) {
+  if (!models.includes(VOICE_MODEL) && entries.some(([id, state, value]) => id === VOICE && state && value)) {
+    throw new Error('Voice into grains plays the waveshaping model: add that model, or turn Voice into grains off.');
+  }
 }
 export const newGestures = (entries) => entries.some((e) => e[4] === FEEDBACK_SLOT ||
   (e[0] === GAIN && e[1]) || (e[5] && TOGGLES.includes(e[0])));
