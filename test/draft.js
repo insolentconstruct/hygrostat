@@ -185,6 +185,15 @@ assert(!isFresh(release, encodeProfile(defaults(profile), profile, factoryScales
   first.edited();
   assert.equal(first.save(release, block, 'Drizzlet', now, release), 'failed');
   assert.deepEqual([s.getItem(DRAFT), s.getItem(BEFORE_LINK)], [older, theirs]);
+  // A second setup the person discards during the change does not stop its save.
+  set(DRAFT, own);
+  assert.equal(first.switching(), true);
+  s.removeItem(BEFORE_LINK);
+  first.discarded();
+  first.edited();
+  assert.equal(first.save(release, block, 'Drizzlet', now, release), 'saved');
+  assert.equal(s.getItem(BEFORE_LINK), own);
+  set(BEFORE_LINK, theirs);
   // Nor one saved into an empty draft slot, when there was nothing to keep.
   s.removeItem(DRAFT);
   const fresh = encodeProfile(defaults(profile), profile);

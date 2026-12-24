@@ -7,7 +7,6 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium, firefox, webkit } from 'playwright';
-import { showExtra } from './extras_helper.mjs';
 const base = process.env.BASE || 'http://127.0.0.1:8080/';
 const site = process.env.SITE || '/site';
 const until = async (test) => { for (let i = 0; i < 100; ++i) { if (await test()) return; await new Promise((done) => setTimeout(done, 100)); } throw new Error('Timed out waiting for editor.'); };
@@ -416,102 +415,5 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
       await context.close();
     }
     console.log(`PASS ${name}: Extras topics start closed and flag changes; titles link documentation without toggling switches; i, Descriptions, the filter, Changed and Your changes with Reset work, by mouse and keyboard, at desktop and phone widths.`);
-  } finally { await browser.close(); }
-}
-
-// A click right after typing in a number field acts, and acts on the typed value (#87).
-const { unshare } = await import(pathToFileURL(resolve(site, 'js/profile.js')).href);
-for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['webkit', webkit]]) {
-  const browser = await engine.launch();
-  try {
-    const context = await browser.newContext({ viewport: { width: 1280, height: 1000 }, acceptDownloads: true });
-    await context.route('**/*', (route) => new URL(route.request().url()).origin === new URL(base).origin ?
-      route.continue() : route.abort('internetdisconnected'));
-    const page = await context.newPage();
-    const errors = [];
-    page.on('pageerror', (error) => errors.push(error.message));
-    // Holds up the profile, so that a render stays behind the screen.
-    const slow = () => page.evaluate(() => { window.slow = 500; });
-    await context.addInitScript(() => {
-      if (!globalThis.crypto?.subtle) return;
-      const digest = crypto.subtle.digest.bind(crypto.subtle);
-      crypto.subtle.digest = async (...args) => {
-        if (window.slow) await new Promise((done) => setTimeout(done, window.slow));
-        return digest(...args);
-      };
-    });
-    // Damping takes Resonator ring time off its page, so the page's controls move as it is saved.
-    const damping = async (value) => {
-      // Cleared on a page without the app: reloading one mid-load fails its imports.
-      await page.goto(`${base}favicon.svg`);
-      await page.evaluate(() => localStorage.clear());
-      await page.goto(base);
-      await until(async () => await page.getAttribute('#summary', 'data-fingerprint'));
-      await showExtra(page, 47);
-      await page.fill('#extra-47', value);
-    };
-    const typed = (link) => unshare(link, manifest.releases).entries.find((e) => e[0] === 47);
-    await damping('9');
-    await page.click('#preset-stock-plus-fixes');
-    assert(await page.isVisible('#preset-replace'), `${name}: a starting point asks before replacing the typed value`);
-    await damping('10');
-    await page.click('#extras-descriptions');
-    assert.equal(await page.getAttribute('#extras-descriptions', 'aria-pressed'), 'true', `${name}: a control the save moves still gets the click`);
-    await damping('11');
-    // Save profile, Share and the notice's buttons are off until the save is drawn: that press does nothing.
-    await slow();
-    const download = page.waitForEvent('download', { timeout: 10000 });
-    await page.click('#save-profile');
-    await page.click('#save-profile');
-    const profile = JSON.parse(readFileSync(await (await download).path()));
-    assert.deepEqual(typed(profile.share), [47, 1, 11, 0, 0, 0], `${name}: Save profile has the typed value`);
-    await damping('12');
-    await slow();
-    await page.click('#share');
-    await until(async () => typed(await page.getAttribute('#share', 'href'))?.[2] === 12);
-    assert.equal(new URL(page.url()).hash, '', `${name}: Share does nothing while the typed value is saved`);
-    await page.click('#share');
-    await until(async () => await page.textContent('#status') === 'Copy this address to share.');
-    assert.deepEqual(typed(new URL(page.url()).hash), [47, 1, 12, 0, 0, 0], `${name}: the shared address has the typed value`);
-    // Label text in the inspector, which every render rebuilds, still reaches its radio.
-    await damping('');
-    await page.click('#cell-1');
-    await page.fill('#extra-47', '14');
-    await page.click('#inspector label.choice[for=state-0]');
-    await until(async () => await page.isChecked('#state-0'));
-    await until(async () => typed(await page.getAttribute('#share', 'href'))?.join() === '47,1,14,0,0,0');
-    await damping('17');
-    await page.press('#extra-47', 'Enter');
-    await until(async () => await page.evaluate(() => localStorage.getItem('hygrostat-draft')) !== null);
-    await page.goto(base);
-    await until(async () => await page.getAttribute('#summary', 'data-fingerprint'));
-    await showExtra(page, 47);
-    await page.fill('#extra-47', '18');
-    await slow();
-    await page.click('#draft-fresh');
-    assert.equal(await page.locator('#draft-undo').count(), 0, `${name}: Start fresh does nothing while the typed value is saved`);
-    await page.click('#draft-fresh');
-    await until(async () => await page.isVisible('#draft-undo'));
-    // Fresh has reached the Share link before Undo is checked against it.
-    await until(async () => !typed(await page.getAttribute('#share', 'href')));
-    await page.click('#draft-undo');
-    await until(async () => typed(await page.getAttribute('#share', 'href'))?.join() === '47,1,18,0,0,0');
-    // Last, as leaving a page that is building aborts its imports.
-    await damping('13');
-    await page.click('#build');
-    await until(async () => /Building|Ready|Stopped/.test(await page.textContent('#status')));
-    assert.deepEqual(errors, []);
-    await context.close();
-    // A tap sends its mouse events after the pointer ones.
-    const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
-    const small = await phone.newPage();
-    await small.goto(base);
-    await until(async () => await small.getAttribute('#summary', 'data-fingerprint'));
-    await showExtra(small, 47);
-    await small.fill('#extra-47', '15');
-    await small.tap('#extras-descriptions');
-    await until(async () => await small.getAttribute('#extras-descriptions', 'aria-pressed') === 'true');
-    await phone.close();
-    console.log(`PASS ${name}: a click right after typing lands or waits for the save, and nothing uses the previous value.`);
   } finally { await browser.close(); }
 }

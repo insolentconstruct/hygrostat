@@ -3,7 +3,7 @@
 // The setup kept in this browser so a reload reopens it. No DOM; storage is passed in.
 // A draft is the share fragment plus a little context; see docs/DESIGN.md.
 
-import { defaults, encodeProfile, equal, normalise, share, templates, unshare, MAX_SHARE } from './profile.js?v=53a746c6e2daf200';
+import { defaults, encodeProfile, equal, normalise, share, templates, unshare, MAX_SHARE } from './profile.js?v=d46d025ff0801c99';
 
 export const DRAFT = 'hygrostat-draft';
 export const BEFORE_LINK = 'hygrostat-draft-before-link';
@@ -133,6 +133,8 @@ export function keeper(storage) {
       dirty = false; stash = keep; over = read ? [own, aside] : undefined; link = false; shown = null;
       return true;
     },
+    // The person discarded the second slot, so a pending firmware change no longer has to find it.
+    discarded() { if (over !== undefined) over[1] = null; },
     clean() { dirty = false; if (over !== undefined) { stash = false; over = undefined; } },
     pause(on = true) { paused = on; },
     // Returns null (nothing to do), 'saved', 'removed' or 'failed'.

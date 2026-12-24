@@ -9,26 +9,26 @@
 // in the browser, check the .wav, offer it for download.
 
 import { defaults, decodeSettings, encodeProfile, equal, sha256, fingerprint, filenames, share, unshare, templates, validate, modes, GAIN,
-  pageLeds, gestureFirmware, exactPageRule, offeredValues, MANUAL_DELAY } from './profile.js?v=53a746c6e2daf200';
-import { effectiveScales, validateScales } from './scales.js?v=53a746c6e2daf200';
-import { scaleEditor } from './scale_editor.js?v=53a746c6e2daf200';
-import { mountCounts, recordDownload, recordBuild, recordVisit, afterInteraction } from './downloads.js?v=53a746c6e2daf200';
-import { featureHelp, actionHelp } from './help.js?v=53a746c6e2daf200';
+  pageLeds, gestureFirmware, exactPageRule, offeredValues, MANUAL_DELAY } from './profile.js?v=d46d025ff0801c99';
+import { effectiveScales, validateScales } from './scales.js?v=d46d025ff0801c99';
+import { scaleEditor } from './scale_editor.js?v=d46d025ff0801c99';
+import { mountCounts, recordDownload, recordBuild, recordVisit, afterInteraction } from './downloads.js?v=d46d025ff0801c99';
+import { featureHelp, actionHelp } from './help.js?v=d46d025ff0801c99';
 import { KNOBS, KINDS, libraryGroups, EXTRA_GROUPS, extraGroup, extraControl, extraPlace, ACTION_DOES, placeName, pageOf, entryOf, occupant, places, valueLabel, stateLabel,
   summary, stateHint, edit, restore, place, adjust, unplace, afterUnplace, canSwap, freeSlot, changes, fitsSlot, placeable, bankWarning, slotCount,
-  usedPages, compaction, compact, releaseExact, DRIZZLET_ONLY } from './layout.js?v=53a746c6e2daf200';
-import { drawPanel, highlight } from './panel.js?v=53a746c6e2daf200';
-import { comboImages } from './combo.js?v=53a746c6e2daf200';
-import { DRAFT, BEFORE_LINK, REFUSED, readDraft, setAside, put, forgetDraft, keeper, describe } from './draft.js?v=53a746c6e2daf200';
+  usedPages, compaction, compact, releaseExact, DRIZZLET_ONLY } from './layout.js?v=d46d025ff0801c99';
+import { drawPanel, highlight } from './panel.js?v=d46d025ff0801c99';
+import { comboImages } from './combo.js?v=d46d025ff0801c99';
+import { DRAFT, BEFORE_LINK, REFUSED, readDraft, setAside, put, forgetDraft, keeper, describe } from './draft.js?v=d46d025ff0801c99';
 
-import { regionSupport, SECTION_NAMES, SECTION_KINDS, MAX_SHARE } from './profile.js?v=53a746c6e2daf200';
-import { regionImage } from './region.js?v=53a746c6e2daf200';
-import { readContent, encodeContent, decodeContent, CLEARED } from './content.js?v=53a746c6e2daf200';
-import { grids } from './terrain.js?v=53a746c6e2daf200';
-import { factoryTable } from './wavetables.js?v=53a746c6e2daf200';
-import { modelInfo, modelIcon, modelTag } from './model_info.js?v=53a746c6e2daf200';
-import { starterBanksHash } from './starter_banks.js?v=53a746c6e2daf200';
-import { stockBanks, offeredModels, addStarterBank, defaultSelection, validateSelection, removeModel, lockSynth, synthLock, flashMeter, refit, selectedRegion, fetchAsset } from './palette.js?v=53a746c6e2daf200';
+import { regionSupport, SECTION_NAMES, SECTION_KINDS, MAX_SHARE } from './profile.js?v=d46d025ff0801c99';
+import { regionImage } from './region.js?v=d46d025ff0801c99';
+import { readContent, encodeContent, decodeContent, CLEARED } from './content.js?v=d46d025ff0801c99';
+import { grids } from './terrain.js?v=d46d025ff0801c99';
+import { factoryTable } from './wavetables.js?v=d46d025ff0801c99';
+import { modelInfo, modelIcon, modelTag } from './model_info.js?v=d46d025ff0801c99';
+import { starterBanksHash } from './starter_banks.js?v=d46d025ff0801c99';
+import { stockBanks, offeredModels, addStarterBank, defaultSelection, validateSelection, removeModel, lockSynth, synthLock, flashMeter, refit, selectedRegion, fetchAsset } from './palette.js?v=d46d025ff0801c99';
 
 const $ = (id) => document.getElementById(id);
 const cap = (text) => text.replace(/^./, (c) => c.toUpperCase());
@@ -51,7 +51,7 @@ function status(text, kind = '') {
 
 function encodeInWorker(app) {
   return new Promise((resolve, reject) => {
-    const worker = new Worker('js/worker.js?v=53a746c6e2daf200', { type: 'module' });
+    const worker = new Worker('js/worker.js?v=d46d025ff0801c99', { type: 'module' });
     worker.onmessage = ({ data }) => {
       if (data.ready) return;
       if (data.progress !== undefined) {
@@ -97,7 +97,7 @@ const payloads = () => {
 
 let revision = 0;
 // The guide drawings are the largest module and only feed the guide downloads: fetched once the page is usable.
-const guideModule = () => import('./guide.js?v=53a746c6e2daf200')
+const guideModule = () => import('./guide.js?v=d46d025ff0801c99')
   .catch((cause) => { throw new Error('Could not load the guide drawings. Reload the page.', { cause }); });
 const guideURLs = [];
 const comboURLs = [];
@@ -321,15 +321,11 @@ async function updateGuides(release, chosen, fp, names, chosenScales = scales, c
   }
 }
 
-// A press that starts while a typed number is pending commits it, as the field loses focus: the page
-// stays put until the press lands, so it reaches what was under the pointer.
-let pressHeld = false, renderHeld = false;
-function holdPress() {
-  if (document.activeElement?.matches('input[type=number]')) pressHeld = true;
-}
+// While a pointer is down on Your changes the page stays put: a pending edit commits on that press.
+let changesHeld = false, renderHeld = false, heldPointer = null;
 // The press is over: show what it committed.
-function releasePress() {
-  pressHeld = false;
+function releaseChanges() {
+  changesHeld = false;
   if (renderHeld) { renderHeld = false; render(); }
 }
 
@@ -345,7 +341,8 @@ function commit(change, message = '') {
     status(error.message, 'error');
   }
   pending = null;
-  if (pressHeld) renderHeld = true; else render();
+  // A press on Your changes keeps the page still until it ends, so the press lands where it began.
+  if (changesHeld) renderHeld = true; else render();
 }
 
 function matchingTemplate() {
@@ -520,7 +517,6 @@ function renderTemplates() {
   const items = different.map((f) => el('li', {}, el('strong', { text: `${f.name}: ` }),
     `${describe(f, entryOf(entries, f))} → ${describe(f, entryOf(candidate, f))}`));
   if (selected().profile.version === 2 && scales !== null) items.push(el('li', { text: 'Restore the default scale bank, including its definitions, order and LED indications.' }));
-  const name = templatePreview; // An edit committed by the press on Use drops the preview first.
   $('template-preview-title').textContent = `${templatePreview}: ${items.length} change${items.length === 1 ? '' : 's'}`;
   $('template-changes').replaceChildren(...[items.length ? el('ul', {}, ...items.slice(0, 6)) :
     el('p', { text: 'Your setup already matches this starting point.' }),
@@ -528,7 +524,7 @@ function renderTemplates() {
       el('ul', {}, ...items.slice(6))) : null].filter(Boolean));
   $('use-template').textContent = `Use ${templatePreview}`;
   $('use-template').onclick = () => {
-    useTemplate(name);
+    useTemplate(templatePreview);
     $('more-templates').focus();
   };
 }
@@ -783,8 +779,9 @@ function changeNode(f, value, was) {
   let row = changeNodes.get(f.id);
   if (!row) {
     row = { value: document.createTextNode(''), was: el('span', { class: 'was' }) };
-    row.goto = el('button', { type: 'button', class: 'goto', id: `extra-${f.id}-goto`, onclick: () => revealExtra(row.f) });
+    row.goto = el('button', { type: 'button', class: 'goto', id: `extra-${f.id}-goto`, onclick: () => { releaseChanges(); revealExtra(row.f); } });
     row.reset = el('button', { type: 'button', class: 'reset', id: `extra-${f.id}-reset`, onclick: () => {
+      releaseChanges();
       commit(() => restore(entries, profile(), row.f, defaults(profile()), palette?.banks.length));
       const next = $('your-changes-list').querySelector('.reset');
       (next ?? ($(`extra-${f.id}`).offsetParent ? $(`extra-${f.id}`) : $('extras-filter'))).focus();
@@ -1298,16 +1295,6 @@ function render() {
   refresh();
 }
 
-// While a render catches up, the draft and profile are the previous ones: what reads them is off, so a
-// press that also commits a typed number does nothing there.
-let stale = true;
-const whenCurrent = (action) => () => { if (!stale) action(); };
-function setStale(value) {
-  stale = value;
-  const buttons = '#draft-fresh, #draft-content, #draft-open, #draft-before-discard, [id^="draft-discard-"]';
-  for (const button of document.querySelectorAll(buttons)) button.disabled = value;
-}
-
 async function refresh() {
   const token = ++revision;
   $('result').hidden = true;
@@ -1316,14 +1303,12 @@ async function refresh() {
   prepared = null;
   $('save-profile').disabled = true;
   $('build').disabled = true;
-  setStale(true);
-  $('share').onclick = $('share').onauxclick = (event) => event.preventDefault(); // Off too: it has the old address.
   let next;
   try { next = await prepare(release); } catch (error) {
     if (token !== revision) return;
     status(error.message, 'error');
     $('share').removeAttribute('href');
-    setStale(false); // Start fresh and Open it are the way out.
+    $('save-profile').disabled = true;
     return;
   }
   if (token !== revision) return;
@@ -1346,7 +1331,6 @@ async function refresh() {
   if (releasePending) showReleaseHint();
   $('build').disabled = busy || !next.meter.fits;
   $('save-profile').disabled = false;
-  setStale(false);
   const changed = changes(entries, templates(release.profile)[preset] || defaults(release.profile), release.profile).length + Number(scales !== null);
   $('changes').textContent = changed ? `${changed} change${changed === 1 ? '' : 's'} from ${preset}` : `${preset}, unchanged`;
   const slots = slotCount('page', release.profile);
@@ -1356,7 +1340,6 @@ async function refresh() {
   if (token !== revision) return;
   $('fingerprint').textContent = fp;
   $('share').href = '#' + share(release, block, setupData());
-  $('share').onauxclick = null;
   $('share').onclick = () => { history.replaceState(null, '', $('share').href); status('Copy this address to share.'); };
   try {
     await updateGuides(release, entries, fp, filenames(release, fp,
@@ -1736,20 +1719,19 @@ function copyRefused(fragment) {
 
 function renderNotice() {
   const button = (id, text, onclick) => el('button', { type: 'button', class: 'quiet', id, text, onclick });
-  const action = (id, text, run) => Object.assign(button(id, text, whenCurrent(run)), { disabled: stale });
   const lines = [];
   const { restored } = notice;
   if (restored) {
     lines.push([restored.moved ? `Restored your last setup from ${restored.from} on ${restored.release.name} (saved ${day(restored.saved)}); check the new options.` :
       `Restored your last setup (saved ${day(restored.saved)}). It is kept in this browser only; Share link keeps a copy.`,
-    action('draft-fresh', 'Start fresh', startFresh)]);
+    button('draft-fresh', 'Start fresh', startFresh)]);
   }
   // What the editor held as this setup opened and the setup does not: null when cleared there.
   const content = restored?.editor === portableContent ? undefined : restored?.editor;
   if (content !== undefined) {
     const about = content ? 'The editor’s wavetables or terrains differ from this setup’s.' :
       'The editor’s wavetables and terrains were cleared; this setup still has some.';
-    lines.push([about, action('draft-content', 'Use editor content', () => {
+    lines.push([about, button('draft-content', 'Use editor content', () => {
       portableContent = content;
       if (content) palette ??= defaultSelection(selected());
       edited();
@@ -1759,10 +1741,10 @@ function renderNotice() {
     })]);
   }
   if (notice.linked) {
-    lines.push([`${location.hash ? 'Opened a shared setup. ' : ''}Your last setup is still saved.`, action('draft-open', 'Open it', () => openSaved(DRAFT))]);
+    lines.push([`${location.hash ? 'Opened a shared setup. ' : ''}Your last setup is still saved.`, button('draft-open', 'Open it', () => openSaved(DRAFT))]);
   } else if (saved(BEFORE_LINK) !== null && !held.has(BEFORE_LINK)) {
-    lines.push(['Another saved setup is also kept.', action('draft-open', 'Open it', () => openSaved(BEFORE_LINK)),
-      action('draft-before-discard', 'Discard', () => { put(storage, BEFORE_LINK, null); renderNotice(); focusStart(); })]);
+    lines.push(['Another saved setup is also kept.', button('draft-open', 'Open it', () => openSaved(BEFORE_LINK)),
+      button('draft-before-discard', 'Discard', () => { put(storage, BEFORE_LINK, null); drafts.discarded(); renderNotice(); focusStart(); })]);
   }
   if (notice.undo) lines.push(['Started fresh.', button('draft-undo', 'Undo', undoFresh)]);
   const refused = [[REFUSED, saved(REFUSED)], ...[...held].map((key) => [key, saved(key)])].filter(([, raw]) => raw);
@@ -1771,7 +1753,7 @@ function renderNotice() {
     const about = [name, time !== null ? `saved ${day(time)}` : ''].filter(Boolean).join(', ');
     lines.push([`Your last setup${about ? ` (${about})` : ''} can’t be opened by this page.${held.has(key) ? ' Saving is paused until you discard it.' : ''}`,
       fragment ? button(`draft-copy-${i}`, 'Copy it', () => copyRefused(fragment)) : null,
-      action(`draft-discard-${i}`, 'Discard', () => {
+      button(`draft-discard-${i}`, 'Discard', () => {
         put(storage, key, null);
         held.delete(key);
         drafts.pause(held.size > 0);
@@ -1793,7 +1775,7 @@ async function checkCapabilities() {
   }
   // A constructor alone does not establish support for module workers.
   await new Promise((resolve, reject) => {
-    const worker = new Worker('js/worker.js?v=53a746c6e2daf200', { type: 'module' });
+    const worker = new Worker('js/worker.js?v=d46d025ff0801c99', { type: 'module' });
     const done = (error) => {
       clearTimeout(timer); worker.terminate();
       error ? reject(error) : resolve();
@@ -1829,7 +1811,7 @@ async function init() {
   }
   $('compatibility').hidden = true;
   try {
-    const response = await fetch('manifest.json?v=53a746c6e2daf200', { cache: 'no-cache' });
+    const response = await fetch('manifest.json?v=d46d025ff0801c99', { cache: 'no-cache' });
     manifest = await response.json();
   } catch {
     status('Could not load the release list.', 'error');
@@ -1841,7 +1823,7 @@ async function init() {
     status('Unsupported release list.', 'error'); return;
   }
   try {
-    const response = await fetch('starter-banks.json?v=53a746c6e2daf200');
+    const response = await fetch('starter-banks.json?v=d46d025ff0801c99');
     if (!response.ok) throw new Error('Could not load starter banks.');
     const bytes = new Uint8Array(await response.arrayBuffer());
     if (await sha256(bytes) !== starterBanksHash) throw new Error('Starter banks differ from this editor version. Reload to update.');
@@ -1866,18 +1848,14 @@ async function init() {
   document.querySelector('.page-tabs').addEventListener('keydown', tabKeys);
   gridDrag();
   $('browse').onclick = () => openLibrary(null);
-  // A touch sends mousedown, and the blur with it, after its pointer events: hold on either.
-  for (const type of ['pointerdown', 'mousedown']) addEventListener(type, holdPress, true);
-  for (const type of ['pointerup', 'pointercancel', 'mouseup', 'contextmenu']) addEventListener(type, () => setTimeout(releasePress), true);
-  // Handlers then act on the new page. A click on a label or box waits for its change event instead,
-  // as redrawing first would drop that event.
-  for (const type of ['click', 'auxclick']) {
-    addEventListener(type, (event) => { if (!event.target.closest('label, input')) releasePress(); }, true);
-  }
-  addEventListener('change', (event) => { if (event.target.matches('select, [type=checkbox], [type=radio]')) releasePress(); }, true);
-  addEventListener('keydown', releasePress, true);
+  $('your-changes-list').addEventListener('pointerdown', (event) => {
+    if (!changesHeld) { changesHeld = true; heldPointer = event.pointerId; }
+  });
+  for (const type of ['pointerup', 'pointercancel']) addEventListener(type, (event) => {
+    if (changesHeld && event.pointerId === heldPointer) setTimeout(releaseChanges);
+  });
   // A release in another window never arrives here.
-  addEventListener('blur', releasePress);
+  addEventListener('blur', () => { if (changesHeld) releaseChanges(); });
   $('extras-filter').oninput = (event) => { extrasView.query = event.target.value; extrasView.shut.clear(); showExtras(); };
   $('extras-changed-only').onclick = () => { extrasView.changedOnly = !extrasView.changedOnly; extrasView.shut.clear(); showExtras(); };
   $('extras-descriptions').onclick = () => { extrasView.allAbout = !extrasView.allAbout; extrasView.about.clear(); showExtras(); };

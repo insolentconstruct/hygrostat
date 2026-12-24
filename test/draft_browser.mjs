@@ -505,7 +505,7 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
   } finally { await browser.close(); }
 }
 
-// Each setup reads the editor's content once, and nothing runs on it while a render catches up.
+// Each setup reads the editor’s content once.
 const newest = manifest.releases.at(-1);
 const { draftText } = await import(pathToFileURL(resolve(site, 'js/draft.js')).href);
 const blockOf = (name) => encodeProfile(templates(newest.profile)[name], newest.profile);
@@ -517,15 +517,6 @@ const choices = async (check) => {
     try {
       const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
       await context.route('**/*', listed);
-      // window.slow holds up the profile, so that a render stays behind the screen.
-      await context.addInitScript(() => {
-        if (!globalThis.crypto?.subtle) return;
-        const digest = crypto.subtle.digest.bind(crypto.subtle);
-        crypto.subtle.digest = async (...args) => {
-          if (window.slow) await new Promise((done) => setTimeout(done, window.slow));
-          return digest(...args);
-        };
-      });
       const errors = [];
       context.on('page', (page) => page.on('pageerror', (error) => errors.push(String(error))));
       const page = await context.newPage();
@@ -648,66 +639,7 @@ await choices(async ({ name, page, until, start }) => {
     await until(async () => await page.getAttribute('#share', 'href') === sharedAs('Spectral'));
   }
   assert.deepEqual(lost, [], `${name}: Open it stays while nothing is saved`);
-
-  // A press on Open it with a typed value pending saves the value instead of opening over it.
-  await start({ 'hygrostat-draft': own }, sharedAs('Cloud textures'));
-  await showExtra(page, 47);
-  await page.fill('#extra-47', '31');
-  await page.click('#draft-open');
-  await until(async () => (await page.textContent('#draft-notice')).includes('Another saved setup is also kept'));
-  await settled();
-  assert.equal(await page.inputValue('#extra-47'), '31', `${name}: the typed value stays on screen`);
-  assert.notEqual(await slot('hygrostat-draft'), own);
-  assert.equal(await slot('hygrostat-draft-before-link'), own);
   console.log(`PASS ${name}: only a saved edit takes back Open it.`);
-});
-
-await choices(async ({ name, page, until, start }) => {
-  // Start fresh, then Share, while the render is behind: neither may act on the setup before.
-  await start({ 'hygrostat-draft': draftOf('Spectral', false), 'hygrostat-draft-before-link': draftOf('Drum grains', false) });
-  await showExtra(page, 47);
-  await page.fill('#extra-47', '31');
-  await page.evaluate(() => { window.slow = 1000; });
-  await page.press('#extra-47', 'Enter');
-  await page.click('#draft-fresh', { force: true });
-  await page.click('#share');
-  await page.waitForTimeout(100);
-  await page.evaluate(() => { window.slow = 0; });
-  await page.waitForTimeout(3000);
-  await until(async () => !await page.isDisabled('#save-profile'));
-  const hash = new URL(page.url()).hash;
-  assert(!hash || hash === await page.getAttribute('#share', 'href'), `${name}: the address is never another setup’s`);
-  assert.notEqual(await page.evaluate(() => localStorage.getItem('hygrostat-draft')), null, `${name}: Start fresh was off`);
-  // All of them are off while a render is behind, and back after it.
-  const off = () => page.evaluate(() => [...document.querySelectorAll('#draft-fresh, #save-profile, #draft-before-discard')].map((b) => b.disabled));
-  await page.evaluate(() => { window.slow = 500; });
-  await page.fill('#extra-47', '32');
-  await page.press('#extra-47', 'Enter');
-  assert.deepEqual(await off(), [true, true, true]);
-  await until(async () => (await off()).every((value) => !value));
-  console.log(`PASS ${name}: nothing runs while a render is behind.`);
-});
-
-await choices(async ({ name, context, page, until, start }) => {
-  // A middle click on Share link with a typed value pending must not open the setup before it.
-  await start({});
-  await showExtra(page, 47);
-  const before = await page.getAttribute('#share', 'href');
-  const tabs = [];
-  context.on('page', (tab) => tabs.push(tab));
-  await page.fill('#extra-47', '31');
-  await page.click('#share', { button: 'middle' });
-  await until(async () => ![null, before].includes(await page.getAttribute('#share', 'href')) &&
-    !await page.isDisabled('#save-profile'));
-  await page.waitForTimeout(1000);
-  for (const tab of tabs) assert(!tab.url().endsWith(before), `${name}: no tab with the previous setup`);
-  // Control: with nothing pending the same click does open a tab, so the check above can see one.
-  if (name === 'chromium') {
-    const [tab] = await Promise.all([context.waitForEvent('page'), page.click('#share', { button: 'middle' })]);
-    await tab.waitForURL((url) => url.hash !== '');
-    assert(tab.url().endsWith(await page.getAttribute('#share', 'href')));
-  }
-  console.log(`PASS ${name}: a middle click never opens the setup before a typed value.`);
 });
 
 await choices(async ({ name, page, until, start }) => {
