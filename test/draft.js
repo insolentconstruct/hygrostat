@@ -155,6 +155,23 @@ assert(!isFresh(release, encodeProfile(defaults(profile), profile, factoryScales
   assert.equal(s.getItem(BEFORE_LINK), own);
 }
 
+// Another tab that moves its edit to the second slot before the firmware change is saved keeps it.
+for (const full of [false, true]) {
+  const own = saveText(pitched, custom, 'Pitched grains');
+  const theirs = saveText(templates(profile)['Drum grains']);
+  const s = store({ [DRAFT]: own, [BEFORE_LINK]: saveText(defaults(profile)) });
+  const set = s.setItem;
+  const k = keeper(s);
+  assert(keepAside(s));
+  k.settled();
+  k.copied(saveText(defaults(profile)));
+  set(BEFORE_LINK, theirs);
+  if (full) s.setItem = (key, value) => { if (key === DRAFT) throw new Error('full'); set(key, value); };
+  k.edited();
+  k.save(release, encodeProfile(templates(profile).Spectral, profile, factoryScales()), 'Drizzlet', now, release);
+  assert.equal(s.getItem(BEFORE_LINK), theirs);
+}
+
 // Two link cycles: the own draft stays in the second slot; an edited link never replaces it.
 {
   const own = saveText(pitched, custom, 'Pitched grains');

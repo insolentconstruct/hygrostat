@@ -158,6 +158,10 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     await other.fill('#equation', 'sin(5 * x)');
     await other.click('#terrain-add');
     await until(async () => await warnings.count() === 2);
+    await handed(await raw());
+    assert.equal(await warnings.count(), 0);
+    await other.evaluate(() => localStorage.removeItem('hygrostat-content'));
+    await until(async () => await warnings.count() === 2);
     await other.close();
     // Only a real clear is marked: resetting a factory wave that was never changed is not one.
     const marked = () => page.evaluate(() => localStorage.getItem('hygrostat-content-cleared'));

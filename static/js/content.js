@@ -24,9 +24,9 @@
 //
 // The editor's wavetables and terrains, kept in this browser for the region writer:
 // regionContent gives writeRegion's wave (factory bytes unless edited) and terrain (null: no grids).
-import { checkWaves } from './region.js?v=3701927844228b37';
-import { factoryTable } from './wavetables.js?v=3701927844228b37';
-import { grids, readGrids, parse, MAX_GRIDS } from './terrain.js?v=3701927844228b37';
+import { checkWaves } from './region.js?v=b6d35ed92535b657';
+import { factoryTable } from './wavetables.js?v=b6d35ed92535b657';
+import { grids, readGrids, parse, MAX_GRIDS } from './terrain.js?v=b6d35ed92535b657';
 
 export const CONTENT = 'hygrostat-content';
 // Left when the last custom item is cleared, as CONTENT then goes: a setup still holding some can be told.

@@ -24,10 +24,10 @@
 //
 // The wavetable and terrain editor page (editor.html).
 import { FACTORY, WAVES_PER_BANK, WAVE_SIZE, TABLE_BYTES, MAX_IMPORT, factoryRows, integrate, table, rows,
-  shape, parseWav, resample, cycles, preview as wavePreview } from './wavetables.js?v=3701927844228b37';
-import { terrain, fromLuminance, preview as terrainPreview, GRID, MAX_GRIDS } from './terrain.js?v=3701927844228b37';
-import { readContent, saveContent, encodeContent, decodeContent, CONTENT, MAX_CONTENT } from './content.js?v=3701927844228b37';
-import { checkImageSize } from './image_size.js?v=3701927844228b37';
+  shape, parseWav, resample, cycles, preview as wavePreview } from './wavetables.js?v=b6d35ed92535b657';
+import { terrain, fromLuminance, preview as terrainPreview, GRID, MAX_GRIDS } from './terrain.js?v=b6d35ed92535b657';
+import { readContent, saveContent, encodeContent, decodeContent, CONTENT, MAX_CONTENT } from './content.js?v=b6d35ed92535b657';
+import { checkImageSize } from './image_size.js?v=b6d35ed92535b657';
 
 const $ = (id) => document.getElementById(id);
 const SAMPLE_RATE = 48000;
@@ -465,7 +465,7 @@ function bind() {
 
 load();
 // Another tab saved since this one read the content: the next save here replaces that.
-window.addEventListener('storage', (event) => { if (event.key === CONTENT && event.newValue !== null) replaceWarnings(true); });
+window.addEventListener('storage', (event) => { if (event.key === CONTENT) replaceWarnings(true); });
 bind();
 renderWaves();
 renderTerrains();

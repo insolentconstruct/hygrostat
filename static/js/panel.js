@@ -8,8 +8,8 @@
 // highlighted. Centres and sizes in mm are the printable guide's geometry
 // (Mutable Instruments Beads panel file, geometry only, CC BY-SA 3.0); the
 // drawing is plain SVG with no artwork.
-import { pageOf, pageLedName, KNOBS } from './layout.js?v=3701927844228b37';
-import { pageLeds } from './profile.js?v=3701927844228b37';
+import { pageOf, pageLedName, KNOBS } from './layout.js?v=b6d35ed92535b657';
+import { pageLeds } from './profile.js?v=b6d35ed92535b657';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const WIDTH = 70.8, HEIGHT = 128.52;
