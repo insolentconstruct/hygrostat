@@ -3,7 +3,7 @@
 // The setup kept in this browser so a reload reopens it. No DOM; storage is passed in.
 // A draft is the share fragment plus a little context; see docs/DESIGN.md.
 
-import { defaults, encodeProfile, equal, normalise, share, templates, unshare, MAX_SHARE } from './profile.js?v=4261858482abfae7';
+import { defaults, encodeProfile, equal, normalise, share, templates, unshare, MAX_SHARE } from './profile.js?v=53a746c6e2daf200';
 
 export const DRAFT = 'hygrostat-draft';
 export const BEFORE_LINK = 'hygrostat-draft-before-link';
@@ -120,14 +120,17 @@ export function keeper(storage) {
     edited() { dirty = true; },
     linked() { dirty = false; stash = true; over = undefined; link = true; shown = undefined; },
     settled(fromLink = false, raw = null) { dirty = false; stash = false; over = undefined; link = fromLink; shown = raw; },
-    // A firmware change that keeps the draft. False, changing nothing, when this browser cannot.
-    switching() {
-      let own, aside;
-      try { own = storage.getItem(DRAFT); aside = storage.getItem(BEFORE_LINK); } catch { return false; }
-      // Tried now and taken back: the save makes the copy.
-      if (own !== null && !put(storage, BEFORE_LINK, own)) return false;
-      put(storage, BEFORE_LINK, aside);
-      dirty = false; stash = true; over = [own, aside]; link = false; shown = null;
+    // A firmware change, keeping the draft or not: its save writes only over the slots as they are now.
+    // False, changing nothing, when this browser cannot keep the draft.
+    switching(keep = true) {
+      let own = null, aside = null, read = true;
+      try { own = storage.getItem(DRAFT); aside = storage.getItem(BEFORE_LINK); } catch { read = false; }
+      if (keep) {
+        // Tried now and taken back: the save makes the copy.
+        if (!read || own !== null && !put(storage, BEFORE_LINK, own)) return false;
+        put(storage, BEFORE_LINK, aside);
+      }
+      dirty = false; stash = keep; over = read ? [own, aside] : undefined; link = false; shown = null;
       return true;
     },
     clean() { dirty = false; if (over !== undefined) { stash = false; over = undefined; } },
@@ -137,12 +140,12 @@ export function keeper(storage) {
       if (!dirty || paused || !storage) return null;
       dirty = false;
       let aside, copied = false;
-      if (stash) {
+      if (stash || over !== undefined) {
         let own;
         try { own = storage.getItem(DRAFT); aside = storage.getItem(BEFORE_LINK); } catch { return 'failed'; }
         // Another tab has changed a slot since: writing now could lose what it saved.
         if (over !== undefined && (own !== over[0] || aside !== over[1])) return 'failed';
-        if (own !== null && (over !== undefined || !fromLink(own) || aside === null)) {
+        if (stash && own !== null && (over !== undefined || !fromLink(own) || aside === null)) {
           if (!put(storage, BEFORE_LINK, own)) return 'failed';
           copied = true;
         }

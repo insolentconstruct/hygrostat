@@ -185,6 +185,14 @@ assert(!isFresh(release, encodeProfile(defaults(profile), profile, factoryScales
   first.edited();
   assert.equal(first.save(release, block, 'Drizzlet', now, release), 'failed');
   assert.deepEqual([s.getItem(DRAFT), s.getItem(BEFORE_LINK)], [older, theirs]);
+  // Nor one saved into an empty draft slot, when there was nothing to keep.
+  s.removeItem(DRAFT);
+  const fresh = encodeProfile(defaults(profile), profile);
+  assert.equal(first.switching(false), true);
+  set(DRAFT, own);
+  first.edited();
+  assert.equal(first.save(release, fresh, 'Drizzlet', now, release), 'failed');
+  assert.deepEqual([s.getItem(DRAFT), s.getItem(BEFORE_LINK)], [own, theirs]);
 }
 
 // Two link cycles: the own draft stays in the second slot; an edited link never replaces it.

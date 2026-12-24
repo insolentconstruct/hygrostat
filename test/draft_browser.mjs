@@ -710,6 +710,23 @@ await choices(async ({ name, context, page, until, start }) => {
   console.log(`PASS ${name}: a middle click never opens the setup before a typed value.`);
 });
 
+await choices(async ({ name, page, until, start }) => {
+  // A draft another tab saves while a firmware change is pending is not written over, even when
+  // there was none to keep.
+  await start({});
+  const theirs = draftOf('Spectral', false);
+  await page.evaluate(([tag, text]) => {
+    const select = document.getElementById('release');
+    select.value = tag;
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    localStorage.setItem('hygrostat-draft', text);
+  }, [manifest.releases.at(-2).tag, theirs]);
+  await until(async () => !await page.isDisabled('#save-profile'));
+  assert.equal(await page.inputValue('#release'), manifest.releases.at(-2).tag);
+  assert.equal(await page.evaluate(() => localStorage.getItem('hygrostat-draft')), theirs, `${name}: their draft stays`);
+  console.log(`PASS ${name}: a firmware change keeps a draft saved while it was pending.`);
+});
+
 // A saved setup keeps its own content: when the editor's has changed since, the page says so and offers it.
 for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['webkit', webkit]]) {
   const browser = await engine.launch();
