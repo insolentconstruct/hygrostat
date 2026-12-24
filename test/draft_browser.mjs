@@ -664,7 +664,7 @@ await choices(async ({ name, page, until, start }) => {
 
 await choices(async ({ name, page, until, start }) => {
   // Start fresh, then Share, while the render is behind: neither may act on the setup before.
-  await start({ 'hygrostat-draft': draftOf('Spectral', false) });
+  await start({ 'hygrostat-draft': draftOf('Spectral', false), 'hygrostat-draft-before-link': draftOf('Drum grains', false) });
   await showExtra(page, 47);
   await page.fill('#extra-47', '31');
   await page.evaluate(() => { window.slow = 1000; });
@@ -679,11 +679,11 @@ await choices(async ({ name, page, until, start }) => {
   assert(!hash || hash === await page.getAttribute('#share', 'href'), `${name}: the address is never another setup’s`);
   assert.notEqual(await page.evaluate(() => localStorage.getItem('hygrostat-draft')), null, `${name}: Start fresh was off`);
   // All of them are off while a render is behind, and back after it.
-  const off = () => page.evaluate(() => [...document.querySelectorAll('#draft-fresh, #save-profile')].map((b) => b.disabled));
+  const off = () => page.evaluate(() => [...document.querySelectorAll('#draft-fresh, #save-profile, #draft-before-discard')].map((b) => b.disabled));
   await page.evaluate(() => { window.slow = 500; });
   await page.fill('#extra-47', '32');
   await page.press('#extra-47', 'Enter');
-  assert.deepEqual(await off(), [true, true]);
+  assert.deepEqual(await off(), [true, true, true]);
   await until(async () => (await off()).every((value) => !value));
   console.log(`PASS ${name}: nothing runs while a render is behind.`);
 });

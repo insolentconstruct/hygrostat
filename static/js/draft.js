@@ -3,7 +3,7 @@
 // The setup kept in this browser so a reload reopens it. No DOM; storage is passed in.
 // A draft is the share fragment plus a little context; see docs/DESIGN.md.
 
-import { defaults, encodeProfile, equal, normalise, share, templates, unshare, MAX_SHARE } from './profile.js?v=5f50d53385e4597a';
+import { defaults, encodeProfile, equal, normalise, share, templates, unshare, MAX_SHARE } from './profile.js?v=4261858482abfae7';
 
 export const DRAFT = 'hygrostat-draft';
 export const BEFORE_LINK = 'hygrostat-draft-before-link';
@@ -107,8 +107,8 @@ export function forgetDraft(storage) {
 // The copy and the write happen together, so a failed write can put the second slot back.
 export function keeper(storage) {
   // shown is the draft text stored for the setup on screen: null for none, undefined when it is not that setup's.
-  // stash marks a save that copies the draft first; over is what the second slot held when a firmware
-  // change was confirmed, the only text that change may replace.
+  // stash marks a save that copies the draft first; over is what both slots held when a firmware
+  // change was confirmed: the only state that change may write over.
   let dirty = false, stash = false, over, paused = false, link = false, shown = null;
   return {
     get paused() { return paused; },
@@ -127,7 +127,7 @@ export function keeper(storage) {
       // Tried now and taken back: the save makes the copy.
       if (own !== null && !put(storage, BEFORE_LINK, own)) return false;
       put(storage, BEFORE_LINK, aside);
-      dirty = false; stash = true; over = aside; link = false; shown = null;
+      dirty = false; stash = true; over = [own, aside]; link = false; shown = null;
       return true;
     },
     clean() { dirty = false; if (over !== undefined) { stash = false; over = undefined; } },
@@ -140,8 +140,8 @@ export function keeper(storage) {
       if (stash) {
         let own;
         try { own = storage.getItem(DRAFT); aside = storage.getItem(BEFORE_LINK); } catch { return 'failed'; }
-        // Another tab has changed the second slot since: writing now would lose one of the two.
-        if (over !== undefined && aside !== over) return 'failed';
+        // Another tab has changed a slot since: writing now could lose what it saved.
+        if (over !== undefined && (own !== over[0] || aside !== over[1])) return 'failed';
         if (own !== null && (over !== undefined || !fromLink(own) || aside === null)) {
           if (!put(storage, BEFORE_LINK, own)) return 'failed';
           copied = true;

@@ -179,6 +179,12 @@ assert(!isFresh(release, encodeProfile(defaults(profile), profile, factoryScales
   first.edited();
   assert.equal(first.save(release, block, 'Drizzlet', now, release), 'failed');
   assert.deepEqual([s.getItem(DRAFT), s.getItem(BEFORE_LINK)], [own, theirs]);
+  // Nor is a draft another tab saved since the change was confirmed.
+  assert.equal(first.switching(), true);
+  set(DRAFT, older);
+  first.edited();
+  assert.equal(first.save(release, block, 'Drizzlet', now, release), 'failed');
+  assert.deepEqual([s.getItem(DRAFT), s.getItem(BEFORE_LINK)], [older, theirs]);
 }
 
 // Two link cycles: the own draft stays in the second slot; an edited link never replaces it.
