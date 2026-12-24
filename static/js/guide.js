@@ -23,13 +23,13 @@
 // See http://creativecommons.org/licenses/MIT/ for more information.
 //
 // Knob cards port options_guide.py: 270-degree arcs and the same LED ladder.
-import { effectiveScales, PULSE_NAMES } from './scales.js?v=ba7bcf6ec9a0ca73';
-import { synthLock } from './palette.js?v=ba7bcf6ec9a0ca73';
-import { defaults, equal, encodeProfile, pageLeds, PAGE_LEDS, GAIN, TOGGLES, MANUAL_DELAY } from './profile.js?v=ba7bcf6ec9a0ca73';
-import { processorActionHelp } from './help.js?v=ba7bcf6ec9a0ca73';
-import { pageLedName, usedPages } from './layout.js?v=ba7bcf6ec9a0ca73';
-import { RELEASE_GUIDES } from './release_guides.js?v=ba7bcf6ec9a0ca73';
-import { placeable, bankWarning } from './layout.js?v=ba7bcf6ec9a0ca73';
+import { effectiveScales, PULSE_NAMES } from './scales.js?v=bf2a000e0f65e474';
+import { synthLock } from './palette.js?v=bf2a000e0f65e474';
+import { defaults, equal, encodeProfile, pageLeds, PAGE_LEDS, GAIN, TOGGLES, MANUAL_DELAY } from './profile.js?v=bf2a000e0f65e474';
+import { processorActionHelp } from './help.js?v=bf2a000e0f65e474';
+import { pageLedName, usedPages } from './layout.js?v=bf2a000e0f65e474';
+import { RELEASE_GUIDES } from './release_guides.js?v=bf2a000e0f65e474';
+import { placeable, bankWarning } from './layout.js?v=bf2a000e0f65e474';
 
 const KNOBS = ['FEEDBACK', 'DRY/WET', 'REVERB'];
 export const ACTIONS = ['None', '[A]+SEED', '[A]+FREEZE', 'Hold [A]'];

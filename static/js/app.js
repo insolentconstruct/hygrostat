@@ -9,26 +9,26 @@
 // in the browser, check the .wav, offer it for download.
 
 import { defaults, decodeSettings, encodeProfile, equal, sha256, fingerprint, filenames, share, unshare, templates, validate, modes, GAIN,
-  pageLeds, gestureFirmware, exactPageRule, offeredValues, MANUAL_DELAY } from './profile.js?v=ba7bcf6ec9a0ca73';
-import { effectiveScales, validateScales } from './scales.js?v=ba7bcf6ec9a0ca73';
-import { scaleEditor } from './scale_editor.js?v=ba7bcf6ec9a0ca73';
-import { mountCounts, recordDownload, recordBuild, recordVisit, afterInteraction } from './downloads.js?v=ba7bcf6ec9a0ca73';
-import { featureHelp, actionHelp } from './help.js?v=ba7bcf6ec9a0ca73';
+  pageLeds, gestureFirmware, exactPageRule, offeredValues, MANUAL_DELAY } from './profile.js?v=bf2a000e0f65e474';
+import { effectiveScales, validateScales } from './scales.js?v=bf2a000e0f65e474';
+import { scaleEditor } from './scale_editor.js?v=bf2a000e0f65e474';
+import { mountCounts, recordDownload, recordBuild, recordVisit, afterInteraction } from './downloads.js?v=bf2a000e0f65e474';
+import { featureHelp, actionHelp } from './help.js?v=bf2a000e0f65e474';
 import { KNOBS, KINDS, libraryGroups, EXTRA_GROUPS, extraGroup, extraControl, extraPlace, ACTION_DOES, placeName, pageOf, entryOf, occupant, places, valueLabel, stateLabel,
   summary, stateHint, edit, restore, place, adjust, unplace, afterUnplace, canSwap, freeSlot, changes, fitsSlot, placeable, bankWarning, slotCount,
-  usedPages, compaction, compact, releaseExact, DRIZZLET_ONLY } from './layout.js?v=ba7bcf6ec9a0ca73';
-import { drawPanel, highlight } from './panel.js?v=ba7bcf6ec9a0ca73';
-import { comboImages } from './combo.js?v=ba7bcf6ec9a0ca73';
-import { DRAFT, BEFORE_LINK, REFUSED, readDraft, setAside, put, forgetDraft, keepAside, keeper, describe } from './draft.js?v=ba7bcf6ec9a0ca73';
+  usedPages, compaction, compact, releaseExact, DRIZZLET_ONLY } from './layout.js?v=bf2a000e0f65e474';
+import { drawPanel, highlight } from './panel.js?v=bf2a000e0f65e474';
+import { comboImages } from './combo.js?v=bf2a000e0f65e474';
+import { DRAFT, BEFORE_LINK, REFUSED, readDraft, setAside, put, forgetDraft, keepAside, keeper, describe } from './draft.js?v=bf2a000e0f65e474';
 
-import { regionSupport, SECTION_NAMES, SECTION_KINDS, MAX_SHARE } from './profile.js?v=ba7bcf6ec9a0ca73';
-import { regionImage } from './region.js?v=ba7bcf6ec9a0ca73';
-import { readContent, encodeContent, decodeContent, CLEARED } from './content.js?v=ba7bcf6ec9a0ca73';
-import { grids } from './terrain.js?v=ba7bcf6ec9a0ca73';
-import { factoryTable } from './wavetables.js?v=ba7bcf6ec9a0ca73';
-import { modelInfo, modelIcon, modelTag } from './model_info.js?v=ba7bcf6ec9a0ca73';
-import { starterBanksHash } from './starter_banks.js?v=ba7bcf6ec9a0ca73';
-import { stockBanks, offeredModels, addStarterBank, defaultSelection, validateSelection, removeModel, lockSynth, synthLock, flashMeter, refit, selectedRegion, fetchAsset } from './palette.js?v=ba7bcf6ec9a0ca73';
+import { regionSupport, SECTION_NAMES, SECTION_KINDS, MAX_SHARE } from './profile.js?v=bf2a000e0f65e474';
+import { regionImage } from './region.js?v=bf2a000e0f65e474';
+import { readContent, encodeContent, decodeContent, CLEARED } from './content.js?v=bf2a000e0f65e474';
+import { grids } from './terrain.js?v=bf2a000e0f65e474';
+import { factoryTable } from './wavetables.js?v=bf2a000e0f65e474';
+import { modelInfo, modelIcon, modelTag } from './model_info.js?v=bf2a000e0f65e474';
+import { starterBanksHash } from './starter_banks.js?v=bf2a000e0f65e474';
+import { stockBanks, offeredModels, addStarterBank, defaultSelection, validateSelection, removeModel, lockSynth, synthLock, flashMeter, refit, selectedRegion, fetchAsset } from './palette.js?v=bf2a000e0f65e474';
 
 const $ = (id) => document.getElementById(id);
 const cap = (text) => text.replace(/^./, (c) => c.toUpperCase());
@@ -51,7 +51,7 @@ function status(text, kind = '') {
 
 function encodeInWorker(app) {
   return new Promise((resolve, reject) => {
-    const worker = new Worker('js/worker.js?v=ba7bcf6ec9a0ca73', { type: 'module' });
+    const worker = new Worker('js/worker.js?v=bf2a000e0f65e474', { type: 'module' });
     worker.onmessage = ({ data }) => {
       if (data.ready) return;
       if (data.progress !== undefined) {
@@ -97,7 +97,7 @@ const payloads = () => {
 
 let revision = 0;
 // The guide drawings are the largest module and only feed the guide downloads: fetched once the page is usable.
-const guideModule = () => import('./guide.js?v=ba7bcf6ec9a0ca73')
+const guideModule = () => import('./guide.js?v=bf2a000e0f65e474')
   .catch((cause) => { throw new Error('Could not load the guide drawings. Reload the page.', { cause }); });
 const guideURLs = [];
 const comboURLs = [];
@@ -417,7 +417,6 @@ function useRelease(tag, confirmed) {
   takeEditorContent();
   preset = 'Drizzlet';
   notice.restored = null;
-  notice.linked = false;
   if (keep) notice.dismissed = false;
   drafts.settled();
   edited();
@@ -1331,12 +1330,17 @@ async function refresh() {
   prepared = next;
   const block = next.block;
   renderMeter(next.meter);
-  if (drafts.save(release, block, preset, Date.now(), manifest.releases.at(-1), setupData()) === 'failed' && !notice.failed) {
+  const result = drafts.save(release, block, preset, Date.now(), manifest.releases.at(-1), setupData());
+  if (result === 'failed' && !notice.failed) {
     notice.failed = true;
     notice.dismissed = false;
     renderNotice();
   }
-  if (notice.editing) { notice.editing = false; renderNotice(); }
+  // A link's offer to reopen the draft lasts until a save writes over it; the second slot's then follows.
+  if (notice.linked && (result === 'saved' || result === 'removed')) {
+    notice.linked = false;
+    renderNotice();
+  }
   if (releasePending) showReleaseHint();
   $('build').disabled = busy || !next.meter.fits;
   $('save-profile').disabled = false;
@@ -1597,17 +1601,7 @@ const clearFragment = () => {
   if (location.hash) history.replaceState(null, '', location.pathname + location.search);
 };
 
-// The first edit after a link takes back the offer to reopen the draft, as its save may write over it.
-// What the second slot then holds is offered once that save is done.
-function editStarted() {
-  if (!notice.linked) return;
-  notice.linked = false;
-  notice.editing = true;
-  renderNotice();
-}
-
 function edited() {
-  editStarted();
   drafts.edited();
   clearFragment();
   if (notice.undo) { notice.undo = null; renderNotice(); }
@@ -1616,7 +1610,6 @@ function edited() {
 // A shared setup replaced the screen: the draft stays as it is until the next edit.
 function linkOpened() {
   drafts.linked();
-  notice.editing = false;
   const own = saved(DRAFT);
   const params = (text) => new URLSearchParams(text.replace(/^#/, '')).toString();
   notice.linked = own !== null && describe(own).fragment !== null &&
@@ -1666,7 +1659,7 @@ const focusStart = () => $('presets').querySelector('button')?.focus();
 function startFresh() {
   notice.undo = { tag: selected().tag, entries, scales, palette, portableContent, damaged, preset, raw: saved(DRAFT), kept: drafts.kept, restored: notice.restored };
   notice.restored = null;
-  notice.linked = notice.editing = false;
+  notice.linked = false;
   $('release').selectedIndex = manifest.releases.length - 1;
   entries = defaults(selected().profile);
   takeEditorContent();
@@ -1715,7 +1708,7 @@ function openSaved(key) {
   templatePreview = presetPending = null;
   $('template-gallery').hidden = true;
   show(draft);
-  notice.linked = notice.editing = false;
+  notice.linked = false;
   notice.undo = null;
   clearFragment();
   status('');
@@ -1729,7 +1722,7 @@ function forgetSaved() {
   drafts.clean();
   drafts.pause(false);
   held.clear();
-  Object.assign(notice, { restored: null, linked: false, editing: false, undo: null, failed: false });
+  Object.assign(notice, { restored: null, linked: false, undo: null, failed: false });
   renderNotice();
   status('Saved setup forgotten. Your next edit is kept again.');
 }
@@ -1765,7 +1758,7 @@ function renderNotice() {
   }
   if (notice.linked) {
     lines.push([`${location.hash ? 'Opened a shared setup. ' : ''}Your last setup is still saved.`, action('draft-open', 'Open it', () => openSaved(DRAFT))]);
-  } else if (!notice.editing && saved(BEFORE_LINK) !== null && !held.has(BEFORE_LINK)) {
+  } else if (saved(BEFORE_LINK) !== null && !held.has(BEFORE_LINK)) {
     lines.push(['Another saved setup is also kept.', action('draft-open', 'Open it', () => openSaved(BEFORE_LINK)),
       button('draft-before-discard', 'Discard', () => { put(storage, BEFORE_LINK, null); renderNotice(); focusStart(); })]);
   }
@@ -1798,7 +1791,7 @@ async function checkCapabilities() {
   }
   // A constructor alone does not establish support for module workers.
   await new Promise((resolve, reject) => {
-    const worker = new Worker('js/worker.js?v=ba7bcf6ec9a0ca73', { type: 'module' });
+    const worker = new Worker('js/worker.js?v=bf2a000e0f65e474', { type: 'module' });
     const done = (error) => {
       clearTimeout(timer); worker.terminate();
       error ? reject(error) : resolve();
@@ -1834,7 +1827,7 @@ async function init() {
   }
   $('compatibility').hidden = true;
   try {
-    const response = await fetch('manifest.json?v=ba7bcf6ec9a0ca73', { cache: 'no-cache' });
+    const response = await fetch('manifest.json?v=bf2a000e0f65e474', { cache: 'no-cache' });
     manifest = await response.json();
   } catch {
     status('Could not load the release list.', 'error');
@@ -1846,7 +1839,7 @@ async function init() {
     status('Unsupported release list.', 'error'); return;
   }
   try {
-    const response = await fetch('starter-banks.json?v=ba7bcf6ec9a0ca73');
+    const response = await fetch('starter-banks.json?v=bf2a000e0f65e474');
     if (!response.ok) throw new Error('Could not load starter banks.');
     const bytes = new Uint8Array(await response.arrayBuffer());
     if (await sha256(bytes) !== starterBanksHash) throw new Error('Starter banks differ from this editor version. Reload to update.');
@@ -1879,8 +1872,6 @@ async function init() {
   addEventListener('click', (event) => { if (!event.target.closest('label, input')) releasePress(); }, true);
   addEventListener('change', (event) => { if (event.target.matches('select, [type=checkbox], [type=radio]')) releasePress(); }, true);
   addEventListener('keydown', releasePress, true);
-  // Typing is an edit before the field is left.
-  addEventListener('input', (event) => { if (event.target.matches('input[type=number], #scale-form *')) editStarted(); });
   // A release in another window never arrives here.
   addEventListener('blur', releasePress);
   $('extras-filter').oninput = (event) => { extrasView.query = event.target.value; extrasView.shut.clear(); showExtras(); };
