@@ -24,10 +24,10 @@
 //
 // The wavetable and terrain editor page (editor.html).
 import { FACTORY, WAVES_PER_BANK, WAVE_SIZE, TABLE_BYTES, MAX_IMPORT, factoryRows, integrate, table, rows,
-  shape, parseWav, resample, cycles, preview as wavePreview } from './wavetables.js?v=c3ac32f946dabb6e';
-import { terrain, fromLuminance, preview as terrainPreview, GRID, MAX_GRIDS } from './terrain.js?v=c3ac32f946dabb6e';
-import { readContent, saveContent, encodeContent, decodeContent, MAX_CONTENT } from './content.js?v=c3ac32f946dabb6e';
-import { checkImageSize } from './image_size.js?v=c3ac32f946dabb6e';
+  shape, parseWav, resample, cycles, preview as wavePreview } from './wavetables.js?v=3701927844228b37';
+import { terrain, fromLuminance, preview as terrainPreview, GRID, MAX_GRIDS } from './terrain.js?v=3701927844228b37';
+import { readContent, saveContent, encodeContent, decodeContent, CONTENT, MAX_CONTENT } from './content.js?v=3701927844228b37';
+import { checkImageSize } from './image_size.js?v=3701927844228b37';
 
 const $ = (id) => document.getElementById(id);
 const SAMPLE_RATE = 48000;
@@ -90,7 +90,7 @@ function load() {
   if (content !== null && holds(own) && encodeContent(own) !== encodeContent(saved)) replaceWarnings(true);
 }
 
-// Apart from the status lines, which other messages take over: it stays until the first save.
+// Apart from the status lines, which other messages take over: it stays until the next save.
 function replaceWarnings(show) {
   document.querySelectorAll('.replace-warning').forEach((warning) => { warning.hidden = !show; });
 }
@@ -464,6 +464,8 @@ function bind() {
 }
 
 load();
+// Another tab saved since this one read the content: the next save here replaces that.
+window.addEventListener('storage', (event) => { if (event.key === CONTENT && event.newValue !== null) replaceWarnings(true); });
 bind();
 renderWaves();
 renderTerrains();

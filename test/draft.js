@@ -132,6 +132,29 @@ assert(!isFresh(release, encodeProfile(defaults(profile), profile, factoryScales
   assert.equal(s.getItem(BEFORE_LINK), own);
 }
 
+// A firmware change that cannot write the draft leaves both setups as they were.
+{
+  const own = saveText(pitched, custom, 'Pitched grains');
+  const older = saveText(defaults(profile));
+  const block = encodeProfile(templates(profile).Spectral, profile, factoryScales());
+  const s = store({ [DRAFT]: own, [BEFORE_LINK]: older });
+  const set = s.setItem;
+  const k = keeper(s);
+  assert(keepAside(s));
+  k.settled();
+  k.copied(older);
+  s.setItem = (key, value) => { if (key === DRAFT) throw new Error('full'); set(key, value); };
+  for (let attempt = 0; attempt < 2; ++attempt) {
+    k.edited();
+    assert.equal(k.save(release, block, 'Drizzlet', now, release), 'failed');
+    assert.deepEqual([s.getItem(DRAFT), s.getItem(BEFORE_LINK)], [own, older]);
+  }
+  s.setItem = set;
+  k.edited();
+  assert.equal(k.save(release, block, 'Drizzlet', now, release), 'saved');
+  assert.equal(s.getItem(BEFORE_LINK), own);
+}
+
 // Two link cycles: the own draft stays in the second slot; an edited link never replaces it.
 {
   const own = saveText(pitched, custom, 'Pitched grains');

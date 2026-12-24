@@ -3,7 +3,7 @@
 // The setup kept in this browser so a reload reopens it. No DOM; storage is passed in.
 // A draft is the share fragment plus a little context; see docs/DESIGN.md.
 
-import { defaults, encodeProfile, equal, normalise, share, templates, unshare, MAX_SHARE } from './profile.js?v=c3ac32f946dabb6e';
+import { defaults, encodeProfile, equal, normalise, share, templates, unshare, MAX_SHARE } from './profile.js?v=3701927844228b37';
 
 export const DRAFT = 'hygrostat-draft';
 export const BEFORE_LINK = 'hygrostat-draft-before-link';
@@ -116,7 +116,9 @@ export function forgetDraft(storage) {
 // holds work and the draft itself came from a link.
 export function keeper(storage) {
   // shown is the draft text stored for the setup on screen: null for none, undefined when it is not that setup's.
-  let dirty = false, stash = false, paused = false, link = false, shown = null;
+  // stash marks a setup whose first save copies the draft to BEFORE_LINK; replaced is what that slot held
+  // before the copy, until the draft is written.
+  let dirty = false, stash = false, replaced, paused = false, link = false, shown = null;
   return {
     get paused() { return paused; },
     // Whether the stored draft is the setup on screen: not after a link, an unsaved edit or another tab's save.
@@ -125,21 +127,22 @@ export function keeper(storage) {
       try { return storage.getItem(DRAFT) === shown; } catch { return false; }
     },
     edited() { dirty = true; },
-    linked() { dirty = false; stash = true; link = true; shown = undefined; },
-    settled(fromLink = false, raw = null) { dirty = false; stash = false; link = fromLink; shown = raw; },
-    clean() { dirty = false; },
+    linked() { dirty = false; stash = 'link'; replaced = undefined; link = true; shown = undefined; },
+    settled(fromLink = false, raw = null) { dirty = false; stash = false; replaced = undefined; link = fromLink; shown = raw; },
+    // A firmware change copied the draft over aside already, so that it can be refused first.
+    copied(aside) { stash = 'switch'; replaced = aside; },
+    clean() { dirty = false; replaced = undefined; },
     pause(on = true) { paused = on; },
     // Returns null (nothing to do), 'saved', 'removed' or 'failed'.
     save(release, block, preset, now, newest, setup = null) {
       if (!dirty || paused || !storage) return null;
       dirty = false;
-      let replaced; // the second slot’s text before this save copied the draft over it
       if (stash) {
         let own, aside;
         try { own = storage.getItem(DRAFT); aside = storage.getItem(BEFORE_LINK); } catch { return 'failed'; }
-        if (own !== null && (!fromLink(own) || aside === null)) {
+        if (own !== null && (stash === 'switch' || !fromLink(own) || aside === null)) {
           if (!put(storage, BEFORE_LINK, own)) return 'failed';
-          replaced = aside;
+          if (replaced === undefined) replaced = aside;
         }
       }
       const fresh = !setup && isFresh(release, block, newest);
@@ -148,6 +151,7 @@ export function keeper(storage) {
       if (shown !== undefined) stash = false;
       // The draft was not replaced, so the second slot takes back what it held.
       else if (replaced !== undefined) put(storage, BEFORE_LINK, replaced);
+      replaced = undefined;
       return shown === undefined ? 'failed' : fresh ? 'removed' : 'saved';
     }
   };

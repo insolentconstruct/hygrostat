@@ -635,10 +635,11 @@ await choices(async ({ name, page, until, start }) => {
     }
   };
   for (const [what, attempt] of Object.entries(unsaved)) {
-    await start({ 'hygrostat-draft': own, 'hygrostat-draft-before-link': own }, sharedAs('Cloud textures'));
+    await start({ 'hygrostat-draft': own, 'hygrostat-draft-before-link': older }, sharedAs('Cloud textures'));
     await attempt();
     await settled();
     assert.equal(await slot('hygrostat-draft'), own, `${name}: ${what} saves nothing`);
+    assert.equal(await slot('hygrostat-draft-before-link'), older, `${name}: ${what} keeps the second setup`);
     if (!await page.locator('#draft-open').count() || !(await page.textContent('#draft-notice')).includes('Your last setup is still saved')) {
       lost.push(what);
       continue;
