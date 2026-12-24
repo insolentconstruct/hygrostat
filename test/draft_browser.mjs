@@ -687,6 +687,28 @@ await choices(async ({ name, page, until, start }) => {
   console.log(`PASS ${name}: nothing runs while a render is behind.`);
 });
 
+await choices(async ({ name, context, page, until, start }) => {
+  // A middle click on Share link with a typed value pending must not open the setup before it.
+  await start({});
+  await showExtra(page, 47);
+  const before = await page.getAttribute('#share', 'href');
+  const tabs = [];
+  context.on('page', (tab) => tabs.push(tab));
+  await page.fill('#extra-47', '31');
+  await page.click('#share', { button: 'middle' });
+  await until(async () => ![null, before].includes(await page.getAttribute('#share', 'href')) &&
+    !await page.isDisabled('#save-profile'));
+  await page.waitForTimeout(1000);
+  for (const tab of tabs) assert(!tab.url().endsWith(before), `${name}: no tab with the previous setup`);
+  // Control: with nothing pending the same click does open a tab, so the check above can see one.
+  if (name === 'chromium') {
+    const [tab] = await Promise.all([context.waitForEvent('page'), page.click('#share', { button: 'middle' })]);
+    await tab.waitForURL((url) => url.hash !== '');
+    assert(tab.url().endsWith(await page.getAttribute('#share', 'href')));
+  }
+  console.log(`PASS ${name}: a middle click never opens the setup before a typed value.`);
+});
+
 // A saved setup keeps its own content: when the editor's has changed since, the page says so and offers it.
 for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['webkit', webkit]]) {
   const browser = await engine.launch();
