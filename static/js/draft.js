@@ -3,7 +3,7 @@
 // The setup kept in this browser so a reload reopens it. No DOM; storage is passed in.
 // A draft is the share fragment plus a little context; see docs/DESIGN.md.
 
-import { defaults, encodeProfile, equal, normalise, share, templates, unshare, MAX_SHARE } from './profile.js?v=942961b7f25bd66e';
+import { defaults, encodeProfile, equal, normalise, share, templates, unshare, MAX_SHARE } from './profile.js?v=c3ac32f946dabb6e';
 
 export const DRAFT = 'hygrostat-draft';
 export const BEFORE_LINK = 'hygrostat-draft-before-link';
@@ -133,15 +133,21 @@ export function keeper(storage) {
     save(release, block, preset, now, newest, setup = null) {
       if (!dirty || paused || !storage) return null;
       dirty = false;
+      let replaced; // the second slot’s text before this save copied the draft over it
       if (stash) {
         let own, aside;
         try { own = storage.getItem(DRAFT); aside = storage.getItem(BEFORE_LINK); } catch { return 'failed'; }
-        if (own !== null && (!fromLink(own) || aside === null) && !put(storage, BEFORE_LINK, own)) return 'failed';
-        stash = false;
+        if (own !== null && (!fromLink(own) || aside === null)) {
+          if (!put(storage, BEFORE_LINK, own)) return 'failed';
+          replaced = aside;
+        }
       }
       const fresh = !setup && isFresh(release, block, newest);
       const text = fresh ? null : draftText(release, block, preset, now, link, setup);
       shown = put(storage, DRAFT, text) ? text : undefined;
+      if (shown !== undefined) stash = false;
+      // The draft was not replaced, so the second slot takes back what it held.
+      else if (replaced !== undefined) put(storage, BEFORE_LINK, replaced);
       return shown === undefined ? 'failed' : fresh ? 'removed' : 'saved';
     }
   };

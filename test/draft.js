@@ -107,6 +107,31 @@ assert(!isFresh(release, encodeProfile(defaults(profile), profile, factoryScales
   assert.equal(u.getItem(DRAFT), own);
 }
 
+// A draft that cannot be written after the copy leaves both setups as they were, on a full quota too.
+{
+  const own = saveText(pitched, custom, 'Pitched grains');
+  const older = saveText(defaults(profile));
+  const s = store({ [DRAFT]: own, [BEFORE_LINK]: older });
+  const used = () => [...s.data.values()].reduce((sum, v) => sum + v.length, 0);
+  const quota = used() + own.length - older.length; // room for the copy, none for a larger draft
+  const set = s.setItem;
+  s.setItem = (key, value) => {
+    if (used() - (s.getItem(key)?.length ?? 0) + value.length > quota) throw new Error('full');
+    set(key, value);
+  };
+  const k = keeper(s);
+  k.linked();
+  k.edited();
+  const block = encodeProfile(templates(profile).Spectral, profile, factoryScales());
+  assert.equal(k.save(release, block, 'Drizzlet', now, release), 'failed');
+  assert.deepEqual([s.getItem(DRAFT), s.getItem(BEFORE_LINK)], [own, older]);
+  // Once there is room the next save keeps the own draft aside, as usual.
+  s.setItem = set;
+  k.edited();
+  assert.equal(k.save(release, block, 'Drizzlet', now, release), 'saved');
+  assert.equal(s.getItem(BEFORE_LINK), own);
+}
+
 // Two link cycles: the own draft stays in the second slot; an edited link never replaces it.
 {
   const own = saveText(pitched, custom, 'Pitched grains');
