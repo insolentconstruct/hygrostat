@@ -24,10 +24,10 @@
 //
 // The wavetable and terrain editor page (editor.html).
 import { FACTORY, WAVES_PER_BANK, WAVE_SIZE, TABLE_BYTES, MAX_IMPORT, factoryRows, integrate, table, rows,
-  shape, parseWav, resample, cycles, preview as wavePreview } from './wavetables.js?v=b6d35ed92535b657';
-import { terrain, fromLuminance, preview as terrainPreview, GRID, MAX_GRIDS } from './terrain.js?v=b6d35ed92535b657';
-import { readContent, saveContent, encodeContent, decodeContent, CONTENT, MAX_CONTENT } from './content.js?v=b6d35ed92535b657';
-import { checkImageSize } from './image_size.js?v=b6d35ed92535b657';
+  shape, parseWav, resample, cycles, preview as wavePreview } from './wavetables.js?v=5f50d53385e4597a';
+import { terrain, fromLuminance, preview as terrainPreview, GRID, MAX_GRIDS } from './terrain.js?v=5f50d53385e4597a';
+import { readContent, saveContent, encodeContent, decodeContent, CONTENT, MAX_CONTENT } from './content.js?v=5f50d53385e4597a';
+import { checkImageSize } from './image_size.js?v=5f50d53385e4597a';
 
 const $ = (id) => document.getElementById(id);
 const SAMPLE_RATE = 48000;
@@ -50,7 +50,11 @@ function save(id) {
   const custom = state.rows.some((_, i) => edited(i));
   try {
     if (!storage) throw new Error('this browser blocks storage');
-    saveContent(storage, { wave: custom ? table(state.rows) : null, terrains: state.terrains }, held);
+    const next = { wave: custom ? table(state.rows) : null, terrains: state.terrains };
+    // Nothing changed here, so what another tab has saved stays.
+    if (written && encodeContent(next) === written) return true;
+    saveContent(storage, next, held);
+    written = encodeContent(next);
     held = custom || state.terrains.length > 0;
     if (location.hash) history.replaceState(null, '', location.pathname + location.search);
     replaceWarnings(false);
@@ -63,6 +67,7 @@ function save(id) {
 
 const holds = (c) => Boolean(c && !c.error && (c.wave || c.terrains.length));
 let held = false; // The editor shows wavetables or terrains of its own.
+let written; // What this tab opened or last saved, encoded; null when it could not be read.
 
 function load() {
   let saved;
@@ -79,6 +84,7 @@ function load() {
   if (saved?.error) {
     report('wave-status', content === null ? 'Your saved wavetables or terrains were damaged and could not be opened.' :
       'This link could not be opened: its wavetables or terrains are damaged or too large.', true);
+    written = null; // Any save, a reset too, then replaces it.
     return;
   }
   if (!saved) return;
@@ -464,6 +470,7 @@ function bind() {
 }
 
 load();
+if (written !== null) written = encodeContent({ wave: state.rows.some((_, i) => edited(i)) ? table(state.rows) : null, terrains: state.terrains });
 // Another tab saved since this one read the content: the next save here replaces that.
 window.addEventListener('storage', (event) => { if (event.key === CONTENT) replaceWarnings(true); });
 bind();

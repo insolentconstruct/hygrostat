@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { defaults, encodeProfile, share, templates, unshare, MAX_SHARE } from '../static/js/profile.js';
 import { factoryScales, validateScales } from '../static/js/scales.js';
-import { DRAFT, BEFORE_LINK, REFUSED, draftText, describe, readDraft, setAside, put, forgetDraft, keepAside, keeper, isFresh } from '../static/js/draft.js';
+import { DRAFT, BEFORE_LINK, REFUSED, draftText, describe, readDraft, setAside, put, forgetDraft, keeper, isFresh } from '../static/js/draft.js';
 
 const manifest = JSON.parse(readFileSync(new URL('../static/manifest.json', import.meta.url)));
 const release = manifest.releases.at(-1);
@@ -140,9 +140,8 @@ assert(!isFresh(release, encodeProfile(defaults(profile), profile, factoryScales
   const s = store({ [DRAFT]: own, [BEFORE_LINK]: older });
   const set = s.setItem;
   const k = keeper(s);
-  assert(keepAside(s));
-  k.settled();
-  k.copied(older);
+  assert.equal(k.switching(), true);
+  assert.equal(s.getItem(BEFORE_LINK), older, 'nothing is copied before the save');
   s.setItem = (key, value) => { if (key === DRAFT) throw new Error('full'); set(key, value); };
   for (let attempt = 0; attempt < 2; ++attempt) {
     k.edited();
@@ -155,21 +154,31 @@ assert(!isFresh(release, encodeProfile(defaults(profile), profile, factoryScales
   assert.equal(s.getItem(BEFORE_LINK), own);
 }
 
-// Another tab that moves its edit to the second slot before the firmware change is saved keeps it.
-for (const full of [false, true]) {
+// Two tabs changing firmware at once: a failed save never takes back the other's copy, and a second
+// slot another tab changed is not written over.
+{
   const own = saveText(pitched, custom, 'Pitched grains');
+  const older = saveText(defaults(profile));
   const theirs = saveText(templates(profile)['Drum grains']);
-  const s = store({ [DRAFT]: own, [BEFORE_LINK]: saveText(defaults(profile)) });
+  const block = encodeProfile(templates(profile).Spectral, profile, factoryScales());
+  const s = store({ [DRAFT]: own, [BEFORE_LINK]: older });
   const set = s.setItem;
-  const k = keeper(s);
-  assert(keepAside(s));
-  k.settled();
-  k.copied(saveText(defaults(profile)));
+  const first = keeper(s);
+  const second = keeper(s);
+  assert.equal(first.switching(), true);
+  assert.equal(second.switching(), true);
+  s.setItem = (key, value) => { if (key === DRAFT) throw new Error('full'); set(key, value); };
+  first.edited();
+  assert.equal(first.save(release, block, 'Drizzlet', now, release), 'failed');
+  s.setItem = set;
+  second.edited();
+  assert.equal(second.save(release, block, 'Drizzlet', now, release), 'saved');
+  assert.equal(s.getItem(BEFORE_LINK), own);
+  set(DRAFT, own);
   set(BEFORE_LINK, theirs);
-  if (full) s.setItem = (key, value) => { if (key === DRAFT) throw new Error('full'); set(key, value); };
-  k.edited();
-  k.save(release, encodeProfile(templates(profile).Spectral, profile, factoryScales()), 'Drizzlet', now, release);
-  assert.equal(s.getItem(BEFORE_LINK), theirs);
+  first.edited();
+  assert.equal(first.save(release, block, 'Drizzlet', now, release), 'failed');
+  assert.deepEqual([s.getItem(DRAFT), s.getItem(BEFORE_LINK)], [own, theirs]);
 }
 
 // Two link cycles: the own draft stays in the second slot; an edited link never replaces it.
@@ -315,10 +324,13 @@ assert.equal(describe(tweak((d) => { delete d.name; })).name, release.tag);
 {
   const own = saveText(pitched, custom, 'Pitched grains');
   const s = store({ [DRAFT]: own, [BEFORE_LINK]: saveText(pitched) });
-  assert.equal(keepAside(s), true);
-  assert.equal(s.getItem(BEFORE_LINK), own, 'the setup on screen replaces the second slot');
   const k = keeper(s);
+  assert.equal(k.switching(), true);
   assert.equal(k.kept, false, 'a draft this page has not opened is not the setup on screen');
+  k.edited();
+  assert.equal(k.save(release, encodeProfile(pitched, profile), 'Drizzlet', now, release), 'saved');
+  assert.equal(s.getItem(BEFORE_LINK), own, 'the setup on screen replaces the second slot');
+  s.setItem(DRAFT, own);
   k.settled(false, own);
   assert.equal(k.kept, true, 'a restored draft is');
   k.edited();
@@ -341,11 +353,11 @@ assert.equal(describe(tweak((d) => { delete d.name; })).name, release.tag);
   assert.deepEqual(readDraft(s, releases, BEFORE_LINK).entries, pitched);
   // Nothing saved leaves the second slot alone; a failed copy is reported.
   const empty = store({ [BEFORE_LINK]: own });
-  assert.equal(keepAside(empty), true);
+  assert.equal(keeper(empty).switching(), true);
   assert.equal(empty.getItem(BEFORE_LINK), own);
   const full = store({ [DRAFT]: own });
   full.setItem = () => { throw new Error('full'); };
-  assert.equal(keepAside(full), false);
+  assert.equal(keeper(full).switching(), false);
   assert.equal(full.getItem(DRAFT), own);
   const failing = keeper(full);
   failing.edited();

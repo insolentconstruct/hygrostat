@@ -162,6 +162,15 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     assert.equal(await warnings.count(), 0);
     await other.evaluate(() => localStorage.removeItem('hygrostat-content'));
     await until(async () => await warnings.count() === 2);
+    // An edit that changes nothing here leaves what another tab saved.
+    await page.evaluate(() => localStorage.clear());
+    await handed('{"v":1,"wave":null,"terrain":null,"equations":[]}');
+    await other.fill('#equation', 'sin(4 * x)');
+    await other.click('#terrain-add');
+    const theirs = await raw();
+    await page.click('#wave-reset');
+    await until(async () => await page.textContent('#wave-status') === 'Wave reset.');
+    assert.equal(await raw(), theirs, `${name}: an unchanged wave reset writes nothing`);
     await other.close();
     // Only a real clear is marked: resetting a factory wave that was never changed is not one.
     const marked = () => page.evaluate(() => localStorage.getItem('hygrostat-content-cleared'));
