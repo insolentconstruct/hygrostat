@@ -642,21 +642,27 @@ await choices(async ({ name, page, until, start }) => {
   console.log(`PASS ${name}: only a saved edit takes back Open it.`);
 });
 
-await choices(async ({ name, page, until, start }) => {
-  // A draft another tab saves while a firmware change is pending is not written over, even when
-  // there was none to keep.
+await choices(async ({ name, page, until, ready, start }) => {
+  // A draft another tab saves while a firmware change is pending does not stop this tab saving.
   await start({});
-  const theirs = draftOf('Spectral', false);
   await page.evaluate(([tag, text]) => {
     const select = document.getElementById('release');
     select.value = tag;
     select.dispatchEvent(new Event('change', { bubbles: true }));
     localStorage.setItem('hygrostat-draft', text);
-  }, [manifest.releases.at(-2).tag, theirs]);
+  }, [manifest.releases.at(-2).tag, draftOf('Spectral', false)]);
   await until(async () => !await page.isDisabled('#save-profile'));
   assert.equal(await page.inputValue('#release'), manifest.releases.at(-2).tag);
-  assert.equal(await page.evaluate(() => localStorage.getItem('hygrostat-draft')), theirs, `${name}: their draft stays`);
-  console.log(`PASS ${name}: a firmware change keeps a draft saved while it was pending.`);
+  const before = await page.getAttribute('#share', 'href');
+  await showExtra(page, 47);
+  await page.fill('#extra-47', '31');
+  await page.press('#extra-47', 'Enter');
+  await until(async () => ![null, before].includes(await page.getAttribute('#share', 'href')));
+  const edited = await page.getAttribute('#share', 'href');
+  await page.goto(base);
+  await ready();
+  assert.equal(await page.getAttribute('#share', 'href'), edited, `${name}: the later edit survives a reload`);
+  console.log(`PASS ${name}: another tab’s save never stops later saves.`);
 });
 
 // A saved setup keeps its own content: when the editor's has changed since, the page says so and offers it.

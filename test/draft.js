@@ -154,8 +154,8 @@ assert(!isFresh(release, encodeProfile(defaults(profile), profile, factoryScales
   assert.equal(s.getItem(BEFORE_LINK), own);
 }
 
-// Two tabs changing firmware at once: a failed save never takes back the other's copy, and a second
-// slot another tab changed is not written over.
+// Two tabs changing firmware at once: a failed save never takes back the other's copy. A slot
+// another tab changed never stops a later save.
 {
   const own = saveText(pitched, custom, 'Pitched grains');
   const older = saveText(defaults(profile));
@@ -174,34 +174,19 @@ assert(!isFresh(release, encodeProfile(defaults(profile), profile, factoryScales
   second.edited();
   assert.equal(second.save(release, block, 'Drizzlet', now, release), 'saved');
   assert.equal(s.getItem(BEFORE_LINK), own);
-  set(DRAFT, own);
-  set(BEFORE_LINK, theirs);
-  first.edited();
-  assert.equal(first.save(release, block, 'Drizzlet', now, release), 'failed');
-  assert.deepEqual([s.getItem(DRAFT), s.getItem(BEFORE_LINK)], [own, theirs]);
-  // Nor is a draft another tab saved since the change was confirmed.
-  assert.equal(first.switching(), true);
-  set(DRAFT, older);
-  first.edited();
-  assert.equal(first.save(release, block, 'Drizzlet', now, release), 'failed');
-  assert.deepEqual([s.getItem(DRAFT), s.getItem(BEFORE_LINK)], [older, theirs]);
-  // A second setup the person discards during the change does not stop its save.
-  set(DRAFT, own);
-  assert.equal(first.switching(), true);
-  s.removeItem(BEFORE_LINK);
-  first.discarded();
+  // The draft the other tab saved since is the one copied aside.
+  set(DRAFT, theirs);
   first.edited();
   assert.equal(first.save(release, block, 'Drizzlet', now, release), 'saved');
-  assert.equal(s.getItem(BEFORE_LINK), own);
-  set(BEFORE_LINK, theirs);
-  // Nor one saved into an empty draft slot, when there was nothing to keep.
+  assert.equal(s.getItem(BEFORE_LINK), theirs);
+  assert.notEqual(s.getItem(DRAFT), theirs);
+  // Nor does one saved into an empty draft slot, when there was nothing to keep.
   s.removeItem(DRAFT);
-  const fresh = encodeProfile(defaults(profile), profile);
   assert.equal(first.switching(false), true);
   set(DRAFT, own);
   first.edited();
-  assert.equal(first.save(release, fresh, 'Drizzlet', now, release), 'failed');
-  assert.deepEqual([s.getItem(DRAFT), s.getItem(BEFORE_LINK)], [own, theirs]);
+  assert.equal(first.save(release, block, 'Drizzlet', now, release), 'saved');
+  assert.equal(s.getItem(BEFORE_LINK), theirs);
 }
 
 // Two link cycles: the own draft stays in the second slot; an edited link never replaces it.
