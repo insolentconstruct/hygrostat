@@ -50,6 +50,18 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     const waveshaping = page.getByRole('checkbox', { name: /^Waveshaping / });
     await waveshaping.uncheck();
     await refused();
+    // Only the build is blocked: an edit made now is saved, shared and survives a reload.
+    const before = await page.getAttribute('#share', 'href');
+    await showExtra(page, 16);
+    await page.click('#extra-16');
+    await until(async () => ![null, before].includes(await page.getAttribute('#share', 'href')));
+    assert(await page.locator('#save-profile').isEnabled());
+    await page.reload();
+    await refused();
+    assert(await page.isChecked('#extra-16'), 'the edit survives a reload');
+    assert(await page.isChecked('#extra-61'));
+    await showExtra(page, 61);
+    if (await page.getAttribute('#palette-panel', 'open') === null) await page.click('#palette-panel > summary');
     await waveshaping.check();
     await built();
     // Turning the option off also lifts it.
