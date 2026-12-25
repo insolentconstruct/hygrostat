@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium, firefox, webkit } from 'playwright';
+import { showExtra } from './extras_helper.mjs';
 const base = process.env.BASE || 'http://127.0.0.1:8080/';
 const site = process.env.SITE || '/site';
 const until = async (test) => { for (let i = 0; i < 100; ++i) { if (await test()) return; await new Promise((done) => setTimeout(done, 100)); } throw new Error('Timed out waiting for editor.'); };
@@ -18,6 +19,7 @@ const { defaults, encodeProfile, share, unshare } = await import(pathToFileURL(r
 const { place } = await import(pathToFileURL(resolve(site, 'js/layout.js')).href);
 const entries = place(defaults(current.profile), current.profile, 53, 'action', 1);
 const link = base + '#' + share(current, encodeProfile(entries, current.profile));
+const fixedOff = base + '#' + share(current, encodeProfile([...defaults(current.profile), [53, 1, 0, 0, 0, 0]], current.profile));
 
 for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['webkit', webkit]]) {
   const browser = await engine.launch();
@@ -75,6 +77,18 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
         await page.click('#your-changes-toggle');
         await page.click('#your-changes-list .reset');
         await until(async () => !(await saved()).some((e) => e[0] === 53 && e[1]));
+        assert.equal(await page.evaluate(() => document.activeElement.id), 'extras-filter');
+      }
+      // By keyboard, the Extras switch only turns a retired setting off, set or Fixed Off;
+      // its row goes and focus lands on the filter.
+      for (const url of retired ? [link, fixedOff] : []) {
+        await load('about:blank').catch(() => {});
+        await load(url);
+        assert.equal(await page.locator('#extra-53').count(), 1, 'listed while its state is set');
+        await showExtra(page, 53);
+        await page.press('#extra-53', 'Space');
+        await until(async () => !(await saved()).some((e) => e[0] === 53 && e[1]));
+        assert.equal(await page.locator('#extra-53').count(), 0);
         assert.equal(await page.evaluate(() => document.activeElement.id), 'extras-filter');
       }
       assert.deepEqual(errors, []);
