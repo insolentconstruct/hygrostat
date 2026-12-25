@@ -165,6 +165,7 @@ for (const feature of drizzletList.filter((f) => f.id === 53 || f.id > 55)) {
 }
 const bandwidth = featureHelp(drizzletList.find((f) => f.id === 56), rc2);
 assert.match(bandwidth.description, /SIZE CV unpatched.*SIZE attenurandomizer filters.*stops randomizing SIZE and pan/);
+assert.match(featureHelp(drizzletList.find((f) => f.id === 61), rc2).description, /the Waveshaping model installed/);
 
 // Manual delay: the release's own list says whether it is retired.
 const delayNow = drizzletList.find((f) => f.id === 53);
