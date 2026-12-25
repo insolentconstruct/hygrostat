@@ -165,5 +165,6 @@ for (const feature of drizzletList.filter((f) => f.id > 55)) {
 const bandwidth = featureHelp(drizzletList.find((f) => f.id === 56), rc2);
 assert.match(bandwidth.description, /SIZE CV unpatched.*SIZE attenurandomizer filters.*stops randomizing SIZE and pan/);
 assert.match(featureHelp(drizzletList.find((f) => f.id === 61), rc2).description, /the Waveshaping model installed/);
-assert.match(featureHelp(rc2.profile.features.find((f) => f.id === 53), rc2).description, /the \[A\] light shows when delay is on/);
+assert.equal(featureHelp(rc2.profile.features.find((f) => f.id === 53), rc2).description,
+  'A gesture switches delay on and off. Granular only, and not while a synth plays.');
 console.log('PASS feature descriptions, real documentation anchors, release-tag resolution and action-only help');

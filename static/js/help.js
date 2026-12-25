@@ -1,7 +1,7 @@
 // Copyright 2026 Insolent Construct.
 // MIT licence: see encoder.js.
 // Links follow the selected release, including its source revision during development.
-import { TOGGLES, MANUAL_DELAY } from './profile.js?v=a2bac3cb0d8ac86b';
+import { TOGGLES, MANUAL_DELAY } from './profile.js?v=1088c65043357fe1';
 const docs = 'https://github.com/insolentconstruct/eurorack/blob/{TAG}/beads/build/docs/FEATURES.md';
 // RC2 links open the shorter guide written after its release, pinned to a commit.
 const guides = {
@@ -71,7 +71,7 @@ const descriptions = {
   50: ['Trim both synth audio outputs to Stock, Half, Quarter or Eighth after effects and limiting. OUT R triggers keep their level; granular, delay and spectral audio stay unchanged.', 'synth-output-level'],
   51: ['When OUT R carries grain triggers, pass the first and then every 2nd, 4th, 8th or 16th.', 'grain-trigger-output'],
   52: ['Limit automatic input gain to Stock (+32 dB), +24 dB, +18 dB or +12 dB. Manual gain stays unchanged. Assign a page knob to preview and save the ceiling.', 'gain-ceiling'],
-  [MANUAL_DELAY]: ['A gesture switches delay on and off, and the [A] light shows when delay is on. Granular only, and not while a synth plays.', 'manual-delay-toggle'],
+  [MANUAL_DELAY]: ['A gesture switches delay on and off. Granular only, and not while a synth plays.', 'manual-delay-toggle'],
   54: ['Set reverb decay independently of the REVERB mix knob.', 'reverb-decay'],
   55: ['Fine reduces the calibrated TIME CV sensitivity to one eighth.', 'time-cv-range'],
   56: ['Grains too: with SIZE CV unpatched, the SIZE attenurandomizer filters the grains and stops randomizing SIZE and pan.', 'bandwidth',
