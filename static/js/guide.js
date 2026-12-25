@@ -23,13 +23,13 @@
 // See http://creativecommons.org/licenses/MIT/ for more information.
 //
 // Knob cards port options_guide.py: 270-degree arcs and the same LED ladder.
-import { effectiveScales, PULSE_NAMES } from './scales.js?v=86268abb7f7850f0';
-import { synthLock } from './palette.js?v=86268abb7f7850f0';
-import { defaults, equal, encodeProfile, pageLeds, PAGE_LEDS, GAIN, TOGGLES, MANUAL_DELAY } from './profile.js?v=86268abb7f7850f0';
-import { processorActionHelp } from './help.js?v=86268abb7f7850f0';
-import { pageLedName, usedPages } from './layout.js?v=86268abb7f7850f0';
-import { RELEASE_GUIDES } from './release_guides.js?v=86268abb7f7850f0';
-import { placeable, bankWarning } from './layout.js?v=86268abb7f7850f0';
+import { effectiveScales, PULSE_NAMES } from './scales.js?v=d5c3f3734cee8654';
+import { synthLock } from './palette.js?v=d5c3f3734cee8654';
+import { defaults, equal, encodeProfile, pageLeds, PAGE_LEDS, GAIN, TOGGLES, MANUAL_DELAY, retired } from './profile.js?v=d5c3f3734cee8654';
+import { processorActionHelp } from './help.js?v=d5c3f3734cee8654';
+import { pageLedName, usedPages } from './layout.js?v=d5c3f3734cee8654';
+import { RELEASE_GUIDES } from './release_guides.js?v=d5c3f3734cee8654';
+import { placeable, bankWarning } from './layout.js?v=d5c3f3734cee8654';
 
 const KNOBS = ['FEEDBACK', 'DRY/WET', 'REVERB'];
 export const ACTIONS = ['None', '[A]+SEED', '[A]+FREEZE', 'Hold [A]'];
@@ -217,7 +217,7 @@ export function guide(entries, release, fp, mobile = false, scales = null, selec
         feature(e), e, `${AMOUNTS[e[4]]}: ${feature(e).name}`, mobile) + 15;
   }
   y = d.lines(margin, y, gainLine(entries), mobile ? 43 : 140);
-  for (const e of entries.filter((e) => e[5])) {
+  for (const e of entries.filter((e) => e[5] && !retired(feature(e)))) {
     const f = feature(e);
     const extra = e[0] === 4 && f ? processorActionHelp(f, release.profile) :
         e[0] === MANUAL_DELAY ? 'A gesture switches delay on and off. Granular only, and not while a synth plays.' :
@@ -231,7 +231,7 @@ export function guide(entries, release, fp, mobile = false, scales = null, selec
         '';
     y = d.lines(margin, y + 10, `${ACTIONS[e[5]]}: ${f?.name ?? 'Unknown action'}. ${extra || 'No description available.'}`, mobile ? 43 : 140);
   }
-  for (const e of entries.filter((e) => e[1] === 1 && !e[5] && e[0] !== GAIN)) {
+  for (const e of entries.filter((e) => e[1] === 1 && !e[5] && e[0] !== GAIN && !retired(feature(e)))) {
     const f = feature(e);
     y = d.lines(margin, y + 10, `${f.name}: Fixed · ${f.values ? f.values[e[2]] : e[2]}`, mobile ? 43 : 140);
   }

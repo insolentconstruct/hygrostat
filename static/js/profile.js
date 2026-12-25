@@ -22,7 +22,7 @@
 //
 // See http://creativecommons.org/licenses/MIT/ for more information.
 //
-import { SCALE_RECORD_SIZE, validateScales, readScales, writeScales, effectiveScales } from './scales.js?v=86268abb7f7850f0';
+import { SCALE_RECORD_SIZE, validateScales, readScales, writeScales, effectiveScales } from './scales.js?v=d5c3f3734cee8654';
 
 // Six-byte entries are kept in wire order: id, state, value, page, amount, action.
 const STATES = ['Off', 'Fixed', 'Adjustable'];
@@ -50,6 +50,8 @@ export const pageSlots = (profile) => pageLeds(profile).length * 3;
 // which manual gain (feature 40) keeps while that feature is Off.
 export const GAIN = 40;
 export const MANUAL_DELAY = 53;
+// A release's own feature list names what its firmware no longer does.
+export const retired = (f) => Boolean(f?.name?.endsWith('(retired)'));
 export const FEEDBACK_SLOT = 3;
 export const amountSlots = (profile) => profile.feedback_slot === true ? 3 : 2;
 const gainMoved = (entries) => entries.some((e) => e[0] === GAIN && e[1]);

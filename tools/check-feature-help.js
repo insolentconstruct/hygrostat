@@ -24,6 +24,8 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { hasFeatureHelp } from '../static/js/help.js';
 
+// Also checks any feature lists named on the command line, such as a new
+// firmware's profile-features.json.
 const root = fileURLToPath(new URL('../static/', import.meta.url));
 
 function check(features, source) {
@@ -43,3 +45,4 @@ for (const file of readdirSync(root, { recursive: true }).sort()) {
     check(release.profile.features, `${file} (${release.tag})`);
   }
 }
+for (const file of process.argv.slice(2)) check(JSON.parse(readFileSync(file, 'utf8')).features, file);

@@ -21,11 +21,12 @@ const slots = (v, most) => Array.isArray(v) && v.every((s, i) => Number.isIntege
   (!i || s > v[i - 1]));
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
-function checkRow(c, i, offsets) {
+function checkRow(c, i, offsets, previous) {
   const fail = (what) => { throw new Error(`Catalogue feature ${i + 1}: ${what}.`); };
   if (!c || typeof c !== 'object' || Object.keys(c).length !== ROW_KEYS.length ||
       !ROW_KEYS.every((k) => Object.hasOwn(c, k))) fail('unexpected fields');
-  if (c.id !== i + 1) fail('IDs must run 1, 2, 3...');
+  // The firmware reserves some IDs, so they ascend with gaps; checkDefinitions() checks which.
+  if (!byte(c.id) || c.id <= previous) fail('IDs must ascend from 1');
   if (typeof c.name !== 'string' || !c.name) fail('no name');
   if (c.values !== null && (!Array.isArray(c.values) || !c.values.length ||
       !c.values.every((v) => typeof v === 'string'))) fail('invalid values');
@@ -59,7 +60,7 @@ export function readCatalogue(bytes, manifestBytes = null) {
     throw new Error('The catalogue was not generated from this feature manifest.');
   }
   const offsets = new Set();
-  catalogue.features.forEach((c, i) => checkRow(c, i, offsets));
+  catalogue.features.forEach((c, i) => checkRow(c, i, offsets, catalogue.features[i - 1]?.id ?? 0));
   return catalogue;
 }
 
@@ -78,6 +79,7 @@ export function catalogueFeatures(catalogue) {
 
 // kFeatureDefinitions rows after None: [values, field, page, amount, action, stateless].
 // Generated features.cc first, then profile.cc, which holds them up to P4.
+// A reserved ID's placeholder row has field 'reserved'.
 export function firmwareDefinitions(read) {
   let source = null;
   for (const file of ['beads/features.cc', 'beads/profile.cc']) {
@@ -91,7 +93,7 @@ export function firmwareDefinitions(read) {
   if (!source?.includes('kFeatureDefinitions[FEATURE_LAST] = {')) throw new Error('No feature definitions found.');
   const table = source.split('kFeatureDefinitions[FEATURE_LAST] = {')[1].split('};')[0];
   return [...table.matchAll(/\{ (\d+), (\w+), (true|false), (true|false), (true|false), (true|false) \}/g)]
-    .slice(1).map((m) => [Number(m[1]), m[2] === 'kNoField' ? null : Number(m[2]),
+    .slice(1).map((m) => [Number(m[1]), m[2] === 'kNoField' ? null : m[2] === 'kReservedField' ? 'reserved' : Number(m[2]),
       m[3] === 'true', m[4] === 'true', m[5] === 'true', m[6] === 'true']);
 }
 
@@ -106,15 +108,17 @@ export function firmwareRecord(read) {
 // A catalogue row agrees with the firmware's definition; format 2's record
 // bytes and version must also equal the firmware's record layout.
 export function checkDefinitions(catalogue, definitions, record = null) {
-  if (catalogue.features.length !== definitions.length) throw new Error('Catalogue and firmware feature counts differ.');
+  // The firmware keeps a placeholder row for each reserved ID; the catalogue has none.
+  const ids = definitions.flatMap(([, field], i) => field === 'reserved' ? [] : [i + 1]);
+  if (catalogue.features.map((c) => c.id).join() !== ids.join()) throw new Error('Catalogue and firmware feature IDs differ.');
   if (catalogue.format === 2 && (record?.version !== catalogue.record_version ||
       record.offsets.length !== definitions.length)) {
     throw new Error('Catalogue and firmware record layouts differ.');
   }
-  catalogue.features.forEach((c, i) => {
-    const [values, field, page, amount, action, stateless] = definitions[i];
+  catalogue.features.forEach((c) => {
+    const [values, field, page, amount, action, stateless] = definitions[c.id - 1];
     const saved = catalogue.format === 1 ? c.field === field :
-      (c.saved ?? 0) === record.offsets[i] && (field === null || c.saved !== null) &&
+      (c.saved ?? 0) === record.offsets[c.id - 1] && (field === null || c.saved !== null) &&
       // As features.py: a feature saved without a packed field is enumerated (the resonator, Rings polyphony).
       (c.id < 15 || field !== null || c.saved === null || c.values !== null);
     if ((c.values?.length || 0) !== values || (c.page_slots.length > 0) !== page ||
