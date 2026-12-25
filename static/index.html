@@ -10,8 +10,8 @@
 <meta name="description" content="Build custom Drizzlet firmware for Mutable Instruments Beads in your browser: choose features, control layout and defaults.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <title>Drizzlet Hygrostat</title>
-<script src="js/theme.js?v=70ca0391c1b8d423"></script>
-<link rel="stylesheet" href="css/index.css?v=70ca0391c1b8d423">
+<script src="js/theme.js?v=513ceb63b6fe3409"></script>
+<link rel="stylesheet" href="css/index.css?v=513ceb63b6fe3409">
 </head>
 <body>
 <noscript><p class="wrap warn">Enable JavaScript to build firmware, or use a ready-made update from the <a href="https://github.com/insolentconstruct/eurorack/releases">releases page</a>. Turn monophonic grains off before going back to Mutable Instruments’ firmware.</p></noscript>
@@ -218,8 +218,9 @@
     <p class="facts"><span id="changes"></span><span id="positions"></span></p>
     <div class="bar-actions">
       <a id="share" class="linkish" href="#">Share link</a>
-      <button id="build" class="primary" type="button" disabled>Build firmware WAV</button>
+      <button id="build" class="primary" type="button" aria-describedby="build-note" disabled>Build firmware WAV</button>
     </div>
+    <p id="build-note" role="status"></p>
     <progress id="progress" max="1" value="0" aria-label="Encoding progress" hidden></progress>
     <p id="status" role="status" aria-live="polite"></p>
   </div>
@@ -236,6 +237,6 @@
   </div>
   <div id="library-body"></div>
 </dialog>
-<script type="module" src="js/app.js?v=70ca0391c1b8d423"></script>
+<script type="module" src="js/app.js?v=513ceb63b6fe3409"></script>
 </body>
 </html>

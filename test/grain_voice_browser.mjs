@@ -33,10 +33,11 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     await until(async () => await page.getAttribute('#summary', 'data-fingerprint'));
     const built = async () => {
       await until(async () => await page.locator('#build').isEnabled());
-      assert.notEqual(await page.textContent('#status'), refusal);
+      assert.equal(await page.textContent('#build-note'), '');
     };
     const refused = async () => {
-      await until(async () => await page.textContent('#status') === refusal);
+      await until(async () => await page.textContent('#build-note') === refusal);
+      assert(await page.locator('#build-note').isVisible());
       assert(await page.locator('#build').isDisabled());
     };
     // Control: with the model installed the option builds.
@@ -60,6 +61,10 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     await refused();
     assert(await page.isChecked('#extra-16'), 'the edit survives a reload');
     assert(await page.isChecked('#extra-61'));
+    // The reason stays when another click writes the status line.
+    await page.click('#share');
+    await until(async () => await page.textContent('#status') === 'Copy this address to share.');
+    await refused();
     await showExtra(page, 61);
     if (await page.getAttribute('#palette-panel', 'open') === null) await page.click('#palette-panel > summary');
     await waveshaping.check();

@@ -8,7 +8,7 @@
 // how a placement, swap or removal changes the six-byte entries. Every result
 // goes through normalise(), so the validator stays the final gate.
 import { normalise, initialEntry, defaults, equal, exactReplaced, pageLeds, pageSlots, amountSlots, GAIN, FEEDBACK_SLOT, SYNTH,
-  MANUAL_DELAY, retired } from './profile.js?v=70ca0391c1b8d423';
+  MANUAL_DELAY, retired } from './profile.js?v=513ceb63b6fe3409';
 
 // Options for features Mutable Instruments’ firmware lacks.
 export const DRIZZLET_ONLY = new Set([25, 28, 31, 37, 38, 42, 43, 44, 45, 46, 47, 48, 49]);

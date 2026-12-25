@@ -366,6 +366,8 @@ footer { color: var(--muted); font-size: .85rem; border-top: 1px solid var(--rul
 .facts { display: flex; flex-wrap: wrap; gap: .2rem 1.1rem; flex: 1 1 22rem; margin: 0; font-size: .92rem; }
 .facts span { white-space: nowrap; }
 .bar-actions { display: flex; align-items: center; gap: 1rem; }
+#build-note { flex: 1 1 100%; margin: 0; font-size: .92rem; color: var(--error); font-weight: 600; text-align: right; }
+#build-note:empty { display: none; }
 #status { flex: 1 1 100%; margin: 0; min-height: 0; font-size: .92rem; }
 #status:empty { display: none; }
 #status.ok { color: var(--go); }
