@@ -10,8 +10,8 @@
 <meta name="description" content="Draw, import and preview wavetables for the wavetable synth and terrains for Plaits’ Wave Terrain.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <title>Hygrostat wavetables and terrains</title>
-<script src="js/theme.js?v=26da863580a0efc1"></script>
-<link rel="stylesheet" href="css/editor.css?v=26da863580a0efc1">
+<script src="js/theme.js?v=86268abb7f7850f0"></script>
+<link rel="stylesheet" href="css/editor.css?v=86268abb7f7850f0">
 </head>
 <body>
 <main class="wrap">
@@ -24,7 +24,8 @@
       <select id="theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></p>
   </header>
   <p>Your wavetables and terrains are kept in this browser. Updates for Drizzlet RC1 and later can include them.
-    Keep Hygrostat open in another tab while you edit; otherwise a saved setup keeps the content it had.</p>
+    Reload Hygrostat after editing. A saved setup keeps the content it had
+    until you choose <b>Use editor content</b>.</p>
   <noscript><p>This page needs JavaScript.</p></noscript>
 
   <section aria-labelledby="waves-title">
@@ -56,6 +57,7 @@
       <label for="wave-position">Position</label> <input type="range" id="wave-position" min="0" max="1" step="0.01" value="0">
       <button type="button" id="wave-play" aria-pressed="false">Play</button>
     </div>
+    <p class="status error replace-warning" role="status" hidden>Editing here replaces the other wavetables and terrains saved in this browser.</p>
     <p id="wave-status" class="status" role="status" aria-live="polite"></p>
   </section>
 
@@ -74,6 +76,7 @@
       <label><input type="file" id="image-file" accept="image/png,image/jpeg,image/gif"> <span>Import image</span></label>
       <span id="terrain-count" class="note"></span>
     </div>
+    <p class="status error replace-warning" role="status" hidden>Editing here replaces the other wavetables and terrains saved in this browser.</p>
     <p id="terrain-status" class="status" role="status" aria-live="polite"></p>
     <div id="terrain-list" class="thumbs" role="group" aria-label="Terrains"></div>
     <div class="views">
@@ -90,6 +93,6 @@
   <p class="note">Import, drawing and preview follow Mutable Instruments’
     <a href="https://github.com/pichenettes/plaits-editor">Plaits editor</a> (MIT). The factory waves are Mutable Instruments’ Beads tables (MIT).</p>
 </main>
-<script type="module" src="js/editor.js?v=26da863580a0efc1"></script>
+<script type="module" src="js/editor.js?v=86268abb7f7850f0"></script>
 </body>
 </html>

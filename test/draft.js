@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { defaults, encodeProfile, share, templates, unshare, MAX_SHARE } from '../static/js/profile.js';
 import { factoryScales, validateScales } from '../static/js/scales.js';
-import { DRAFT, BEFORE_LINK, REFUSED, draftText, describe, readDraft, setAside, put, forgetDraft, keepAside, keeper, isFresh } from '../static/js/draft.js';
+import { DRAFT, BEFORE_LINK, REFUSED, draftText, describe, readDraft, setAside, put, forgetDraft, keeper, isFresh } from '../static/js/draft.js';
 
 const manifest = JSON.parse(readFileSync(new URL('../static/manifest.json', import.meta.url)));
 const release = manifest.releases.at(-1);
@@ -105,6 +105,88 @@ assert(!isFresh(release, encodeProfile(defaults(profile), profile, factoryScales
   ku.edited();
   assert.equal(ku.save(release, link, 'Drizzlet', now, release), 'failed');
   assert.equal(u.getItem(DRAFT), own);
+}
+
+// A draft that cannot be written after the copy leaves both setups as they were, on a full quota too.
+{
+  const own = saveText(pitched, custom, 'Pitched grains');
+  const older = saveText(defaults(profile));
+  const s = store({ [DRAFT]: own, [BEFORE_LINK]: older });
+  const used = () => [...s.data.values()].reduce((sum, v) => sum + v.length, 0);
+  const quota = used() + own.length - older.length; // room for the copy, none for a larger draft
+  const set = s.setItem;
+  s.setItem = (key, value) => {
+    if (used() - (s.getItem(key)?.length ?? 0) + value.length > quota) throw new Error('full');
+    set(key, value);
+  };
+  const k = keeper(s);
+  k.linked();
+  k.edited();
+  const block = encodeProfile(templates(profile).Spectral, profile, factoryScales());
+  assert.equal(k.save(release, block, 'Drizzlet', now, release), 'failed');
+  assert.deepEqual([s.getItem(DRAFT), s.getItem(BEFORE_LINK)], [own, older]);
+  // Once there is room the next save keeps the own draft aside, as usual.
+  s.setItem = set;
+  k.edited();
+  assert.equal(k.save(release, block, 'Drizzlet', now, release), 'saved');
+  assert.equal(s.getItem(BEFORE_LINK), own);
+}
+
+// A firmware change that cannot write the draft leaves both setups as they were.
+{
+  const own = saveText(pitched, custom, 'Pitched grains');
+  const older = saveText(defaults(profile));
+  const block = encodeProfile(templates(profile).Spectral, profile, factoryScales());
+  const s = store({ [DRAFT]: own, [BEFORE_LINK]: older });
+  const set = s.setItem;
+  const k = keeper(s);
+  assert.equal(k.switching(), true);
+  assert.equal(s.getItem(BEFORE_LINK), older, 'nothing is copied before the save');
+  s.setItem = (key, value) => { if (key === DRAFT) throw new Error('full'); set(key, value); };
+  for (let attempt = 0; attempt < 2; ++attempt) {
+    k.edited();
+    assert.equal(k.save(release, block, 'Drizzlet', now, release), 'failed');
+    assert.deepEqual([s.getItem(DRAFT), s.getItem(BEFORE_LINK)], [own, older]);
+  }
+  s.setItem = set;
+  k.edited();
+  assert.equal(k.save(release, block, 'Drizzlet', now, release), 'saved');
+  assert.equal(s.getItem(BEFORE_LINK), own);
+}
+
+// Two tabs changing firmware at once: a failed save never takes back the other's copy. A slot
+// another tab changed never stops a later save.
+{
+  const own = saveText(pitched, custom, 'Pitched grains');
+  const older = saveText(defaults(profile));
+  const theirs = saveText(templates(profile)['Drum grains']);
+  const block = encodeProfile(templates(profile).Spectral, profile, factoryScales());
+  const s = store({ [DRAFT]: own, [BEFORE_LINK]: older });
+  const set = s.setItem;
+  const first = keeper(s);
+  const second = keeper(s);
+  assert.equal(first.switching(), true);
+  assert.equal(second.switching(), true);
+  s.setItem = (key, value) => { if (key === DRAFT) throw new Error('full'); set(key, value); };
+  first.edited();
+  assert.equal(first.save(release, block, 'Drizzlet', now, release), 'failed');
+  s.setItem = set;
+  second.edited();
+  assert.equal(second.save(release, block, 'Drizzlet', now, release), 'saved');
+  assert.equal(s.getItem(BEFORE_LINK), own);
+  // The draft the other tab saved since is the one copied aside.
+  set(DRAFT, theirs);
+  first.edited();
+  assert.equal(first.save(release, block, 'Drizzlet', now, release), 'saved');
+  assert.equal(s.getItem(BEFORE_LINK), theirs);
+  assert.notEqual(s.getItem(DRAFT), theirs);
+  // Nor does one saved into an empty draft slot, when there was nothing to keep.
+  s.removeItem(DRAFT);
+  assert.equal(first.switching(false), true);
+  set(DRAFT, own);
+  first.edited();
+  assert.equal(first.save(release, block, 'Drizzlet', now, release), 'saved');
+  assert.equal(s.getItem(BEFORE_LINK), theirs);
 }
 
 // Two link cycles: the own draft stays in the second slot; an edited link never replaces it.
@@ -250,10 +332,13 @@ assert.equal(describe(tweak((d) => { delete d.name; })).name, release.tag);
 {
   const own = saveText(pitched, custom, 'Pitched grains');
   const s = store({ [DRAFT]: own, [BEFORE_LINK]: saveText(pitched) });
-  assert.equal(keepAside(s), true);
-  assert.equal(s.getItem(BEFORE_LINK), own, 'the setup on screen replaces the second slot');
   const k = keeper(s);
+  assert.equal(k.switching(), true);
   assert.equal(k.kept, false, 'a draft this page has not opened is not the setup on screen');
+  k.edited();
+  assert.equal(k.save(release, encodeProfile(pitched, profile), 'Drizzlet', now, release), 'saved');
+  assert.equal(s.getItem(BEFORE_LINK), own, 'the setup on screen replaces the second slot');
+  s.setItem(DRAFT, own);
   k.settled(false, own);
   assert.equal(k.kept, true, 'a restored draft is');
   k.edited();
@@ -276,11 +361,11 @@ assert.equal(describe(tweak((d) => { delete d.name; })).name, release.tag);
   assert.deepEqual(readDraft(s, releases, BEFORE_LINK).entries, pitched);
   // Nothing saved leaves the second slot alone; a failed copy is reported.
   const empty = store({ [BEFORE_LINK]: own });
-  assert.equal(keepAside(empty), true);
+  assert.equal(keeper(empty).switching(), true);
   assert.equal(empty.getItem(BEFORE_LINK), own);
   const full = store({ [DRAFT]: own });
   full.setItem = () => { throw new Error('full'); };
-  assert.equal(keepAside(full), false);
+  assert.equal(keeper(full).switching(), false);
   assert.equal(full.getItem(DRAFT), own);
   const failing = keeper(full);
   failing.edited();

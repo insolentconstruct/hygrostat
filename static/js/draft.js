@@ -3,7 +3,7 @@
 // The setup kept in this browser so a reload reopens it. No DOM; storage is passed in.
 // A draft is the share fragment plus a little context; see docs/DESIGN.md.
 
-import { defaults, encodeProfile, equal, normalise, share, templates, unshare, MAX_SHARE } from './profile.js?v=26da863580a0efc1';
+import { defaults, encodeProfile, equal, normalise, share, templates, unshare, MAX_SHARE } from './profile.js?v=86268abb7f7850f0';
 
 export const DRAFT = 'hygrostat-draft';
 export const BEFORE_LINK = 'hygrostat-draft-before-link';
@@ -97,25 +97,17 @@ export function put(storage, key, text) {
   }
 }
 
-// Copies the draft over the second slot before a new setup replaces it. False when it could not be kept.
-export function keepAside(storage) {
-  try {
-    const own = storage.getItem(DRAFT);
-    return own === null || put(storage, BEFORE_LINK, own);
-  } catch {
-    return false;
-  }
-}
-
 export function forgetDraft(storage) {
   return [DRAFT, BEFORE_LINK, REFUSED].map((key) => put(storage, key, null)).every(Boolean);
 }
 
 // When to save: after an edit only, never a shared setup that was merely opened.
 // The first save after a link copies the draft to BEFORE_LINK, unless that slot already
-// holds work and the draft itself came from a link.
+// holds work and the draft itself came from a link. After a firmware change it always does.
+// The copy and the write happen together, so a failed write can put the second slot back.
 export function keeper(storage) {
   // shown is the draft text stored for the setup on screen: null for none, undefined when it is not that setup's.
+  // stash marks a save that copies the draft first: after a 'link' or a firmware 'switch'.
   let dirty = false, stash = false, paused = false, link = false, shown = null;
   return {
     get paused() { return paused; },
@@ -125,24 +117,46 @@ export function keeper(storage) {
       try { return storage.getItem(DRAFT) === shown; } catch { return false; }
     },
     edited() { dirty = true; },
-    linked() { dirty = false; stash = true; link = true; shown = undefined; },
+    linked() { dirty = false; stash = 'link'; link = true; shown = undefined; },
     settled(fromLink = false, raw = null) { dirty = false; stash = false; link = fromLink; shown = raw; },
+    // A firmware change, keeping the draft or not. False, changing nothing, when this browser
+    // cannot keep the draft.
+    switching(keep = true) {
+      if (keep) {
+        // Tried now and taken back: the save makes the copy, of the draft as it is then.
+        try {
+          const own = storage.getItem(DRAFT), aside = storage.getItem(BEFORE_LINK);
+          if (own !== null && !put(storage, BEFORE_LINK, own)) return false;
+          put(storage, BEFORE_LINK, aside);
+        } catch { return false; }
+      }
+      dirty = false; stash = keep && 'switch'; link = false; shown = null;
+      return true;
+    },
     clean() { dirty = false; },
     pause(on = true) { paused = on; },
     // Returns null (nothing to do), 'saved', 'removed' or 'failed'.
     save(release, block, preset, now, newest, setup = null) {
       if (!dirty || paused || !storage) return null;
       dirty = false;
+      let aside, copied = false;
       if (stash) {
-        let own, aside;
+        let own;
         try { own = storage.getItem(DRAFT); aside = storage.getItem(BEFORE_LINK); } catch { return 'failed'; }
-        if (own !== null && (!fromLink(own) || aside === null) && !put(storage, BEFORE_LINK, own)) return 'failed';
-        stash = false;
+        if (own !== null && (stash === 'switch' || !fromLink(own) || aside === null)) {
+          if (!put(storage, BEFORE_LINK, own)) return 'failed';
+          copied = true;
+        }
       }
       const fresh = !setup && isFresh(release, block, newest);
       const text = fresh ? null : draftText(release, block, preset, now, link, setup);
       shown = put(storage, DRAFT, text) ? text : undefined;
-      return shown === undefined ? 'failed' : fresh ? 'removed' : 'saved';
+      if (shown === undefined) {
+        if (copied) put(storage, BEFORE_LINK, aside);
+        return 'failed';
+      }
+      stash = false;
+      return fresh ? 'removed' : 'saved';
     }
   };
 }

@@ -324,11 +324,9 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     assert.equal(await page.isVisible('#release-confirm'), false);
     assert.deepEqual((await stored(page)).slice(1), [null, null]);
 
-    // Content saved by the editor tab is ignored by firmware without a region: the page still builds.
-    await page.evaluate((raw) => {
-      localStorage.setItem('hygrostat-content', raw);
-      window.dispatchEvent(new StorageEvent('storage', { key: 'hygrostat-content', newValue: raw }));
-    }, encodeContent({ terrains: [{ equation: null, grid: new Int8Array(4096) }] }));
+    // Content saved by the editor is ignored by firmware without a region: the page still builds.
+    await page.evaluate((raw) => localStorage.setItem('hygrostat-content', raw),
+      encodeContent({ terrains: [{ equation: null, grid: new Int8Array(4096) }] }));
     await showExtra(page, 15);
     await page.click('#extra-15');
     await until(async () => await shareHref() !== defaultsHref && await shareHref() !== null);
@@ -447,7 +445,7 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
         if (content && listedRelease.content) {
           // Neither the content editor nor a starter bank takes the saved content into the opened setup.
           await link.page.evaluate(() => document.getElementById('edit-content').onclick());
-          assert.equal(new URLSearchParams((await link.page.getAttribute('#edit-content', 'href')).split('#')[1]).get('content'), encodeContent({}));
+          assert.equal(await link.page.getAttribute('#edit-content', 'href'), 'editor.html');
           await link.page.click('#palette-panel > summary');
           await link.page.getByRole('group', { name: 'Starter banks', exact: true }).getByRole('button', { name: 'Drums', exact: true }).click();
           await until(link.page, async () => (await link.page.getAttribute('#share', 'href') ?? '').includes('setup='));
@@ -504,5 +502,249 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
       await context.close();
     }
     console.log(`PASS ${name}: RC1-era drafts reopen on RC1 byte for byte with a newer release listed.`);
+  } finally { await browser.close(); }
+}
+
+// Each setup reads the editor’s content once.
+const newest = manifest.releases.at(-1);
+const { draftText } = await import(pathToFileURL(resolve(site, 'js/draft.js')).href);
+const blockOf = (name) => encodeProfile(templates(newest.profile)[name], newest.profile);
+const draftOf = (name, link) => draftText(newest, blockOf(name), 'Drizzlet', 1, link);
+const sharedAs = (name) => '#' + share(newest, blockOf(name));
+const choices = async (check) => {
+  for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['webkit', webkit]]) {
+    const browser = await engine.launch();
+    try {
+      const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+      await context.route('**/*', listed);
+      const errors = [];
+      context.on('page', (page) => page.on('pageerror', (error) => errors.push(String(error))));
+      const page = await context.newPage();
+      const until = async (predicate) => {
+        const deadline = Date.now() + 60000;
+        while (!await predicate()) {
+          assert(Date.now() < deadline, `${name}: timed out waiting for page state`);
+          await new Promise((done) => setTimeout(done, 50));
+        }
+      };
+      const ready = () => until(async () => await page.getAttribute('#summary', 'data-fingerprint'));
+      // Seeds storage from a page without the app, then opens the app at hash.
+      const start = async (slots, hash = '') => {
+        await page.goto(base + 'favicon.svg');
+        await page.evaluate((slots) => {
+          localStorage.clear();
+          for (const [key, text] of Object.entries(slots)) localStorage.setItem(key, text);
+        }, slots);
+        await page.goto(base + hash);
+        await ready();
+      };
+      await check({ name, context, page, until, ready, start });
+      assert.deepEqual(errors, []);
+    } finally { await browser.close(); }
+  }
+};
+
+await choices(async ({ name, context, page, until, ready, start }) => {
+  // An open setup never takes a later editor save.
+  await start({});
+  const editor = await context.newPage();
+  await editor.goto(base + 'editor.html');
+  await editor.fill('#equation', 'sin(theta)');
+  await editor.click('#terrain-add');
+  await editor.close();
+  const before = await page.getAttribute('#share', 'href');
+  await showExtra(page, 15);
+  await page.click('#extra-15');
+  await until(async () => ![null, before].includes(await page.getAttribute('#share', 'href')));
+  await ready();
+  assert.doesNotMatch(await page.textContent('#flash-meter'), /TERR/, `${name}: an edit does not read the editor again`);
+  assert.equal(unshare(await page.getAttribute('#share', 'href'), manifest.releases).setup?.content ?? null, null);
+  console.log(`PASS ${name}: an open setup never takes a later editor save.`);
+});
+
+await choices(async ({ name, page, until, start }) => {
+  // The offer to reopen the draft a link left alone goes once an edit is saved, not before.
+  const older = draftOf('Pitched grains', false);
+  const slot = (key) => page.evaluate((key) => localStorage.getItem(key), key);
+  const settled = () => until(async () => !await page.isDisabled('#save-profile'));
+  for (const full of [true, false]) {
+    const own = draftOf('Spectral', full);
+    await start({ 'hygrostat-draft': own, ...full ? { 'hygrostat-draft-before-link': older } : {} }, sharedAs('Cloud textures'));
+    await showExtra(page, 47);
+    assert.match(await page.textContent('#draft-notice'), /Your last setup is still saved/);
+    await page.fill('#extra-47', '31');
+    assert.equal(await page.locator('#draft-open').count(), 1, `${name}: typing alone keeps Open it`);
+    assert.equal(await slot('hygrostat-draft'), own, 'nothing is saved yet');
+    // After the save, the second slot is offered, and opening it loses neither setup.
+    await page.press('#extra-47', 'Enter');
+    await until(async () => (await page.textContent('#draft-notice')).includes('Another saved setup is also kept'));
+    assert.doesNotMatch(await page.textContent('#draft-notice'), /Your last setup is still saved/, `${name}: a saved edit retires the offer`);
+    const edited = await slot('hygrostat-draft');
+    const kept = await slot('hygrostat-draft-before-link');
+    assert.notEqual(edited, own);
+    assert.equal(kept, full ? older : own);
+    await page.click('#draft-open');
+    await until(async () => await page.getAttribute('#share', 'href') === sharedAs(full ? 'Pitched grains' : 'Spectral'));
+    assert.deepEqual([await slot('hygrostat-draft'), await slot('hygrostat-draft-before-link')], [kept, edited]);
+  }
+
+  // Nothing saved, so the offer stays and still opens the draft.
+  const own = draftOf('Spectral', false);
+  const lost = [];
+  const unsaved = {
+    'a refused value': async () => {
+      await showExtra(page, 47);
+      await page.fill('#extra-47', '256');
+      await page.press('#extra-47', 'Enter');
+      await until(async () => await page.getAttribute('#status', 'class') === 'error');
+    },
+    'an unapplied scale edit': async () => {
+      await page.click('#scale-panel > summary');
+      await page.fill('#scale-name', 'Not applied');
+      await page.locator('.scale-list button[aria-pressed="false"]').first().click();
+    },
+    'a failed save': async () => {
+      await showExtra(page, 47);
+      await page.evaluate(() => { Storage.prototype.setItem = () => { throw new Error('storage is full'); }; });
+      await page.fill('#extra-47', '31');
+      await page.press('#extra-47', 'Enter');
+      await until(async () => (await page.textContent('#draft-notice')).includes('not keeping your setup'));
+    },
+    'a failed save on a firmware change': async () => {
+      // Only the draft's write fails, so the switch can still copy the draft aside.
+      await page.evaluate(() => {
+        const set = Storage.prototype.setItem;
+        Storage.prototype.setItem = function(key, value) {
+          if (key === 'hygrostat-draft') throw new Error('storage is full');
+          set.call(this, key, value);
+        };
+      });
+      await page.selectOption('#release', manifest.releases.at(-2).tag);
+      await page.click('#release-switch');
+      await until(async () => (await page.textContent('#draft-notice')).includes('not keeping your setup'));
+      assert.equal(await page.inputValue('#release'), manifest.releases.at(-2).tag, `${name}: the firmware changed`);
+    }
+  };
+  for (const [what, attempt] of Object.entries(unsaved)) {
+    await start({ 'hygrostat-draft': own, 'hygrostat-draft-before-link': older }, sharedAs('Cloud textures'));
+    await attempt();
+    await settled();
+    assert.equal(await slot('hygrostat-draft'), own, `${name}: ${what} saves nothing`);
+    assert.equal(await slot('hygrostat-draft-before-link'), older, `${name}: ${what} keeps the second setup`);
+    if (!await page.locator('#draft-open').count() || !(await page.textContent('#draft-notice')).includes('Your last setup is still saved')) {
+      lost.push(what);
+      continue;
+    }
+    await page.click('#draft-open');
+    await until(async () => await page.getAttribute('#share', 'href') === sharedAs('Spectral'));
+  }
+  assert.deepEqual(lost, [], `${name}: Open it stays while nothing is saved`);
+  console.log(`PASS ${name}: only a saved edit takes back Open it.`);
+});
+
+await choices(async ({ name, page, until, ready, start }) => {
+  // A draft another tab saves while a firmware change is pending does not stop this tab saving.
+  await start({});
+  await page.evaluate(([tag, text]) => {
+    const select = document.getElementById('release');
+    select.value = tag;
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    localStorage.setItem('hygrostat-draft', text);
+  }, [manifest.releases.at(-2).tag, draftOf('Spectral', false)]);
+  await until(async () => !await page.isDisabled('#save-profile'));
+  assert.equal(await page.inputValue('#release'), manifest.releases.at(-2).tag);
+  const before = await page.getAttribute('#share', 'href');
+  await showExtra(page, 47);
+  await page.fill('#extra-47', '31');
+  await page.press('#extra-47', 'Enter');
+  await until(async () => ![null, before].includes(await page.getAttribute('#share', 'href')));
+  const edited = await page.getAttribute('#share', 'href');
+  await page.goto(base);
+  await ready();
+  assert.equal(await page.getAttribute('#share', 'href'), edited, `${name}: the later edit survives a reload`);
+  console.log(`PASS ${name}: another tab’s save never stops later saves.`);
+});
+
+// A saved setup keeps its own content: when the editor's has changed since, the page says so and offers it.
+for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['webkit', webkit]]) {
+  const browser = await engine.launch();
+  try {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    await context.route('**/*', listed);
+    const errors = [];
+    const open = async (path = '') => {
+      const page = await context.newPage();
+      page.on('pageerror', (error) => errors.push(String(error)));
+      await page.goto(base + path);
+      return page;
+    };
+    const until = async (predicate) => {
+      const deadline = Date.now() + 60000;
+      while (!await predicate()) {
+        assert(Date.now() < deadline, `${name}: timed out waiting for page state`);
+        await new Promise((done) => setTimeout(done, 50));
+      }
+    };
+    const ready = (page) => until(async () => await page.getAttribute('#summary', 'data-fingerprint'));
+    const addTerrain = async (equation) => {
+      const editor = await open('editor.html');
+      await editor.fill('#equation', equation);
+      await editor.click('#terrain-add');
+      await editor.close();
+    };
+    let page = await open();
+    await ready(page);
+    await showExtra(page, 15);
+    await page.click('#extra-15');
+    await until(async () => await page.evaluate(() => localStorage.getItem('hygrostat-draft')) !== null);
+    await page.close();
+    await addTerrain('sin(5 * (y + theta))');
+
+    page = await open();
+    await ready(page);
+    assert.match(await page.textContent('#draft-notice'), /editor’s wavetables or terrains differ/);
+    assert.doesNotMatch(await page.textContent('#flash-meter'), /TERR/);
+    await page.click('#draft-content');
+    await until(async () => (await page.textContent('#flash-meter')).includes('TERR: 4132 B'));
+    assert.doesNotMatch(await page.textContent('#draft-notice'), /differ/);
+    await page.reload();
+    await ready(page);
+    assert.match(await page.textContent('#flash-meter'), /TERR: 4132 B/, `${name}: the editor’s content is saved with the setup`);
+    assert.doesNotMatch(await page.textContent('#draft-notice'), /differ/);
+    await page.close();
+
+    // Only opening a setup looks at the editor: a later save there changes neither it nor its offer.
+    await addTerrain('sin(3 * x)');
+    page = await open();
+    await ready(page);
+    assert.match(await page.textContent('#draft-notice'), /differ/);
+    // The offer comes back with the setup, with the content read when it opened.
+    await page.click('#draft-fresh');
+    await page.click('#draft-undo');
+    assert.match(await page.textContent('#draft-notice'), /differ/, `${name}: Undo brings the offer back`);
+    await addTerrain('sin(7 * y)');
+    await page.waitForTimeout(1000);
+    assert.match(await page.textContent('#flash-meter'), /TERR: 4132 B/, `${name}: the open setup is left alone`);
+    await page.click('#draft-content');
+    await until(async () => (await page.textContent('#flash-meter')).includes('TERR: 8228 B'));
+    await page.close();
+
+    // Clearing the editor's last item is a difference too, for wavetables as for terrains.
+    const editor = await open('editor.html');
+    for (let left = 3; left; --left) await editor.click('#terrain-remove');
+    await editor.close();
+    page = await open();
+    await ready(page);
+    assert.match(await page.textContent('#draft-notice'), /were cleared; this setup still has some/);
+    assert.match(await page.textContent('#flash-meter'), /TERR: 8228 B/);
+    await page.click('#draft-content');
+    await until(async () => !(await page.textContent('#flash-meter')).includes('TERR'));
+    await page.reload();
+    await ready(page);
+    assert.doesNotMatch(await page.textContent('#flash-meter'), /TERR/);
+    assert.doesNotMatch(await page.textContent('#draft-notice'), /cleared/);
+    assert.deepEqual(errors, []);
+    await context.close();
+    console.log(`PASS ${name}: a saved setup offers the editor’s changed content.`);
   } finally { await browser.close(); }
 }

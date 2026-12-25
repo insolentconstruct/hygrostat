@@ -66,8 +66,8 @@ Do not rewrite an existing custom profile's explicit slots when defaults change.
 `static/js/draft.js` keeps the setup in `localStorage` so a reload reopens it. A draft is JSON with a schema `v` (1), the save time, the exact share fragment, and the release name, profile version and format; a starting-point name is kept only if it is a template. Nothing is sent anywhere.
 
 - Only edits save: `commit()` and a release change mark the draft, and `refresh()` writes it from the block it already encodes. Selection, dialogs and opening a link never save. The page's fresh state (Drizzlet defaults, default scales, newest release) removes the draft.
-- On load a share link wins and leaves the draft alone. The first edit to a shared setup first copies the person’s own draft to `hygrostat-draft-before-link`; a draft that started from a link is marked and copied there only when the slot is empty, so later links never replace the own setup. **Open it** swaps the two slots. The first edit after a link or **Share** also removes the fragment from the address.
-- A **Firmware** change starts from that release's defaults and drops the setup's banks and editor content; region firmware then reads this browser's own editor content, as on a first visit. A starting point changes at once. Any other setup asks first. **Switch** copies the stored draft over the second slot and changes nothing if that copy fails or the saved setups changed meanwhile. The prompt says whether that draft is the setup on screen or, after an opened link or an unsaved edit, the last saved one, and whether it replaces another saved setup.
+- On load a share link wins and leaves the draft alone. The first edit to a shared setup first copies the person’s own draft to `hygrostat-draft-before-link`; a draft that started from a link is marked and copied there only when the slot is empty, so later links never replace the own setup. If the draft cannot then be written, the second slot takes back what it held. **Open it** swaps the two slots. The notice that offers the draft a link left alone goes once an edit is saved, since that save writes over the draft; what the second slot holds is offered then. A refused value, an unapplied scale or a failed save keeps the offer. The first edit after a link or **Share** also removes the fragment from the address.
+- A **Firmware** change starts from that release's defaults and drops the setup's banks and editor content; region firmware then reads this browser's own editor content, as on a first visit. A starting point changes at once. Any other setup asks first. **Switch** copies the stored draft over the second slot as the new setup is saved, and changes nothing if that copy cannot be made or the saved setups changed meanwhile. The copy is of the draft as it is at that save. The prompt says whether that draft is the setup on screen or, after an opened link or an unsaved edit, the last saved one, and whether it replaces another saved setup.
 - Restore uses `unshare()` and must re-encode to the stored bytes. A draft whose tag is gone moves to the newest release with the same profile version and format. Anything else, in either slot, is refused on load: the text goes to `hygrostat-draft-refused` (one slot, never overwritten) or, if that is taken, stays in place and saving pauses. Only the person discards it.
 - **Start fresh** (with Undo) and **Forget saved setup** are the only other ways a draft goes, apart from clearing site data.
 
@@ -168,8 +168,13 @@ region and original profile bytes to retain release WAV identity.
 The content editor opens in another tab. A portable setup passes its content
 in the URL fragment, so opening it does not replace the browser's saved content.
 A link, draft or profile file never takes that saved content either; without
-setup data an untouched region stays the release's.
-Edits save to local storage and update the open app's setup and draft.
+setup data an untouched region stays the release's. When a restored setup differs
+from the saved content, the draft notice says so and offers to use it; content
+cleared in the editor counts, marked by `hygrostat-content-cleared`.
+Edits save to local storage. An open app does not follow them: a setup reads that
+storage once, as it opens or is made. In the editor, a setup with no content opens the saved
+content instead of an empty editor; one with other content, or one open while another tab saves, warns that editing
+replaces the saved content.
 
 
 ## Importing a Beta 4 region catalogue

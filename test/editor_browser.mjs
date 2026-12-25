@@ -121,6 +121,126 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
       await until(async () => await page.textContent('#wave-status') === 'This link is too long to open.');
       assert.equal(await page.textContent('#terrain-count'), '2 of 16');
     }
+    // Hygrostat hands the editor its setup's content in the fragment. A setup with none has nothing to
+    // show: the browser's own opens, so an edit adds to it (#100).
+    const raw = () => page.evaluate(() => localStorage.getItem('hygrostat-content'));
+    const handed = async (content) => {
+      await page.goto(`${base}favicon.svg`);
+      await page.goto(`${base}editor.html#${new URLSearchParams({ content })}`);
+      await until(async () => await page.locator('#wave-grid button').count() === 16);
+    };
+    await handed('{"v":1,"wave":null,"terrain":null,"equations":[]}');
+    assert.equal(await page.textContent('#terrain-count'), '2 of 16', `${name}: a setup with no content opens the browser’s own`);
+    const two = await raw();
+    await page.fill('#equation', 'sin(3 * x)');
+    await page.click('#terrain-add');
+    assert.equal((await stored()).equations.length, 3);
+    // A setup with other content opens its own, and says that editing replaces the browser's.
+    await handed(two);
+    assert.equal(await page.textContent('#terrain-count'), '2 of 16');
+    // Moving on the wave and a refused equation report their own lines; the warning stays until a save.
+    const warnings = page.getByText('Editing here replaces').filter({ visible: true });
+    assert.equal(await warnings.count(), 2);
+    await page.press('#wave-draw', 'ArrowRight');
+    await page.fill('#equation', 'sin(');
+    await page.click('#terrain-add');
+    assert(await page.locator('#terrain-status').evaluate((element) => element.classList.contains('error')));
+    assert.equal(await warnings.count(), 2, `${name}: other messages leave the warning`);
+    assert.equal((await stored()).equations.length, 3, 'nothing is replaced before an edit');
+    await page.fill('#equation', 'sin(2 * y)');
+    await page.click('#terrain-add');
+    assert.equal(await warnings.count(), 0, 'the first save ends it');
+    await handed(await raw());
+    assert.equal(await warnings.count(), 0, 'no warning for the same content');
+    // A save in another tab is warned about before the next save here replaces it.
+    const other = await context.newPage();
+    await other.goto(`${base}editor.html`);
+    await other.fill('#equation', 'sin(5 * x)');
+    await other.click('#terrain-add');
+    await until(async () => await warnings.count() === 2);
+    await handed(await raw());
+    assert.equal(await warnings.count(), 0);
+    await other.evaluate(() => localStorage.removeItem('hygrostat-content'));
+    await until(async () => await warnings.count() === 2);
+    // An edit that changes nothing here leaves what another tab saved.
+    await page.evaluate(() => localStorage.clear());
+    await handed('{"v":1,"wave":null,"terrain":null,"equations":[]}');
+    await other.fill('#equation', 'sin(4 * x)');
+    await other.click('#terrain-add');
+    const theirs = await raw();
+    await page.click('#wave-reset');
+    await until(async () => await page.textContent('#wave-status') === 'Wave reset.');
+    assert.equal(await raw(), theirs, `${name}: an unchanged wave reset writes nothing`);
+    await other.close();
+    // Only a real clear is marked: resetting a factory wave that was never changed is not one.
+    const marked = () => page.evaluate(() => localStorage.getItem('hygrostat-content-cleared'));
+    const fresh = async (hash = '') => {
+      await page.goto(`${base}favicon.svg`);
+      await page.evaluate(() => localStorage.clear());
+      await page.goto(`${base}editor.html${hash}`);
+      await until(async () => await page.locator('#wave-grid button').count() === 16);
+    };
+    await fresh();
+    await page.click('#wave-reset');
+    await until(async () => await page.textContent('#wave-status') === 'Wave reset.');
+    assert.equal(await marked(), null, `${name}: nothing was cleared`);
+    // Removing the last terrain a setup handed over is one, though this browser had saved none.
+    await page.fill('#equation', 'sin(theta)');
+    await page.click('#terrain-add');
+    const handedOver = await page.evaluate(() => localStorage.getItem('hygrostat-content'));
+    await fresh(`#${new URLSearchParams({ content: handedOver })}`);
+    await page.click('#terrain-remove');
+    assert.equal(await marked(), '1', `${name}: the setup’s terrain was cleared`);
+    await page.fill('#equation', 'sin(3 * x)');
+    await page.click('#terrain-add');
+    await page.fill('#equation', 'sin(2 * y)');
+    await page.click('#terrain-add');
+
+    // Full storage can refuse the marker: the content is cleared all the same.
+    assert.notEqual(await page.evaluate(() => localStorage.getItem('hygrostat-content')), null);
+    await page.evaluate(() => {
+      const set = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (key, value) {
+        if (key === 'hygrostat-content-cleared') throw new DOMException('full', 'QuotaExceededError');
+        set.call(this, key, value);
+      };
+    });
+    for (let left = await page.locator('#terrain-list button').count(); left; --left) await page.click('#terrain-remove');
+    await page.goto(`${base}favicon.svg`);
+    await page.goto(`${base}editor.html`);
+    await until(async () => await page.locator('#wave-grid button').count() === 16);
+    assert.equal(await page.locator('#terrain-list button').count(), 0, `${name}: cleared terrains stay cleared`);
+    // Nor does a refused marker keep a link's content in the address, for a reload to bring back.
+    await page.goto(`${base}favicon.svg`);
+    await page.evaluate(() => localStorage.clear());
+    await page.goto(`${base}editor.html#${new URLSearchParams({ content: handedOver })}`);
+    await until(async () => await page.locator('#terrain-list button').count() === 1);
+    await page.evaluate(() => {
+      const set = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (key, value) {
+        if (key === 'hygrostat-content-cleared') throw new DOMException('full', 'QuotaExceededError');
+        set.call(this, key, value);
+      };
+    });
+    await page.click('#terrain-remove');
+    await page.reload();
+    await until(async () => await page.locator('#wave-grid button').count() === 16);
+    assert.equal(await page.locator('#terrain-list button').count(), 0, `${name}: the link’s terrain stays removed`);
+
+    // A damaged link opens the browser's own content, so a reset that changes nothing keeps it.
+    await fresh();
+    await page.fill('#equation', 'sin(theta)');
+    await page.click('#terrain-add');
+    const own = await page.evaluate(() => localStorage.getItem('hygrostat-content'));
+    await page.goto(`${base}favicon.svg`);
+    await page.goto(`${base}editor.html#content=bad`);
+    await until(async () => await page.locator('#wave-grid button').count() === 16);
+    assert.match(await page.textContent('#wave-status'), /This link could not be opened/);
+    assert.equal(await page.locator('#terrain-list button').count(), 1, `${name}: the saved terrain shows`);
+    await page.click('#wave-reset');
+    await until(async () => await page.textContent('#wave-status') === 'Wave reset.');
+    assert.equal(await page.evaluate(() => localStorage.getItem('hygrostat-content')), own, `${name}: the saved content stays`);
+
     assert.deepEqual(errors, []);
     await context.close();
     console.log(`PASS ${name}: wave drawing, reset, terrain validation, WAV/table imports and persistence`);
