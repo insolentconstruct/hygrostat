@@ -288,7 +288,6 @@ details.section > summary:focus-visible, .extra-group :is(h2, h3) button:focus-v
 .extra { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 .75rem; padding: 0 .75rem;
   border-top: 1px solid var(--rule); }
 .extra[hidden] { display: none; }
-.extra-retired { grid-column: 1 / -1; padding-bottom: .6rem; color: var(--muted); }
 .extra:has(> .extra-about:not([hidden])) { background: color-mix(in srgb, var(--accent) 7%, var(--plate)); }
 .extra-head { display: flex; align-items: center; gap: .1rem .4rem; min-width: 0; }
 .extra-name { font-weight: 600; }

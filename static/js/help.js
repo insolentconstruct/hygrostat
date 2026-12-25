@@ -1,7 +1,7 @@
 // Copyright 2026 Insolent Construct.
 // MIT licence: see encoder.js.
 // Links follow the selected release, including its source revision during development.
-import { TOGGLES, MANUAL_DELAY, retired } from './profile.js?v=513ceb63b6fe3409';
+import { TOGGLES, MANUAL_DELAY } from './profile.js?v=a2bac3cb0d8ac86b';
 const docs = 'https://github.com/insolentconstruct/eurorack/blob/{TAG}/beads/build/docs/FEATURES.md';
 // RC2 links open the shorter guide written after its release, pinned to a commit.
 const guides = {
@@ -71,7 +71,7 @@ const descriptions = {
   50: ['Trim both synth audio outputs to Stock, Half, Quarter or Eighth after effects and limiting. OUT R triggers keep their level; granular, delay and spectral audio stay unchanged.', 'synth-output-level'],
   51: ['When OUT R carries grain triggers, pass the first and then every 2nd, 4th, 8th or 16th.', 'grain-trigger-output'],
   52: ['Limit automatic input gain to Stock (+32 dB), +24 dB, +18 dB or +12 dB. Manual gain stays unchanged. Assign a page knob to preview and save the ceiling.', 'gain-ceiling'],
-  [MANUAL_DELAY]: ['A gesture switches delay on and off. Granular only, and not while a synth plays.', 'manual-delay-toggle'],
+  [MANUAL_DELAY]: ['A gesture switches delay on and off, and the [A] light shows when delay is on. Granular only, and not while a synth plays.', 'manual-delay-toggle'],
   54: ['Set reverb decay independently of the REVERB mix knob.', 'reverb-decay'],
   55: ['Fine reduces the calibrated TIME CV sensitivity to one eighth.', 'time-cv-range'],
   56: ['Grains too: with SIZE CV unpatched, the SIZE attenurandomizer filters the grains and stops randomizing SIZE and pan.', 'bandwidth',
@@ -80,10 +80,6 @@ const descriptions = {
     'Decay is unchanged. No effect in Oliverb or Abyss. Dry that joins after the reverb stays: with Reverb input on Grains, DRY/WET sets it; with Mix law on Send, it is at full level.'],
   61: ['A prototype: with Synth on Plaits, the Waveshaping model installed and no audio input, one Plaits voice plays into the grains.', 'voice-into-grains',
     'The grains record and play it in mono Sunny tape (21 s). The six voices do not play, nothing is autosaved, and the tape clears when the voice stops. CPU use has not been measured on a module.']
-};
-// The editor's text for a feature this release's firmware has retired.
-const retiredHelp = {
-  [MANUAL_DELAY]: ['Retired: it once switched delay on and off from an [A] gesture. It does nothing in this firmware.', 'delay-mode']
 };
 // Firmware with the Rings synth offers it as Synth value 2.
 const rings = (feature) => feature.id === 7 && feature.values?.includes('Rings');
@@ -99,12 +95,12 @@ export function featureHelp(feature, release) {
     }
     return { description: 'No description available.', details: '', url: null };
   }
-  const [baseDescription, section, more = ''] = retired(feature) && retiredHelp[feature.id] || (rings(feature) ? ['Choose the wavetable synth, Plaits or Rings. Only installed synths are offered.',
+  const [baseDescription, section, more = ''] = rings(feature) ? ['Choose the wavetable synth, Plaits or Rings. Only installed synths are offered.',
     'synth-and-rings-polyphony'] :
     feature.id === 2 && feature.values?.includes('Plate') ?
       ['Choose Stock, Clouds-style, Plate or Bloom for the shared reverb. In modes that use it, REVERB sets its amount during play.', 'reverb-decay'] :
     feature.id === 4 && feature.values?.includes('Abyss') ?
-      ['Choose Granular, Spectral, Oliverb or Abyss.', 'drizzlet-options'] : descriptions[feature.id]);
+      ['Choose Granular, Spectral, Oliverb or Abyss.', 'drizzlet-options'] : descriptions[feature.id];
   const send = feature.id === 32 && feature.values?.includes('Send');
   const description = feature.id === 15 && release.profile?.leds ? 'Brief light-blue start-up cue.' : baseDescription;
   const recent = feature.values?.includes('Recent notes') ? ' Recent notes: with PITCH patched, each CCW grain plays one of the last 1–8 notes sent to PITCH (more as you turn further CCW); unpatched, or in the wavetable synth, it plays as Free.' : '';
@@ -145,7 +141,6 @@ export function processorActionHelp(feature, profile) {
 }
 
 export function actionHelp(feature, profile) {
-  if (retired(feature)) return 'Its [A] gesture does nothing in this firmware. A saved setup that has it still opens.';
   if (feature.id === MANUAL_DELAY) return 'Available gestures are [A]+SEED and [A]+FREEZE.';
   if (feature.id === 13) return 'It has no page knob: give it an [A] gesture to switch it on the module, or fix it on or off with no gesture.';
   if (feature.id === 14) return 'Buffer trim works only through its [A] gesture: choose On, as Always use this value or Change on the module, then give it one.';

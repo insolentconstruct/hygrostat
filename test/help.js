@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import { firmwareRef, firmwareShow } from './firmware.js';
 import { readFileSync } from 'node:fs';
 import { featureHelp, actionHelp, guideRef } from '../static/js/help.js';
-import { stateLabel, summary } from '../static/js/layout.js';
 import { guide } from '../static/js/guide.js';
 const read = (file) => readFileSync(new URL(file, import.meta.url), 'utf8');
 const manifest = JSON.parse(read('../static/manifest.json'));
@@ -158,7 +157,7 @@ const drizzlet = '5e95856d3067e3c792924df47ca3565cd2936c68';
 const drizzletDocs = firmwareShow(drizzlet, 'beads/build/docs/FEATURES.md', { encoding: 'utf8' });
 const anchors = [...drizzletDocs.matchAll(/^#{2,3} (.+)$/gm)].map((m) => m[1].toLowerCase().replace(/[^\w\s-]/g, '').replace(/\s/g, '-'));
 const drizzletList = JSON.parse(firmwareShow(drizzlet, 'beads/build/profile-features.json', { encoding: 'utf8' })).features;
-for (const feature of drizzletList.filter((f) => f.id === 53 || f.id > 55)) {
+for (const feature of drizzletList.filter((f) => f.id > 55)) {
   const help = featureHelp(feature, { development: true, source_commit: drizzlet });
   assert(help.description.length > 15 && help.description.length < 180, feature.name);
   assert(anchors.includes(help.url.split('#')[1]), feature.name);
@@ -166,24 +165,5 @@ for (const feature of drizzletList.filter((f) => f.id === 53 || f.id > 55)) {
 const bandwidth = featureHelp(drizzletList.find((f) => f.id === 56), rc2);
 assert.match(bandwidth.description, /SIZE CV unpatched.*SIZE attenurandomizer filters.*stops randomizing SIZE and pan/);
 assert.match(featureHelp(drizzletList.find((f) => f.id === 61), rc2).description, /the Waveshaping model installed/);
-
-// Manual delay: the release's own list says whether it is retired.
-const delayNow = drizzletList.find((f) => f.id === 53);
-const delayThen = rc2.profile.features.find((f) => f.id === 53);
-assert.equal(featureHelp(delayNow, rc2).description,
-  'Retired: it once switched delay on and off from an [A] gesture. It does nothing in this firmware.');
-assert.match(actionHelp(delayNow, rc2.profile), /does nothing in this firmware/);
-assert.equal(summary(delayNow, [53, 1, 1, 0, 0, 1]), 'Retired');
-assert.match(featureHelp(delayThen, rc2).description, /^A gesture switches delay on and off/);
-assert.equal(actionHelp(delayThen, rc2.profile), 'Available gestures are [A]+SEED and [A]+FREEZE.');
-assert.equal(stateLabel(delayThen, 1), 'Assign a delay toggle');
-assert.equal(summary(delayThen, [53, 1, 1, 0, 0, 1]), 'Toggles delay');
-// The printed guide drops the retired gesture's line, and keeps RC2's.
-for (const [name, listed] of [[delayThen.name, true], [delayNow.name, false]]) {
-  const release = structuredClone(rc2);
-  release.profile.features.find((f) => f.id === 53).name = name;
-  const svg = guide([[53, 1, 1, 0, 0, 1]], release, 'retired');
-  const text = [...svg.matchAll(/<text\b[^>]*>(.*?)<\/text>/g)].map((m) => m[1]).join(' ');
-  assert.equal(text.includes('Manual delay'), listed, name);
-}
+assert.match(featureHelp(rc2.profile.features.find((f) => f.id === 53), rc2).description, /the \[A\] light shows when delay is on/);
 console.log('PASS feature descriptions, real documentation anchors, release-tag resolution and action-only help');

@@ -9,26 +9,26 @@
 // in the browser, check the .wav, offer it for download.
 
 import { defaults, decodeSettings, encodeProfile, equal, sha256, fingerprint, filenames, share, unshare, templates, validate, modes, GAIN,
-  pageLeds, gestureFirmware, exactPageRule, offeredValues, MANUAL_DELAY, retired, GRAIN_VOICE, WAVESHAPING } from './profile.js?v=513ceb63b6fe3409';
-import { effectiveScales, validateScales } from './scales.js?v=513ceb63b6fe3409';
-import { scaleEditor } from './scale_editor.js?v=513ceb63b6fe3409';
-import { mountCounts, recordDownload, recordBuild, recordVisit, afterInteraction } from './downloads.js?v=513ceb63b6fe3409';
-import { featureHelp, actionHelp } from './help.js?v=513ceb63b6fe3409';
+  pageLeds, gestureFirmware, exactPageRule, offeredValues, MANUAL_DELAY, GRAIN_VOICE, WAVESHAPING } from './profile.js?v=a2bac3cb0d8ac86b';
+import { effectiveScales, validateScales } from './scales.js?v=a2bac3cb0d8ac86b';
+import { scaleEditor } from './scale_editor.js?v=a2bac3cb0d8ac86b';
+import { mountCounts, recordDownload, recordBuild, recordVisit, afterInteraction } from './downloads.js?v=a2bac3cb0d8ac86b';
+import { featureHelp, actionHelp } from './help.js?v=a2bac3cb0d8ac86b';
 import { KNOBS, KINDS, libraryGroups, EXTRA_GROUPS, extraGroup, extraControl, extraPlace, ACTION_DOES, placeName, pageOf, entryOf, occupant, places, valueLabel, stateLabel,
   summary, stateHint, edit, restore, place, adjust, unplace, afterUnplace, canSwap, freeSlot, changes, fitsSlot, placeable, bankWarning, slotCount,
-  usedPages, compaction, compact, releaseExact, DRIZZLET_ONLY } from './layout.js?v=513ceb63b6fe3409';
-import { drawPanel, highlight } from './panel.js?v=513ceb63b6fe3409';
-import { comboImages } from './combo.js?v=513ceb63b6fe3409';
-import { DRAFT, BEFORE_LINK, REFUSED, readDraft, setAside, put, forgetDraft, keeper, describe } from './draft.js?v=513ceb63b6fe3409';
+  usedPages, compaction, compact, releaseExact, DRIZZLET_ONLY } from './layout.js?v=a2bac3cb0d8ac86b';
+import { drawPanel, highlight } from './panel.js?v=a2bac3cb0d8ac86b';
+import { comboImages } from './combo.js?v=a2bac3cb0d8ac86b';
+import { DRAFT, BEFORE_LINK, REFUSED, readDraft, setAside, put, forgetDraft, keeper, describe } from './draft.js?v=a2bac3cb0d8ac86b';
 
-import { regionSupport, SECTION_NAMES, SECTION_KINDS, MAX_SHARE } from './profile.js?v=513ceb63b6fe3409';
-import { regionImage } from './region.js?v=513ceb63b6fe3409';
-import { readContent, encodeContent, decodeContent, CLEARED } from './content.js?v=513ceb63b6fe3409';
-import { grids } from './terrain.js?v=513ceb63b6fe3409';
-import { factoryTable } from './wavetables.js?v=513ceb63b6fe3409';
-import { modelInfo, modelIcon, modelTag } from './model_info.js?v=513ceb63b6fe3409';
-import { starterBanksHash } from './starter_banks.js?v=513ceb63b6fe3409';
-import { stockBanks, offeredModels, addStarterBank, defaultSelection, validateSelection, removeModel, lockSynth, synthLock, flashMeter, refit, selectedRegion, fetchAsset } from './palette.js?v=513ceb63b6fe3409';
+import { regionSupport, SECTION_NAMES, SECTION_KINDS, MAX_SHARE } from './profile.js?v=a2bac3cb0d8ac86b';
+import { regionImage } from './region.js?v=a2bac3cb0d8ac86b';
+import { readContent, encodeContent, decodeContent, CLEARED } from './content.js?v=a2bac3cb0d8ac86b';
+import { grids } from './terrain.js?v=a2bac3cb0d8ac86b';
+import { factoryTable } from './wavetables.js?v=a2bac3cb0d8ac86b';
+import { modelInfo, modelIcon, modelTag } from './model_info.js?v=a2bac3cb0d8ac86b';
+import { starterBanksHash } from './starter_banks.js?v=a2bac3cb0d8ac86b';
+import { stockBanks, offeredModels, addStarterBank, defaultSelection, validateSelection, removeModel, lockSynth, synthLock, flashMeter, refit, selectedRegion, fetchAsset } from './palette.js?v=a2bac3cb0d8ac86b';
 
 const $ = (id) => document.getElementById(id);
 const cap = (text) => text.replace(/^./, (c) => c.toUpperCase());
@@ -51,7 +51,7 @@ function status(text, kind = '') {
 
 function encodeInWorker(app) {
   return new Promise((resolve, reject) => {
-    const worker = new Worker('js/worker.js?v=513ceb63b6fe3409', { type: 'module' });
+    const worker = new Worker('js/worker.js?v=a2bac3cb0d8ac86b', { type: 'module' });
     worker.onmessage = ({ data }) => {
       if (data.ready) return;
       if (data.progress !== undefined) {
@@ -97,7 +97,7 @@ const payloads = () => {
 
 let revision = 0;
 // The guide drawings are the largest module and only feed the guide downloads: fetched once the page is usable.
-const guideModule = () => import('./guide.js?v=513ceb63b6fe3409')
+const guideModule = () => import('./guide.js?v=a2bac3cb0d8ac86b')
   .catch((cause) => { throw new Error('Could not load the guide drawings. Reload the page.', { cause }); });
 const guideURLs = [];
 const comboURLs = [];
@@ -552,7 +552,7 @@ function cellText(kind, slot) {
   const e = occupant(entries, kind, slot);
   const f = e && featureById(e[0]);
   if (kind === 'page') return [f ? f.name : 'Empty', f ? summary(f, e) : 'Choose a feature'];
-  const does = !f || retired(f) ? 'Nothing' : kind === 'action' ? ACTION_DOES[f.id] || f.name : f.name;
+  const does = !f ? 'Nothing' : kind === 'action' ? ACTION_DOES[f.id] || f.name : f.name;
   const named = kind === 'action' && !does.toLowerCase().includes(f?.name.toLowerCase());
   return [does, !f ? 'Choose a feature' : named ? `${f.name} · ${summary(f, e)}` : summary(f, e)];
 }
@@ -817,9 +817,9 @@ function extraValue(f, e) {
 
 function renderExtras() {
   const current = profile();
-  const extras = current.features.filter((f) => ((f.default_in_block === false && !f.amount) || !placeable(f)) && (!retired(f) || entryOf(entries, f)[1]));
+  const extras = current.features.filter((f) => (f.default_in_block === false && !f.amount) || !placeable(f));
   const start = defaults(current);
-  const changed = new Set(changes(entries, start, current).filter((f) => !retired(f)).map((f) => f.id));
+  const changed = new Set(changes(entries, start, current).map((f) => f.id));
   extrasShown.changed = changed;
   extrasShown.members = new Map();
   extrasShown.text = new Map(extras.map((f) => {
@@ -887,10 +887,8 @@ function showExtras() {
       node.classList.toggle('changed', changed);
       rows += kept;
       const about = extrasView.allAbout !== extrasView.about.has(f.id);
-      // A retired row has no description to open.
-      node.querySelector('.extra-info')?.setAttribute('aria-expanded', String(about));
-      const described = node.querySelector('.extra-about');
-      if (described) described.hidden = !about;
+      node.querySelector('.extra-info').setAttribute('aria-expanded', String(about));
+      node.querySelector('.extra-about').hidden = !about;
     }
     visible += rows;
     section.hidden = !rows;
@@ -930,19 +928,7 @@ function topicIcon(n) {
   return svg;
 }
 
-// A saved setting this firmware has retired can only be removed.
-function retiredExtra(f) {
-  return el('div', { class: 'extra' },
-    el('div', { class: 'extra-head' }, el('span', { class: 'extra-name', text: extraTitle(f) })),
-    el('button', { type: 'button', class: 'quiet', id: `extra-${f.id}`, onclick: () => {
-      commit(() => edit(entries, profile(), f, 1, 0));
-      $('extras-filter').focus();
-    } }, 'Remove saved setting'),
-    el('small', { class: 'extra-retired', text: 'Retired: this setting does nothing' }));
-}
-
 function extra(f) {
-  if (retired(f)) return retiredExtra(f);
   const e = entryOf(entries, f);
   const help = featureHelp(f, selected());
   const control = extraControl(f);
@@ -1110,14 +1096,6 @@ function renderInspector() {
     $('inspector').replaceChildren(...body);
     return;
   }
-  // A retired setting can only be taken off.
-  if (retired(f)) {
-    body.push(el('div', { class: 'inspector-actions' },
-      kind ? el('button', { type: 'button', class: 'quiet', id: 'choose-feature', onclick: () => openLibrary({ kind, slot }) }, 'Choose another feature') : null,
-      e[5] ? el('button', { type: 'button', class: 'quiet', id: 'clear-position', onclick: () => { clear('action', e[5]); focusSelection(); } }, 'Remove gesture') : null));
-    $('inspector').replaceChildren(...body);
-    return;
-  }
   const change = (k, value, message) => commit(() => edit(entries, profile(), f, k, value), message);
   body.push(el('fieldset', { class: 'choices' }, el('legend', { text: 'How it works' }),
     ...modes(f).filter(([state]) => state || f.id !== GAIN).map(([state]) => {
@@ -1253,7 +1231,7 @@ function renderLibrary(confirm = null) {
   const query = $('library-search').value.trim().toLowerCase();
   const here = target && occupant(entries, target.kind, target.slot);
   const groups = libraryGroups(profile()).map(([name, ids]) => {
-    const items = ids.map(featureById).filter((f) => f && !retired(f) && (!target || fitsSlot(profile(), f, target.kind, target.slot)))
+    const items = ids.map(featureById).filter((f) => f && (!target || fitsSlot(profile(), f, target.kind, target.slot)))
       .filter((f) => !query || `${f.name} ${featureHelp(f, selected()).description}`.toLowerCase().includes(query))
       .map((f) => {
         const e = entryOf(entries, f);
@@ -1807,7 +1785,7 @@ async function checkCapabilities() {
   }
   // A constructor alone does not establish support for module workers.
   await new Promise((resolve, reject) => {
-    const worker = new Worker('js/worker.js?v=513ceb63b6fe3409', { type: 'module' });
+    const worker = new Worker('js/worker.js?v=a2bac3cb0d8ac86b', { type: 'module' });
     const done = (error) => {
       clearTimeout(timer); worker.terminate();
       error ? reject(error) : resolve();
@@ -1843,7 +1821,7 @@ async function init() {
   }
   $('compatibility').hidden = true;
   try {
-    const response = await fetch('manifest.json?v=513ceb63b6fe3409', { cache: 'no-cache' });
+    const response = await fetch('manifest.json?v=a2bac3cb0d8ac86b', { cache: 'no-cache' });
     manifest = await response.json();
   } catch {
     status('Could not load the release list.', 'error');
@@ -1855,7 +1833,7 @@ async function init() {
     status('Unsupported release list.', 'error'); return;
   }
   try {
-    const response = await fetch('starter-banks.json?v=513ceb63b6fe3409');
+    const response = await fetch('starter-banks.json?v=a2bac3cb0d8ac86b');
     if (!response.ok) throw new Error('Could not load starter banks.');
     const bytes = new Uint8Array(await response.arrayBuffer());
     if (await sha256(bytes) !== starterBanksHash) throw new Error('Starter banks differ from this editor version. Reload to update.');
