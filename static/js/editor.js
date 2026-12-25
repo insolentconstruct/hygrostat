@@ -24,10 +24,10 @@
 //
 // The wavetable and terrain editor page (editor.html).
 import { FACTORY, WAVES_PER_BANK, WAVE_SIZE, TABLE_BYTES, MAX_IMPORT, factoryRows, integrate, table, rows,
-  shape, parseWav, resample, cycles, preview as wavePreview } from './wavetables.js?v=d5c3f3734cee8654';
-import { terrain, fromLuminance, preview as terrainPreview, GRID, MAX_GRIDS } from './terrain.js?v=d5c3f3734cee8654';
-import { readContent, saveContent, encodeContent, decodeContent, CONTENT, MAX_CONTENT } from './content.js?v=d5c3f3734cee8654';
-import { checkImageSize } from './image_size.js?v=d5c3f3734cee8654';
+  shape, parseWav, resample, cycles, preview as wavePreview } from './wavetables.js?v=ed4b3df9085f4ee3';
+import { terrain, fromLuminance, preview as terrainPreview, GRID, MAX_GRIDS } from './terrain.js?v=ed4b3df9085f4ee3';
+import { readContent, saveContent, encodeContent, decodeContent, CONTENT, MAX_CONTENT } from './content.js?v=ed4b3df9085f4ee3';
+import { checkImageSize } from './image_size.js?v=ed4b3df9085f4ee3';
 
 const $ = (id) => document.getElementById(id);
 const SAMPLE_RATE = 48000;

@@ -9,26 +9,26 @@
 // in the browser, check the .wav, offer it for download.
 
 import { defaults, decodeSettings, encodeProfile, equal, sha256, fingerprint, filenames, share, unshare, templates, validate, modes, GAIN,
-  pageLeds, gestureFirmware, exactPageRule, offeredValues, MANUAL_DELAY, retired } from './profile.js?v=d5c3f3734cee8654';
-import { effectiveScales, validateScales } from './scales.js?v=d5c3f3734cee8654';
-import { scaleEditor } from './scale_editor.js?v=d5c3f3734cee8654';
-import { mountCounts, recordDownload, recordBuild, recordVisit, afterInteraction } from './downloads.js?v=d5c3f3734cee8654';
-import { featureHelp, actionHelp } from './help.js?v=d5c3f3734cee8654';
+  pageLeds, gestureFirmware, exactPageRule, offeredValues, MANUAL_DELAY, retired } from './profile.js?v=ed4b3df9085f4ee3';
+import { effectiveScales, validateScales } from './scales.js?v=ed4b3df9085f4ee3';
+import { scaleEditor } from './scale_editor.js?v=ed4b3df9085f4ee3';
+import { mountCounts, recordDownload, recordBuild, recordVisit, afterInteraction } from './downloads.js?v=ed4b3df9085f4ee3';
+import { featureHelp, actionHelp } from './help.js?v=ed4b3df9085f4ee3';
 import { KNOBS, KINDS, libraryGroups, EXTRA_GROUPS, extraGroup, extraControl, extraPlace, ACTION_DOES, placeName, pageOf, entryOf, occupant, places, valueLabel, stateLabel,
   summary, stateHint, edit, restore, place, adjust, unplace, afterUnplace, canSwap, freeSlot, changes, fitsSlot, placeable, bankWarning, slotCount,
-  usedPages, compaction, compact, releaseExact, DRIZZLET_ONLY } from './layout.js?v=d5c3f3734cee8654';
-import { drawPanel, highlight } from './panel.js?v=d5c3f3734cee8654';
-import { comboImages } from './combo.js?v=d5c3f3734cee8654';
-import { DRAFT, BEFORE_LINK, REFUSED, readDraft, setAside, put, forgetDraft, keeper, describe } from './draft.js?v=d5c3f3734cee8654';
+  usedPages, compaction, compact, releaseExact, DRIZZLET_ONLY } from './layout.js?v=ed4b3df9085f4ee3';
+import { drawPanel, highlight } from './panel.js?v=ed4b3df9085f4ee3';
+import { comboImages } from './combo.js?v=ed4b3df9085f4ee3';
+import { DRAFT, BEFORE_LINK, REFUSED, readDraft, setAside, put, forgetDraft, keeper, describe } from './draft.js?v=ed4b3df9085f4ee3';
 
-import { regionSupport, SECTION_NAMES, SECTION_KINDS, MAX_SHARE } from './profile.js?v=d5c3f3734cee8654';
-import { regionImage } from './region.js?v=d5c3f3734cee8654';
-import { readContent, encodeContent, decodeContent, CLEARED } from './content.js?v=d5c3f3734cee8654';
-import { grids } from './terrain.js?v=d5c3f3734cee8654';
-import { factoryTable } from './wavetables.js?v=d5c3f3734cee8654';
-import { modelInfo, modelIcon, modelTag } from './model_info.js?v=d5c3f3734cee8654';
-import { starterBanksHash } from './starter_banks.js?v=d5c3f3734cee8654';
-import { stockBanks, offeredModels, addStarterBank, defaultSelection, validateSelection, removeModel, lockSynth, synthLock, flashMeter, refit, selectedRegion, fetchAsset } from './palette.js?v=d5c3f3734cee8654';
+import { regionSupport, SECTION_NAMES, SECTION_KINDS, MAX_SHARE } from './profile.js?v=ed4b3df9085f4ee3';
+import { regionImage } from './region.js?v=ed4b3df9085f4ee3';
+import { readContent, encodeContent, decodeContent, CLEARED } from './content.js?v=ed4b3df9085f4ee3';
+import { grids } from './terrain.js?v=ed4b3df9085f4ee3';
+import { factoryTable } from './wavetables.js?v=ed4b3df9085f4ee3';
+import { modelInfo, modelIcon, modelTag } from './model_info.js?v=ed4b3df9085f4ee3';
+import { starterBanksHash } from './starter_banks.js?v=ed4b3df9085f4ee3';
+import { stockBanks, offeredModels, addStarterBank, defaultSelection, validateSelection, removeModel, lockSynth, synthLock, flashMeter, refit, selectedRegion, fetchAsset } from './palette.js?v=ed4b3df9085f4ee3';
 
 const $ = (id) => document.getElementById(id);
 const cap = (text) => text.replace(/^./, (c) => c.toUpperCase());
@@ -51,7 +51,7 @@ function status(text, kind = '') {
 
 function encodeInWorker(app) {
   return new Promise((resolve, reject) => {
-    const worker = new Worker('js/worker.js?v=d5c3f3734cee8654', { type: 'module' });
+    const worker = new Worker('js/worker.js?v=ed4b3df9085f4ee3', { type: 'module' });
     worker.onmessage = ({ data }) => {
       if (data.ready) return;
       if (data.progress !== undefined) {
@@ -97,7 +97,7 @@ const payloads = () => {
 
 let revision = 0;
 // The guide drawings are the largest module and only feed the guide downloads: fetched once the page is usable.
-const guideModule = () => import('./guide.js?v=d5c3f3734cee8654')
+const guideModule = () => import('./guide.js?v=ed4b3df9085f4ee3')
   .catch((cause) => { throw new Error('Could not load the guide drawings. Reload the page.', { cause }); });
 const guideURLs = [];
 const comboURLs = [];
@@ -239,7 +239,7 @@ const renderScales = scaleEditor($('scale-editor'), {
 });
 const featureById = (id) => profile().features.find((f) => f.id === id);
 // A retired feature is listed only while the setup already sets it.
-const listed = (f) => !retired(f) || Boolean(entryOf(entries, f)[1]);
+const listed = (f) => !retired(f) || Boolean(entryOf(entries, f)[1] && entryOf(entries, f)[2]);
 
 let busy = false;
 
@@ -786,7 +786,7 @@ function changeNode(f, value, was) {
       releaseChanges();
       commit(() => restore(entries, profile(), row.f, defaults(profile()), palette?.banks.length));
       const next = $('your-changes-list').querySelector('.reset');
-      (next ?? ($(`extra-${f.id}`).offsetParent ? $(`extra-${f.id}`) : $('extras-filter'))).focus();
+      (next ?? ($(`extra-${f.id}`)?.offsetParent ? $(`extra-${f.id}`) : $('extras-filter'))).focus();
     } }, 'Reset');
     row.node = el('li', { class: 'changed' }, el('span', { class: 'dot', 'aria-hidden': 'true' }), row.goto, row.value, row.was, row.reset);
     changeNodes.set(f.id, row);
@@ -1095,6 +1095,14 @@ function renderInspector() {
   if (gestureHelp) body.push(el('p', { class: 'note', id: 'action-help', text: gestureHelp }));
   if (palette && ((f.id === 7 && synthLock(palette)) || (f.id === 31 && !palette.models.length))) {
     body.push(el('p', { class: 'note', text: f.id === 7 ? synthLock(palette) : 'Starting bank locked: no Plaits banks installed.' }));
+    $('inspector').replaceChildren(...body);
+    return;
+  }
+  // A retired setting can only be taken off.
+  if (retired(f)) {
+    body.push(el('div', { class: 'inspector-actions' },
+      kind ? el('button', { type: 'button', class: 'quiet', id: 'choose-feature', onclick: () => openLibrary({ kind, slot }) }, 'Choose another feature') : null,
+      e[5] ? el('button', { type: 'button', class: 'quiet', id: 'clear-position', onclick: () => { clear('action', e[5]); focusSelection(); } }, 'Remove gesture') : null));
     $('inspector').replaceChildren(...body);
     return;
   }
@@ -1777,7 +1785,7 @@ async function checkCapabilities() {
   }
   // A constructor alone does not establish support for module workers.
   await new Promise((resolve, reject) => {
-    const worker = new Worker('js/worker.js?v=d5c3f3734cee8654', { type: 'module' });
+    const worker = new Worker('js/worker.js?v=ed4b3df9085f4ee3', { type: 'module' });
     const done = (error) => {
       clearTimeout(timer); worker.terminate();
       error ? reject(error) : resolve();
@@ -1813,7 +1821,7 @@ async function init() {
   }
   $('compatibility').hidden = true;
   try {
-    const response = await fetch('manifest.json?v=d5c3f3734cee8654', { cache: 'no-cache' });
+    const response = await fetch('manifest.json?v=ed4b3df9085f4ee3', { cache: 'no-cache' });
     manifest = await response.json();
   } catch {
     status('Could not load the release list.', 'error');
@@ -1825,7 +1833,7 @@ async function init() {
     status('Unsupported release list.', 'error'); return;
   }
   try {
-    const response = await fetch('starter-banks.json?v=d5c3f3734cee8654');
+    const response = await fetch('starter-banks.json?v=ed4b3df9085f4ee3');
     if (!response.ok) throw new Error('Could not load starter banks.');
     const bytes = new Uint8Array(await response.arrayBuffer());
     if (await sha256(bytes) !== starterBanksHash) throw new Error('Starter banks differ from this editor version. Reload to update.');

@@ -8,7 +8,7 @@
 // how a placement, swap or removal changes the six-byte entries. Every result
 // goes through normalise(), so the validator stays the final gate.
 import { normalise, initialEntry, defaults, equal, exactReplaced, pageLeds, pageSlots, amountSlots, GAIN, FEEDBACK_SLOT, SYNTH,
-  MANUAL_DELAY, retired } from './profile.js?v=d5c3f3734cee8654';
+  MANUAL_DELAY, retired } from './profile.js?v=ed4b3df9085f4ee3';
 
 // Options for features Mutable Instruments’ firmware lacks.
 export const DRIZZLET_ONLY = new Set([25, 28, 31, 37, 38, 42, 43, 44, 45, 46, 47, 48, 49]);
@@ -260,7 +260,8 @@ export const canSwap = (entries, profile, id, kind, slot) => {
   const own = entryOf(entries, feature(profile, id));
   const taken = occupant(entries, kind, slot);
   return Boolean(own[KINDS[kind].index]) && own[KINDS[kind].index] !== slot && Boolean(taken) &&
-    fitsSlot(profile, feature(profile, taken[0]), kind, own[KINDS[kind].index]);
+    // A retired setting is replaced, never moved.
+    !retired(feature(profile, taken[0])) && fitsSlot(profile, feature(profile, taken[0]), kind, own[KINDS[kind].index]);
 };
 // First free destination of a kind, or 0; with f, the first f can take.
 export function freeSlot(entries, kind, profile, f = null) {

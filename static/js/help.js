@@ -1,7 +1,7 @@
 // Copyright 2026 Insolent Construct.
 // MIT licence: see encoder.js.
 // Links follow the selected release, including its source revision during development.
-import { TOGGLES, MANUAL_DELAY, retired } from './profile.js?v=d5c3f3734cee8654';
+import { TOGGLES, MANUAL_DELAY, retired } from './profile.js?v=ed4b3df9085f4ee3';
 const docs = 'https://github.com/insolentconstruct/eurorack/blob/{TAG}/beads/build/docs/FEATURES.md';
 // RC2 links open the shorter guide written after its release, pinned to a commit.
 const guides = {
@@ -76,8 +76,8 @@ const descriptions = {
   55: ['Fine reduces the calibrated TIME CV sensitivity to one eighth.', 'time-cv-range'],
   56: ['Grains too: with SIZE CV unpatched, the SIZE attenurandomizer filters the grains and stops randomizing SIZE and pan.', 'bandwidth',
     'Granular only, also while frozen. Low-pass to the left (down to 184 Hz), high-pass to the right (up to 2.9 kHz), off from about 27% to 73% of the knob’s travel, with no resonance. Patch SIZE CV and the knob works as usual, with no filter. Delay mode keeps its own filter.'],
-  59: ['Full wet: REVERB at maximum leaves no dry signal, in every reverb character and in the synths. Decay is unchanged.', 'reverb-full-wet',
-    'No effect in Oliverb or Abyss. Dry that joins after the reverb stays: with Reverb input on Grains, DRY/WET sets it; with Mix law on Send, it is at full level.'],
+  59: ['Full wet: at maximum, REVERB takes the dry signal out of the reverb mix, in every reverb character and in the synths.', 'reverb-full-wet',
+    'Decay is unchanged. No effect in Oliverb or Abyss. Dry that joins after the reverb stays: with Reverb input on Grains, DRY/WET sets it; with Mix law on Send, it is at full level.'],
   61: ['A prototype: with Synth on Plaits and no audio input, one Plaits voice plays into the grains.', 'voice-into-grains',
     'The grains record and play it in mono Sunny tape (21 s). The six voices do not play, nothing is autosaved, and the tape clears when the voice stops. CPU use has not been measured on a module.']
 };

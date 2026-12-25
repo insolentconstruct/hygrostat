@@ -58,9 +58,25 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
       const help = await page.textContent('#inspector');
       if (retired) assert.match(help, /does nothing in this firmware/);
       else assert.doesNotMatch(help, /does nothing in this firmware/);
+      // Once retired it can only be taken off: no state, value or gesture controls, and no swap.
+      for (const control of ['#state-0', '#where-action']) assert.equal(await page.locator(control).count(), retired ? 0 : 1, control);
+      await page.click('#action-2');
+      await page.selectOption('#where-action', '1');
+      assert.equal(await page.locator('#confirm-swap').count(), retired ? 0 : 1);
+      await page.click('#confirm-back');
+      await page.click('#action-1');
       await page.click('#clear-position');
       await until(async () => !(await saved()).some((e) => e[0] === 53 && e[1]));
       assert.equal(await page.locator('#extra-53').count(), retired ? 0 : 1);
+      // Reset from Your changes removes the row; focus lands on the filter.
+      if (retired) {
+        await load('about:blank').catch(() => {});
+        await load(link);
+        await page.click('#your-changes-toggle');
+        await page.click('#your-changes-list .reset');
+        await until(async () => !(await saved()).some((e) => e[0] === 53 && e[1]));
+        assert.equal(await page.evaluate(() => document.activeElement.id), 'extras-filter');
+      }
       assert.deepEqual(errors, []);
       await context.close();
     }
