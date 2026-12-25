@@ -7,7 +7,6 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium, firefox, webkit } from 'playwright';
-import { showExtra } from './extras_helper.mjs';
 const base = process.env.BASE || 'http://127.0.0.1:8080/';
 const site = process.env.SITE || '/site';
 const until = async (test) => { for (let i = 0; i < 100; ++i) { if (await test()) return; await new Promise((done) => setTimeout(done, 100)); } throw new Error('Timed out waiting for editor.'); };
@@ -56,6 +55,7 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
       const saved = async () => unshare(await page.getAttribute('#share', 'href'), [release]).entries;
       assert((await saved()).some((e) => e.join() === '53,1,1,0,0,1'));
       assert.equal(await page.locator('#extra-53').count(), 1, 'a set one stays listed');
+      assert.equal(await page.locator('.extra:has(#extra-53) input').count(), retired ? 0 : 1, 'no switch once retired');
       await page.click('#action-1');
       const help = await page.textContent('#inspector');
       if (retired) assert.match(help, /does nothing in this firmware/);
@@ -70,23 +70,22 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
       await page.click('#clear-position');
       await until(async () => !(await saved()).some((e) => e[0] === 53 && e[1]));
       assert.equal(await page.locator('#extra-53').count(), retired ? 0 : 1);
-      // Reset from Your changes removes the row; focus lands on the filter.
-      if (retired) {
-        await page.goto('about:blank');
-        await load(link);
-        await page.click('#your-changes-toggle');
-        await page.click('#your-changes-list .reset');
-        await until(async () => !(await saved()).some((e) => e[0] === 53 && e[1]));
-        assert.equal(await page.evaluate(() => document.activeElement.id), 'extras-filter');
-      }
-      // By keyboard, the Extras switch only turns a retired setting off, set or Fixed Off;
-      // its row goes and focus lands on the filter.
+      // A retired setting with a saved value, set or Fixed Off, is one plain row in Extras,
+      // listed nowhere else; its button removes it and focus lands on the filter.
       for (const url of retired ? [link, fixedOff] : []) {
         await page.goto('about:blank');
         await load(url);
-        assert.equal(await page.locator('#extra-53').count(), 1, 'listed while its state is set');
-        await showExtra(page, 53);
-        await page.press('#extra-53', 'Space');
+        const row = page.locator('.extra:has(#extra-53)');
+        assert.equal(await row.locator('input, select').count(), 0);
+        assert.equal(await row.locator('button, a').count(), 1);
+        assert.match(await row.textContent(), /Manual delay \(retired\).*Retired: this setting does nothing/);
+        assert.equal(await page.locator('#extra-53-goto').count(), 0, 'not in Your changes');
+        await page.click('#browse');
+        assert.equal(await page.locator('#lib-53').count(), 0);
+        await page.keyboard.press('Escape');
+        await page.click('.extra-group:has(#extra-53) h3 button');
+        assert.equal((await page.textContent('#extra-53')).trim(), 'Remove saved setting');
+        await page.press('#extra-53', 'Enter');
         await until(async () => !(await saved()).some((e) => e[0] === 53 && e[1]));
         assert.equal(await page.locator('#extra-53').count(), 0);
         assert.equal(await page.evaluate(() => document.activeElement.id), 'extras-filter');

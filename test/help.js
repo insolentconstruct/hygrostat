@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { firmwareRef, firmwareShow } from './firmware.js';
 import { readFileSync } from 'node:fs';
 import { featureHelp, actionHelp, guideRef } from '../static/js/help.js';
-import { stateHint, stateLabel, summary } from '../static/js/layout.js';
+import { stateLabel, summary } from '../static/js/layout.js';
 import { guide } from '../static/js/guide.js';
 const read = (file) => readFileSync(new URL(file, import.meta.url), 'utf8');
 const manifest = JSON.parse(read('../static/manifest.json'));
@@ -169,10 +169,9 @@ assert.match(bandwidth.description, /SIZE CV unpatched.*SIZE attenurandomizer fi
 // Manual delay: the release's own list says whether it is retired.
 const delayNow = drizzletList.find((f) => f.id === 53);
 const delayThen = rc2.profile.features.find((f) => f.id === 53);
-assert.match(featureHelp(delayNow, rc2).description, /^Retired: it does nothing/);
+assert.equal(featureHelp(delayNow, rc2).description,
+  'Retired: it once switched delay on and off from an [A] gesture. It does nothing in this firmware.');
 assert.match(actionHelp(delayNow, rc2.profile), /does nothing in this firmware/);
-assert.equal(stateLabel(delayNow, 1), 'Keep the saved setting');
-assert.equal(stateHint(delayNow, 1), 'It does nothing in this firmware.');
 assert.equal(summary(delayNow, [53, 1, 1, 0, 0, 1]), 'Retired');
 assert.match(featureHelp(delayThen, rc2).description, /^A gesture switches delay on and off/);
 assert.equal(actionHelp(delayThen, rc2.profile), 'Available gestures are [A]+SEED and [A]+FREEZE.');

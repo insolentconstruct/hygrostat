@@ -8,7 +8,7 @@
 // how a placement, swap or removal changes the six-byte entries. Every result
 // goes through normalise(), so the validator stays the final gate.
 import { normalise, initialEntry, defaults, equal, exactReplaced, pageLeds, pageSlots, amountSlots, GAIN, FEEDBACK_SLOT, SYNTH,
-  MANUAL_DELAY, retired } from './profile.js?v=3920dbbf6d3c562b';
+  MANUAL_DELAY, retired } from './profile.js?v=0d8dfe0443e13919';
 
 // Options for features Mutable Instruments’ firmware lacks.
 export const DRIZZLET_ONLY = new Set([25, 28, 31, 37, 38, 42, 43, 44, 45, 46, 47, 48, 49]);
@@ -110,13 +110,11 @@ export function stateLabel(f, state) {
   if (state === 0 && DRIZZLET_ONLY.has(f.id)) return 'Use the default';
   if (state === 0) return f.id === 12 ? 'No diffusion' : 'Use stock behaviour';
   if (f.id === 39) return 'Start in this quality';
-  if (retired(f)) return 'Keep the saved setting';
   if (f.id === MANUAL_DELAY) return 'Assign a delay toggle';
   return state === 1 ? 'Always use this value' : 'Change on the module';
 }
 // The hint under each state choice.
 export function stateHint(f, state, entry) {
-  if (state && retired(f)) return 'It does nothing in this firmware.';
   if (f.id === GAIN) return state === 1 ? 'Hold [A] still returns to automatic gain.' : 'Hold [A] and turn it; releasing [A] saves the gain.';
   if (state === 0 && DRIZZLET_ONLY.has(f.id)) return 'Not in Mutable Instruments’ firmware.';
   if (state === 0) return f.id === 12 ? 'Grains go to the reverb unsoftened.' : 'As in Mutable Instruments’ firmware.';

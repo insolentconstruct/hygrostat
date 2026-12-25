@@ -1,7 +1,7 @@
 // Copyright 2026 Insolent Construct.
 // MIT licence: see encoder.js.
 // Links follow the selected release, including its source revision during development.
-import { TOGGLES, MANUAL_DELAY, retired } from './profile.js?v=3920dbbf6d3c562b';
+import { TOGGLES, MANUAL_DELAY, retired } from './profile.js?v=0d8dfe0443e13919';
 const docs = 'https://github.com/insolentconstruct/eurorack/blob/{TAG}/beads/build/docs/FEATURES.md';
 // RC2 links open the shorter guide written after its release, pinned to a commit.
 const guides = {
@@ -83,7 +83,7 @@ const descriptions = {
 };
 // The editor's text for a feature this release's firmware has retired.
 const retiredHelp = {
-  [MANUAL_DELAY]: ['Retired: it does nothing in this firmware. SIZE fully clockwise switches to delay.', 'delay-mode']
+  [MANUAL_DELAY]: ['Retired: it once switched delay on and off from an [A] gesture. It does nothing in this firmware.', 'delay-mode']
 };
 // Firmware with the Rings synth offers it as Synth value 2.
 const rings = (feature) => feature.id === 7 && feature.values?.includes('Rings');
