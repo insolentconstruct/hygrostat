@@ -154,8 +154,13 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     await until(async () => await page.locator('#build').isEnabled());
     assert.equal(await page.getByLabel('Bank 1, slot 1', { exact: true }).inputValue(), '1');
     // An edit keeps this setup as the draft, which offers the editor's content when it opens again.
-    await page.getByLabel('Bank 1, slot 2', { exact: true }).selectOption('1');
-    await until(async () => page.evaluate(() => localStorage.getItem('hygrostat-draft') !== null));
+    const unedited = await page.getAttribute('#share', 'href');
+    await page.getByLabel('Model 0', { exact: false }).check();
+    await until(async () => {
+      const href = await page.getAttribute('#share', 'href');
+      const draft = await page.evaluate(() => JSON.parse(localStorage.getItem('hygrostat-draft')));
+      return href !== unedited && href === `#${draft?.share}`;
+    });
     const editor = await context.newPage();
     await editor.goto(base + 'editor.html');
     await editor.fill('#equation', 'sin(theta)');
