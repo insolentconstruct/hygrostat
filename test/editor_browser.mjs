@@ -227,6 +227,20 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     await until(async () => await page.locator('#wave-grid button').count() === 16);
     assert.equal(await page.locator('#terrain-list button').count(), 0, `${name}: the link’s terrain stays removed`);
 
+    // A damaged link opens the browser's own content, so a reset that changes nothing keeps it.
+    await fresh();
+    await page.fill('#equation', 'sin(theta)');
+    await page.click('#terrain-add');
+    const own = await page.evaluate(() => localStorage.getItem('hygrostat-content'));
+    await page.goto(`${base}favicon.svg`);
+    await page.goto(`${base}editor.html#content=bad`);
+    await until(async () => await page.locator('#wave-grid button').count() === 16);
+    assert.match(await page.textContent('#wave-status'), /This link could not be opened/);
+    assert.equal(await page.locator('#terrain-list button').count(), 1, `${name}: the saved terrain shows`);
+    await page.click('#wave-reset');
+    await until(async () => await page.textContent('#wave-status') === 'Wave reset.');
+    assert.equal(await page.evaluate(() => localStorage.getItem('hygrostat-content')), own, `${name}: the saved content stays`);
+
     assert.deepEqual(errors, []);
     await context.close();
     console.log(`PASS ${name}: wave drawing, reset, terrain validation, WAV/table imports and persistence`);

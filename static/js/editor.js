@@ -24,10 +24,10 @@
 //
 // The wavetable and terrain editor page (editor.html).
 import { FACTORY, WAVES_PER_BANK, WAVE_SIZE, TABLE_BYTES, MAX_IMPORT, factoryRows, integrate, table, rows,
-  shape, parseWav, resample, cycles, preview as wavePreview } from './wavetables.js?v=2bbc85b38919f9d8';
-import { terrain, fromLuminance, preview as terrainPreview, GRID, MAX_GRIDS } from './terrain.js?v=2bbc85b38919f9d8';
-import { readContent, saveContent, encodeContent, decodeContent, CONTENT, MAX_CONTENT } from './content.js?v=2bbc85b38919f9d8';
-import { checkImageSize } from './image_size.js?v=2bbc85b38919f9d8';
+  shape, parseWav, resample, cycles, preview as wavePreview } from './wavetables.js?v=86268abb7f7850f0';
+import { terrain, fromLuminance, preview as terrainPreview, GRID, MAX_GRIDS } from './terrain.js?v=86268abb7f7850f0';
+import { readContent, saveContent, encodeContent, decodeContent, CONTENT, MAX_CONTENT } from './content.js?v=86268abb7f7850f0';
+import { checkImageSize } from './image_size.js?v=86268abb7f7850f0';
 
 const $ = (id) => document.getElementById(id);
 const SAMPLE_RATE = 48000;
@@ -79,11 +79,15 @@ function load() {
   try {
     saved = content === null ? own : decodeContent(content);
   } catch (error) { saved = { error }; }
-  // A setup with no content has nothing to show, and opening it empty would save over the browser's own.
-  if (content !== null && !saved.error && !holds(saved)) { content = null; saved = own; }
+  // A link that cannot be opened, or one with no content, opens the browser's own: an edit of an empty
+  // editor would save over it.
+  if (content !== null && !holds(saved)) {
+    if (saved.error) report('wave-status', 'This link could not be opened: its wavetables or terrains are damaged or too large.', true);
+    content = null;
+    saved = own;
+  }
   if (saved?.error) {
-    report('wave-status', content === null ? 'Your saved wavetables or terrains were damaged and could not be opened.' :
-      'This link could not be opened: its wavetables or terrains are damaged or too large.', true);
+    report('wave-status', 'Your saved wavetables or terrains were damaged and could not be opened.', true);
     written = null; // Any save, a reset too, then replaces it.
     return;
   }
