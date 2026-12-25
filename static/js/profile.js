@@ -22,7 +22,7 @@
 //
 // See http://creativecommons.org/licenses/MIT/ for more information.
 //
-import { SCALE_RECORD_SIZE, validateScales, readScales, writeScales, effectiveScales } from './scales.js?v=1e469f45b2225134';
+import { SCALE_RECORD_SIZE, validateScales, readScales, writeScales, effectiveScales } from './scales.js?v=7520b7aa0df89ace';
 
 // Six-byte entries are kept in wire order: id, state, value, page, amount, action.
 const STATES = ['Off', 'Fixed', 'Adjustable'];
@@ -50,6 +50,9 @@ export const pageSlots = (profile) => pageLeds(profile).length * 3;
 // which manual gain (feature 40) keeps while that feature is Off.
 export const GAIN = 40;
 export const MANUAL_DELAY = 53;
+// Voice into grains, and the Plaits model its voice plays.
+export const GRAIN_VOICE = 61;
+export const WAVESHAPING = 9;
 // A release's own feature list names what its firmware no longer does.
 export const retired = (f) => Boolean(f?.name?.endsWith('(retired)'));
 export const FEEDBACK_SLOT = 3;
