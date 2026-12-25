@@ -49,7 +49,7 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
       await page.keyboard.press('Escape');
       assert.equal(await page.locator('#extra-53').count(), retired ? 0 : 1);
       // A setup that sets it opens, keeps it, and it can be removed.
-      await load('about:blank').catch(() => {});
+      await page.goto('about:blank');
       await load(link);
       const slot = await page.getAttribute('#action-1', 'aria-label');
       assert.match(slot, retired ? /\[A\]\+SEED: Nothing, manual delay \(retired\), retired/ : /toggle delay/i);
@@ -72,7 +72,7 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
       assert.equal(await page.locator('#extra-53').count(), retired ? 0 : 1);
       // Reset from Your changes removes the row; focus lands on the filter.
       if (retired) {
-        await load('about:blank').catch(() => {});
+        await page.goto('about:blank');
         await load(link);
         await page.click('#your-changes-toggle');
         await page.click('#your-changes-list .reset');
@@ -82,7 +82,7 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
       // By keyboard, the Extras switch only turns a retired setting off, set or Fixed Off;
       // its row goes and focus lands on the filter.
       for (const url of retired ? [link, fixedOff] : []) {
-        await load('about:blank').catch(() => {});
+        await page.goto('about:blank');
         await load(url);
         assert.equal(await page.locator('#extra-53').count(), 1, 'listed while its state is set');
         await showExtra(page, 53);
