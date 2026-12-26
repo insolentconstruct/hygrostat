@@ -1,7 +1,7 @@
 // Copyright 2026 Insolent Construct.
 // MIT licence: see encoder.js.
 // Links follow the selected release, including its source revision during development.
-import { TOGGLES, MANUAL_DELAY } from './profile.js?v=86268abb7f7850f0';
+import { TOGGLES, MANUAL_DELAY } from './profile.js?v=1088c65043357fe1';
 const docs = 'https://github.com/insolentconstruct/eurorack/blob/{TAG}/beads/build/docs/FEATURES.md';
 // RC2 links open the shorter guide written after its release, pinned to a commit.
 const guides = {
@@ -73,7 +73,13 @@ const descriptions = {
   52: ['Limit automatic input gain to Stock (+32 dB), +24 dB, +18 dB or +12 dB. Manual gain stays unchanged. Assign a page knob to preview and save the ceiling.', 'gain-ceiling'],
   [MANUAL_DELAY]: ['A gesture switches delay on and off. Granular only, and not while a synth plays.', 'manual-delay-toggle'],
   54: ['Set reverb decay independently of the REVERB mix knob.', 'reverb-decay'],
-  55: ['Fine reduces the calibrated TIME CV sensitivity to one eighth.', 'time-cv-range']
+  55: ['Fine reduces the calibrated TIME CV sensitivity to one eighth.', 'time-cv-range'],
+  56: ['Grains too: with SIZE CV unpatched, the SIZE attenurandomizer filters the grains and stops randomizing SIZE and pan.', 'bandwidth',
+    'Granular only, also while frozen. Low-pass to the left (down to 184 Hz), high-pass to the right (up to 2.9 kHz), off from about 27% to 73% of the knob’s travel, with no resonance. Patch SIZE CV and the knob works as usual, with no filter. Delay mode keeps its own filter.'],
+  59: ['Full wet: at maximum, REVERB takes the dry signal out of the reverb mix, in every reverb character and in the synths.', 'reverb-full-wet',
+    'Decay is unchanged. No effect in Oliverb or Abyss. Dry that joins after the reverb stays: with Reverb input on Grains, DRY/WET sets it; with Mix law on Send, it is at full level.'],
+  61: ['A prototype: with Synth on Plaits, the Waveshaping model installed and no audio input, one Plaits voice plays into the grains.', 'voice-into-grains',
+    'The grains record and play it in mono Sunny tape (21 s). The six voices do not play, nothing is autosaved, and the tape clears when the voice stops. CPU use has not been measured on a module.']
 };
 // Firmware with the Rings synth offers it as Synth value 2.
 const rings = (feature) => feature.id === 7 && feature.values?.includes('Rings');
@@ -89,7 +95,7 @@ export function featureHelp(feature, release) {
     }
     return { description: 'No description available.', details: '', url: null };
   }
-  const [baseDescription, section] = rings(feature) ? ['Choose the wavetable synth, Plaits or Rings. Only installed synths are offered.',
+  const [baseDescription, section, more = ''] = rings(feature) ? ['Choose the wavetable synth, Plaits or Rings. Only installed synths are offered.',
     'synth-and-rings-polyphony'] :
     feature.id === 2 && feature.values?.includes('Plate') ?
       ['Choose Stock, Clouds-style, Plate or Bloom for the shared reverb. In modes that use it, REVERB sets its amount during play.', 'reverb-decay'] :
@@ -108,7 +114,7 @@ export function featureHelp(feature, release) {
     feature.id === 32 && send ? 'Send keeps dry at full level; DRY/WET sets each new grain’s level. At zero, existing grains and reverb finish. Granular only.' :
     feature.id === 32 ? 'The dry level and both ends of the knob stay stock; DRY/WET CV follows the same law. Granular, delay and spectral; the synths keep their own DRY/WET.' :
     feature.id === 51 ? 'Gate widths and grain timing stay unchanged; delay, spectral and synths keep stock output.' :
-    feature.id === 33 ? 'Turning DRY/WET down cuts the tail too. In Scorched cassette the wow and flutter comes after the reverb. Granular, delay and spectral; the synths keep the stock routing.' : '';
+    feature.id === 33 ? 'Turning DRY/WET down cuts the tail too. In Scorched cassette the wow and flutter comes after the reverb. Granular, delay and spectral; the synths keep the stock routing.' : more;
   return { description, details, url: docs.replace('{TAG}', encodeURIComponent(guideRef(release))) + '#' + (guideSection(feature, release) ?? section) };
 }
 

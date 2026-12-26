@@ -9,26 +9,26 @@
 // in the browser, check the .wav, offer it for download.
 
 import { defaults, decodeSettings, encodeProfile, equal, sha256, fingerprint, filenames, share, unshare, templates, validate, modes, GAIN,
-  pageLeds, gestureFirmware, exactPageRule, offeredValues, MANUAL_DELAY } from './profile.js?v=86268abb7f7850f0';
-import { effectiveScales, validateScales } from './scales.js?v=86268abb7f7850f0';
-import { scaleEditor } from './scale_editor.js?v=86268abb7f7850f0';
-import { mountCounts, recordDownload, recordBuild, recordVisit, afterInteraction } from './downloads.js?v=86268abb7f7850f0';
-import { featureHelp, actionHelp } from './help.js?v=86268abb7f7850f0';
+  pageLeds, gestureFirmware, exactPageRule, offeredValues, MANUAL_DELAY, GRAIN_VOICE, WAVESHAPING } from './profile.js?v=1088c65043357fe1';
+import { effectiveScales, validateScales } from './scales.js?v=1088c65043357fe1';
+import { scaleEditor } from './scale_editor.js?v=1088c65043357fe1';
+import { mountCounts, recordDownload, recordBuild, recordVisit, afterInteraction } from './downloads.js?v=1088c65043357fe1';
+import { featureHelp, actionHelp } from './help.js?v=1088c65043357fe1';
 import { KNOBS, KINDS, libraryGroups, EXTRA_GROUPS, extraGroup, extraControl, extraPlace, ACTION_DOES, placeName, pageOf, entryOf, occupant, places, valueLabel, stateLabel,
   summary, stateHint, edit, restore, place, adjust, unplace, afterUnplace, canSwap, freeSlot, changes, fitsSlot, placeable, bankWarning, slotCount,
-  usedPages, compaction, compact, releaseExact, DRIZZLET_ONLY } from './layout.js?v=86268abb7f7850f0';
-import { drawPanel, highlight } from './panel.js?v=86268abb7f7850f0';
-import { comboImages } from './combo.js?v=86268abb7f7850f0';
-import { DRAFT, BEFORE_LINK, REFUSED, readDraft, setAside, put, forgetDraft, keeper, describe } from './draft.js?v=86268abb7f7850f0';
+  usedPages, compaction, compact, releaseExact, DRIZZLET_ONLY } from './layout.js?v=1088c65043357fe1';
+import { drawPanel, highlight } from './panel.js?v=1088c65043357fe1';
+import { comboImages } from './combo.js?v=1088c65043357fe1';
+import { DRAFT, BEFORE_LINK, REFUSED, readDraft, setAside, put, forgetDraft, keeper, describe } from './draft.js?v=1088c65043357fe1';
 
-import { regionSupport, SECTION_NAMES, SECTION_KINDS, MAX_SHARE } from './profile.js?v=86268abb7f7850f0';
-import { regionImage } from './region.js?v=86268abb7f7850f0';
-import { readContent, encodeContent, decodeContent, CLEARED } from './content.js?v=86268abb7f7850f0';
-import { grids } from './terrain.js?v=86268abb7f7850f0';
-import { factoryTable } from './wavetables.js?v=86268abb7f7850f0';
-import { modelInfo, modelIcon, modelTag } from './model_info.js?v=86268abb7f7850f0';
-import { starterBanksHash } from './starter_banks.js?v=86268abb7f7850f0';
-import { stockBanks, offeredModels, addStarterBank, defaultSelection, validateSelection, removeModel, lockSynth, synthLock, flashMeter, refit, selectedRegion, fetchAsset } from './palette.js?v=86268abb7f7850f0';
+import { regionSupport, SECTION_NAMES, SECTION_KINDS, MAX_SHARE } from './profile.js?v=1088c65043357fe1';
+import { regionImage } from './region.js?v=1088c65043357fe1';
+import { readContent, encodeContent, decodeContent, CLEARED } from './content.js?v=1088c65043357fe1';
+import { grids } from './terrain.js?v=1088c65043357fe1';
+import { factoryTable } from './wavetables.js?v=1088c65043357fe1';
+import { modelInfo, modelIcon, modelTag } from './model_info.js?v=1088c65043357fe1';
+import { starterBanksHash } from './starter_banks.js?v=1088c65043357fe1';
+import { stockBanks, offeredModels, addStarterBank, defaultSelection, validateSelection, removeModel, lockSynth, synthLock, flashMeter, refit, selectedRegion, fetchAsset } from './palette.js?v=1088c65043357fe1';
 
 const $ = (id) => document.getElementById(id);
 const cap = (text) => text.replace(/^./, (c) => c.toUpperCase());
@@ -51,7 +51,7 @@ function status(text, kind = '') {
 
 function encodeInWorker(app) {
   return new Promise((resolve, reject) => {
-    const worker = new Worker('js/worker.js?v=86268abb7f7850f0', { type: 'module' });
+    const worker = new Worker('js/worker.js?v=1088c65043357fe1', { type: 'module' });
     worker.onmessage = ({ data }) => {
       if (data.ready) return;
       if (data.progress !== undefined) {
@@ -97,7 +97,7 @@ const payloads = () => {
 
 let revision = 0;
 // The guide drawings are the largest module and only feed the guide downloads: fetched once the page is usable.
-const guideModule = () => import('./guide.js?v=86268abb7f7850f0')
+const guideModule = () => import('./guide.js?v=1088c65043357fe1')
   .catch((cause) => { throw new Error('Could not load the guide drawings. Reload the page.', { cause }); });
 const guideURLs = [];
 const comboURLs = [];
@@ -1307,6 +1307,7 @@ async function refresh() {
   try { next = await prepare(release); } catch (error) {
     if (token !== revision) return;
     status(error.message, 'error');
+    $('build-note').textContent = '';
     $('share').removeAttribute('href');
     $('save-profile').disabled = true;
     return;
@@ -1329,7 +1330,10 @@ async function refresh() {
     renderNotice();
   }
   if (releasePending) showReleaseHint();
-  $('build').disabled = busy || !next.meter.fits;
+  // Only the build waits for the model: the draft, profile file and share link are saved as usual.
+  const refused = voiceless();
+  $('build').disabled = busy || !next.meter.fits || refused;
+  $('build-note').textContent = refused ? NO_VOICE_MODEL : '';
   $('save-profile').disabled = false;
   const changed = changes(entries, templates(release.profile)[preset] || defaults(release.profile), release.profile).length + Number(scales !== null);
   $('changes').textContent = changed ? `${changed} change${changed === 1 ? '' : 's'} from ${preset}` : `${preset}, unchanged`;
@@ -1384,6 +1388,12 @@ function readSetup(saved) {
   // Without banks or content an untouched region stays the release's, as its share link and draft were made.
   return { palette: next, portableContent: content, damaged: false };
 }
+
+const NO_VOICE_MODEL = 'Voice into grains needs the Waveshaping model: restore it or turn the option off';
+// The firmware plays the voice only when its model is installed. A release's default
+// layout has every stock model, so only a selection can remove it.
+const voiceless = () => Boolean(palette && !palette.models.includes(WAVESHAPING) &&
+  entries.some((e) => e[0] === GRAIN_VOICE && e[1] && e[2]));
 
 async function prepare(release) {
   let written = null, plaits = null;
@@ -1775,7 +1785,7 @@ async function checkCapabilities() {
   }
   // A constructor alone does not establish support for module workers.
   await new Promise((resolve, reject) => {
-    const worker = new Worker('js/worker.js?v=86268abb7f7850f0', { type: 'module' });
+    const worker = new Worker('js/worker.js?v=1088c65043357fe1', { type: 'module' });
     const done = (error) => {
       clearTimeout(timer); worker.terminate();
       error ? reject(error) : resolve();
@@ -1811,7 +1821,7 @@ async function init() {
   }
   $('compatibility').hidden = true;
   try {
-    const response = await fetch('manifest.json?v=86268abb7f7850f0', { cache: 'no-cache' });
+    const response = await fetch('manifest.json?v=1088c65043357fe1', { cache: 'no-cache' });
     manifest = await response.json();
   } catch {
     status('Could not load the release list.', 'error');
@@ -1823,7 +1833,7 @@ async function init() {
     status('Unsupported release list.', 'error'); return;
   }
   try {
-    const response = await fetch('starter-banks.json?v=86268abb7f7850f0');
+    const response = await fetch('starter-banks.json?v=1088c65043357fe1');
     if (!response.ok) throw new Error('Could not load starter banks.');
     const bytes = new Uint8Array(await response.arrayBuffer());
     if (await sha256(bytes) !== starterBanksHash) throw new Error('Starter banks differ from this editor version. Reload to update.');

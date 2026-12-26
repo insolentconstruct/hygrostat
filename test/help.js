@@ -152,4 +152,19 @@ assert(app.includes('featureHelp(f, selected())') && app.includes('href: help.ur
 assert(app.includes('actionHelp(f, selected().profile)') && app.includes('text: gestureHelp'));
 const layout = read('../static/js/layout.js');
 for (const text of ["'Use stock behaviour'", "'Always use this value'", "'Change on the module'", "'No diffusion'", "'No limiter'"]) assert(layout.includes(text), text);
+// Features newer than any listed release, from drizzlet's catalogue and FEATURES.md.
+const drizzlet = '68daf94549725c3f4cd98c1b58f37d3191129321';
+const drizzletDocs = firmwareShow(drizzlet, 'beads/build/docs/FEATURES.md', { encoding: 'utf8' });
+const anchors = [...drizzletDocs.matchAll(/^#{2,3} (.+)$/gm)].map((m) => m[1].toLowerCase().replace(/[^\w\s-]/g, '').replace(/\s/g, '-'));
+const drizzletList = JSON.parse(firmwareShow(drizzlet, 'beads/build/profile-features.json', { encoding: 'utf8' })).features;
+for (const feature of drizzletList.filter((f) => f.id === 53 || f.id > 55)) {
+  const help = featureHelp(feature, { development: true, source_commit: drizzlet });
+  assert(help.description.length > 15 && help.description.length < 180, feature.name);
+  assert(anchors.includes(help.url.split('#')[1]), feature.name);
+}
+const bandwidth = featureHelp(drizzletList.find((f) => f.id === 56), rc2);
+assert.match(bandwidth.description, /SIZE CV unpatched.*SIZE attenurandomizer filters.*stops randomizing SIZE and pan/);
+assert.match(featureHelp(drizzletList.find((f) => f.id === 61), rc2).description, /the Waveshaping model installed/);
+assert.equal(featureHelp(rc2.profile.features.find((f) => f.id === 53), rc2).description,
+  'A gesture switches delay on and off. Granular only, and not while a synth plays.');
 console.log('PASS feature descriptions, real documentation anchors, release-tag resolution and action-only help');

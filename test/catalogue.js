@@ -32,7 +32,7 @@ for (const [change, message] of [
   [(c) => { c.features[1].saved = 56; }, /out of range/],
   [(c) => { c.features[1].field = 1; }, /unexpected fields/],
   [(c) => { delete c.features[1].saved; }, /unexpected fields/],
-  [(c) => { c.features[1].id = 3; }, /IDs/],
+  [(c) => { c.features[1].id = 1; }, /IDs/],
   [(c) => { c.features[0].factory[2] = 5; }, /factory/],
   [(c) => { c.features[0].states = ['On']; }, /states/],
   [(c) => { c.features[0].cpu_cost = 1; }, /costs/],
@@ -144,4 +144,28 @@ try {
 } finally {
   rmSync(scratch, { recursive: true, force: true });
 }
+// Current drizzlet reserves IDs, so its rows skip numbers; the firmware's
+// placeholder rows say which.
+const drizzlet = '68daf94549725c3f4cd98c1b58f37d3191129321';
+const newest = catalogueAtRef(show, drizzlet);
+const newestText = (file) => show(drizzlet, file).toString('utf8');
+const newestDefinitions = firmwareDefinitions(newestText), newestRecord = firmwareRecord(newestText);
+checkDefinitions(newest, newestDefinitions, newestRecord);
+assert.deepEqual(newest.features.map((f) => f.id).filter((id) => id > 55), [56, 59, 61]);
+const later = [[56, 1, 1, 0, 0, 0], [59, 1, 1, 0, 0, 0], [61, 1, 1, 0, 0, 0]];
+const newestProfile = { ...release.profile, features: catalogueFeatures(newest) };
+assert.deepEqual(decodeProfile(encodeProfile(later, newestProfile), newestProfile), later);
+// Fail: a row missing, a row at a reserved ID, a row moved to one.
+for (const change of [(f) => f.splice(f.findIndex((r) => r.id === 56), 1),
+  (f) => f.splice(f.findIndex((r) => r.id === 59), 0, { ...f.find((r) => r.id === 56), id: 57 }),
+  (f) => { f.find((r) => r.id === 56).id = 57; }]) {
+  const forged = structuredClone(newest); change(forged.features);
+  readCatalogue(Buffer.from(JSON.stringify(forged)));
+  assert.throws(() => checkDefinitions(forged, newestDefinitions, newestRecord), /feature IDs differ/);
+}
+for (const change of [(f) => { f.at(-1).id = 59; }, (f) => { [f[0], f[1]] = [f[1], f[0]]; }, (f) => { f[0].id = 0; }]) {
+  const forged = structuredClone(newest); change(forged.features);
+  assert.throws(() => readCatalogue(Buffer.from(JSON.stringify(forged))), /IDs must ascend/);
+}
+
 console.log(`PASS catalogue format 2 at ${ref.slice(0, 7)}: manifest digest, ${catalogue.features.length} firmware definitions, factory block and ${cases.length} shared profile cases in both codecs`);
