@@ -146,7 +146,7 @@ try {
 }
 // Current drizzlet reserves IDs, so its rows skip numbers; the firmware's
 // placeholder rows say which.
-const drizzlet = '5e95856d3067e3c792924df47ca3565cd2936c68';
+const drizzlet = '68daf94549725c3f4cd98c1b58f37d3191129321';
 const newest = catalogueAtRef(show, drizzlet);
 const newestText = (file) => show(drizzlet, file).toString('utf8');
 const newestDefinitions = firmwareDefinitions(newestText), newestRecord = firmwareRecord(newestText);

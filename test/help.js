@@ -153,11 +153,11 @@ assert(app.includes('actionHelp(f, selected().profile)') && app.includes('text: 
 const layout = read('../static/js/layout.js');
 for (const text of ["'Use stock behaviour'", "'Always use this value'", "'Change on the module'", "'No diffusion'", "'No limiter'"]) assert(layout.includes(text), text);
 // Features newer than any listed release, from drizzlet's catalogue and FEATURES.md.
-const drizzlet = '5e95856d3067e3c792924df47ca3565cd2936c68';
+const drizzlet = '68daf94549725c3f4cd98c1b58f37d3191129321';
 const drizzletDocs = firmwareShow(drizzlet, 'beads/build/docs/FEATURES.md', { encoding: 'utf8' });
 const anchors = [...drizzletDocs.matchAll(/^#{2,3} (.+)$/gm)].map((m) => m[1].toLowerCase().replace(/[^\w\s-]/g, '').replace(/\s/g, '-'));
 const drizzletList = JSON.parse(firmwareShow(drizzlet, 'beads/build/profile-features.json', { encoding: 'utf8' })).features;
-for (const feature of drizzletList.filter((f) => f.id > 55)) {
+for (const feature of drizzletList.filter((f) => f.id === 53 || f.id > 55)) {
   const help = featureHelp(feature, { development: true, source_commit: drizzlet });
   assert(help.description.length > 15 && help.description.length < 180, feature.name);
   assert(anchors.includes(help.url.split('#')[1]), feature.name);
